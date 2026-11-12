@@ -2,7 +2,7 @@
 
 Date: 2026-11-12
 
-Status: Current initial architecture under the [PRD](PRD.md). This document
+Status: Current local-release architecture under the [PRD](PRD.md). This document
 defines technical responsibilities and contracts. The [development plan](DEVELOPMENT-PLAN.md)
 owns implementation progress and delivery order. Historical comparisons and trial
 records are [archived](archive/README.md). Design is not proof of implementation.
@@ -159,9 +159,12 @@ only exact current evidence. Do not build changed-source semantic caching.
 ## D1 implemented callable contract
 
 The D1 runtime is `wbc.core.operate`. The CLI only parses arguments and renders
-its result. A future host adapter must use this function and its returned
+its result. Host adapters must use this function and its returned
 `exit_code`; it must not repeat the precedence table. Explicit review now uses
-the same core. Installation and native host operations remain unimplemented. See the [verified milestone](DEVELOPMENT-PLAN.md#d1-verification).
+the same core. CLI-only installation and the Codex adapter are implemented.
+Codex 0.167.2 is qualified within the [D4 contract](#d4-codex-adapter-contract).
+See the [verified D1 milestone](DEVELOPMENT-PLAN.md#d1-verification) for the initial
+callable slice and its language scope limits.
 
 The public commands are:
 
@@ -180,6 +183,9 @@ The installed wheel also exposes `wbc` with the same arguments.
 The JSON result has `schema_version: 1`. It includes `requested_scope`, `binding`,
 `checks`, `obligations`, `findings`, `gaps`, `semantic_status`,
 `full_policy_acceptance`, `assessment_complete`, `freshness`, and `exit_code`.
+Human output, JSON, and native context retain the same support limits. These
+limits name the qualified Codex version and separate language roots. They also
+retain the unqualified compaction, version, remote/subagent, and aggregate paths.
 `prepare` succeeds for guidance delivery to the caller only. Its result does not
 establish model receipt. `check` evaluates its deterministic scope. `status`
 evaluates full policy against the latest retained check. Each non-excluded rule
@@ -187,6 +193,216 @@ keeps a `not_run` semantic row until explicit review supplies evidence. A checke
 to a mechanical subduty finding; it does not claim a complete semantic judgment.
 Without a review attempt, paid usage is `not_applicable`, with zero paid calls
 and no fabricated usage total.
+
+### D3 CLI installation contract
+
+`install`, `doctor`, and `uninstall` use the same required `--project`,
+`--language`, optional `--state`, and `--json` arguments as the other operations.
+All commands use `wbc.core.operate` and the shared exit-code table.
+
+```sh
+wbc install --project /absolute/language-root --language go --json
+wbc doctor --project /absolute/language-root --language go --json
+wbc uninstall --project /absolute/language-root --language go --json
+```
+
+Installation selects CLI-only use by default. It needs no native coding agent, reviewer
+profile, credentials, or trust change. No instruction file or hook is edited.
+The only project configuration path remains `.wbc.json`. A fresh installation
+creates schema version 1 with the selected language and mode `0600`. An existing
+valid configuration is retained byte for byte. Its omitted language still uses
+the explicit CLI language. Invalid configuration is not overwritten. Setup does
+not add review policy or reset any usage ledger.
+
+The existing external project/language state directory holds `installation.json`
+and `installation.lock`. The ownership journal records the canonical root,
+language, pending/installed/removed state, intended configuration creation,
+SHA-256, permissions, and a unique `.wbc-install-<id>.tmp` project path.
+Existing configuration has no WBC-owned edit. Installation uses a process lock
+and flushes the journal before publishing a complete file with an exclusive hard
+link. It never replaces an existing project file. Current support requires a
+POSIX filesystem with file locks, hard links, and directory synchronization.
+Failure of those operations returns incomplete setup.
+
+For created configuration, the publication file stays as a hard-link identity
+witness for the installation's lifetime. It is ownership evidence, not another
+configuration path. Do not delete or replace it. A committed journal also records
+the publication device and inode. Before recovery or removal, WBC requires the
+configuration and witness to be the same regular file, with neither path a
+symlink. A retained witness prevents inode reuse from granting ownership to an
+unrelated replacement. Matching bytes and permissions alone never prove that
+publication succeeded.
+
+Pending setup can resume only when its existing configuration has that publication
+identity. A file published by another state location is preserved and returns 2,
+even if its contents and permissions match. If no configuration was published,
+a matching staged file can be cleaned before retrying. A crash after the exclusive
+link but before journal commit can recover from the retained same-file witness.
+Partial or changed staged files are preserved with their exact path for manual
+inspection. Remove such a staged file after inspection, then repeat install or
+uninstall. `doctor` does not commit or clean pending setup.
+
+Removal needs the ownership journal but does not need language tools or a valid
+current policy. It removes created configuration only when publication identity,
+bytes, and permissions still match. It then removes the owned witness. A user edit,
+replacement, symlink, or missing witness stays unresolved and returns 2. An in-place
+edit can be restored to its installed bytes and permissions before retrying. An
+identical-content replacement does not inherit ownership. Resolve replacements or
+missing identity evidence manually; WBC does not adopt them. Old journals without
+a surviving witness also return 2 rather than acquiring deletion rights. After
+manual removal of the configuration, uninstall can clear the remaining matching
+owned witness and close the journal. Review other state locations before removing
+a file that they may own.
+
+Pre-existing configuration always stays. Repeated removal is safe. Ownership
+records and all evidence, reviewer profiles, and usage ledgers remain in external
+state. A different state location has no authority to remove an installation it
+did not publish. Neighboring projects and WBG/WBR installations are not migrated
+or removed.
+
+Install and doctor reuse provider validation, tool identities, and scope resolution.
+Scope resolution runs on an external disposable copy. No build, source check, or
+paid reviewer call runs. Missing tools, unsupported configuration, and unresolved
+scope return concrete gaps and exit 2. The selected root must have its own language
+manifest. A root with both Go and Cargo manifests is unsupported. Go nested
+modules, workspaces, vendoring, and local replacements keep their existing limits.
+Cargo inherits the existing configuration, external-input, and member limits.
+A Cargo root below a parent workspace is conservatively rejected; select the
+workspace root explicitly. Setup does not guess workspace membership.
+
+A successful doctor result means tools and configuration are ready for the
+selected callable scope. It does not establish dependency availability, successful
+checks, semantic correctness, model receipt, or full policy acceptance.
+`readiness.tools_and_configuration` is `ready`; `policy_conformance` remains
+`not_assessed`. `project_facts` reports declared facts as unverified. Missing
+`async_execution` is explicit for Rust. Workload, release policy, external inputs,
+and alternate build requirements still need project evidence. Full policy remains
+incomplete, semantic review remains `not_run`, and paid calls remain zero.
+Setup does not read host authentication profiles or write native trust records.
+
+### D4 Codex adapter contract
+
+The adapter is implemented and qualified for the locally inspected Codex CLI
+**0.167.2** interface within the development plan's D4 matrix. Other versions
+return an explicit interface gap during native setup. CLI-only use retains its
+existing support. Separate Go and Rust native paths have normal trust, complete
+guidance delivery, actual model receipt, finding-driven same-agent repair, and
+fresh deterministic verification evidence. Actual native scripted controls qualify
+deterministic change cadence, continuation bounds, active checker interruption,
+owned cleanup, and stale/late suppression. Model receipt and interpretation use
+separate real-model observations. The development plan owns the acceptance matrix.
+
+External diagnostic request hooks cannot block native dispatch. Offline native
+controls exercise direct `turn/interrupt` after a validated request receipt. Later
+bounded real-model controls have complete reconciled usage. Earlier request/token
+bound failures and unknown usage remain unchanged. These observations do not
+establish a hard real-model spending guarantee or add a WBC runtime function.
+The hook-parent death defect is fixed by the worker lifetime pipe and qualified
+with installed regressions plus actual native Go/Rust checker controls.
+The [official hook reference](https://learn.chatgpt.com/docs/hooks) defines release
+behavior. Local binary schemas confirm event inputs. Neither source proves that
+this installed WBC adapter activated or that a model received its output.
+
+Add `--host codex` to `install` to publish `.codex/hooks.json`. The command points
+to the packaged Python interpreter and absolute adapter module. Moving that
+runtime needs removal and reinstallation. Setup inspects `codex --version`; it
+does not launch a coding-agent session or model. Doctor also inspects a retained
+native installation. No native trust hash, project trust approval, host credential,
+user instruction, plugin, or existing hook is written. The user must trust the
+project layer and exact hooks through the normal native UI. Managed policy may
+disable local hooks. Setup success means configuration exists, not activation.
+
+The additive installer preserves an existing unowned hook file and returns 2.
+It does not merge or replace that file. Use CLI-only installation or resolve that
+path manually. Existing `.codex/config.toml` and its inline hooks stay unchanged.
+Symlink configuration directories are unsupported. The new external
+`codex-installation.json` journal uses D3's pending publication and retained
+hard-link identity proof. Each new hook file has its own `.wbc-install-<id>.tmp`
+witness beside it. Missing witnesses, replacement files, changed bytes or modes,
+and cross-state collisions fail safely. Native removal runs before CLI removal
+and needs no Codex executable. It preserves the directory, unrelated files,
+evidence, and usage. Partial installation may leave a valid CLI installation;
+repeat `install --host codex` or resolve and remove it. Default CLI installation
+still works after native removal.
+
+| Native event | Shared operation and delivery |
+| --- | --- |
+| `SessionStart` with `startup`, `resume`, `clear`, `fork`, or `compact` | `prepare` plus current `status`; full obligations, scope, feedback instructions, and current findings use `hookSpecificOutput.additionalContext` |
+| `UserPromptSubmit` | Establish the originating turn; deliver current `status`; recover guidance if start was absent; do not check unchanged source |
+| `PostToolUse`, all tool names | Inspect the actual shared binding; run early `check` only after change; return developer context without blocking a write or replacing the tool result |
+| `Stop` | After a source-changing turn, run full `check`, or reuse validated matching full evidence; only supported current findings can request repair with `decision: block` and a reason |
+| `Interrupt` | Publish a turn tombstone immediately; the owning WBC hook interrupts its shared-core check and the core cleans only its owned process groups; no continuation |
+
+These are implemented protocol mappings, not automatic product-support claims.
+The binding is the shared core's source, policy, runtime, tool, and environment
+binding. Its inventory includes shell writes, untracked files, deletions, modes,
+and relevant configuration. Tool arguments are hints, never proof of state.
+Temporary multi-file breakage can return diagnostics between writes. No pre-write
+hook runs. Identical phase/bindings coalesce; validated full evidence can satisfy
+early scheduling. Unknown attempts do not retry on unchanged bindings. No event
+dispatches semantic review. Automatic semantic timing is unsupported; explicit
+`review` retains all D2 admission and usage controls.
+
+The native command always uses hook transport exit 0. Codex exit 2 has blocking
+semantics and must not stand for the core's incomplete result. The payload keeps
+the returned core `exit_code`, findings, gaps, completeness, and full acceptance.
+Stop has no model-context output for an ordinary incomplete result. Such results
+use direct `systemMessage` details and external records. Ordinary `wbc status`
+also exposes `native_integration` with the actual result and reasons. Stale,
+unbound, or changed native records cannot supply current findings. This direct
+CLI surface works when a host exits zero, skips hooks, or hides a UI warning.
+It does not prove model receipt or force an acknowledgment turn.
+
+Repair continuation uses a durable per-session chain. The originating prompt
+starts the chain. An exact WBC-issued continuation reason links its new native
+turn ID back to that origin. At most two distinct actionable bindings are offered.
+Duplicate events and unchanged findings do not consume or reset that allowance.
+An unknown continuation carrying `stop_hook_active` cannot start a new allowance.
+If the host changes the issued prompt or omits turn lifecycle, automatic repair
+is unsupported; use explicit checks and repair. Other hooks may stop processing
+or request their own continuations. WBC does not own those decisions.
+
+Events serialize per project/language. A new prompt marks the active generation
+before waiting for work. Interrupt tombstones do not wait for that lock. A check
+has a 480-second adapter deadline inside the 600-second hook timeout. Its watcher
+raises interruption only in the owning Python worker; it never signals a retained
+PID. `PostToolUse` and `Stop` use an isolated WBC Python worker. A private anonymous
+pipe binds that worker to its hook parent. If the native host kills the parent,
+pipe EOF requests the same core cancellation. The native tombstone and pipe
+watchers share one interrupt latch. They cannot interrupt cleanup twice. The
+worker retains incomplete evidence and suppresses output after parent loss.
+Core cancellation retains its existing bounded process-group cleanup. Changed
+bindings, interruption, and superseded generations suppress late delivery. Freshness
+is checked again at the delivery boundary. Killing the worker itself, machine
+loss, remote orchestration, subagent lifecycle, and events without the required root/turn scope are unsupported.
+WBC does not inspect unstable transcript formats or launch a host process.
+
+External `codex/` state retains event delivery records, phase coalescing, chain
+counts, interruptions, and the latest direct status. It omits raw prompts, tool
+arguments, assistant text, transcripts, and credentials. Prepared context has a
+192 KiB cap. Start/resume guidance keeps every complete obligation, explicit
+exception, project declaration, and feedback duty. Model context replaces its raw
+binding inventory with a digest. Current feedback keeps verdicts, findings, gap
+reasons, usage, scope, and project declarations without repeating full rule
+definitions or raw binding inventories. Full core results remain in the linked
+delivery record, including the original bindings and obligations. This projection
+changes presentation only; it does not change core evidence or acceptance.
+A larger payload reports incomplete delivery and directs the agent
+to the full retained record; it does not silently omit obligations. The handler
+sets `additionalContextLimit: 0` only for its bounded context events. Stop reasons
+retain a concise finding preview and the full delivery record. Host spilling is
+still possible for continuation prompts. Payload preparation, hook execution,
+model receipt, agent response, and verified repair remain separate observations.
+
+Compaction is implemented through `SessionStart(source=compact)`, as described
+by the official reference. `PreCompact` and `PostCompact` are not used as context
+delivery channels. Manual/automatic compaction receipt has not been observed for
+this artifact. Do not claim uninterrupted guidance. After compaction, resume,
+missing trust, disabled hooks, unsupported versions, remote/subagent paths, or
+uncertain delivery, explicitly call `prepare`, early/full `check`, `status`, and
+`review` when requested. The [D4 record](DEVELOPMENT-PLAN.md#d4-implementation-and-qualification-2026-11-12)
+owns qualification results. The explicit fallback was exercised in the native
+Rust v10 trial; uninterrupted compaction remains unqualified.
 
 ### Policy and evidence
 
@@ -532,3 +748,77 @@ pure package rename.
 
 The [development plan](DEVELOPMENT-PLAN.md) is the only current delivery sequence.
 It owns milestone state, dependencies, and completion evidence.
+
+
+## Release support matrix
+
+This matrix separates the package requirement from observed qualification.
+Version `0.1.0` retains the D5 runtime. D6 evidence and final status belong to the
+[development plan](DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12).
+
+| Area | Qualified path or requirement | Boundary and fallback |
+| --- | --- | --- |
+| Package | Self-contained `py3-none-any` wheel; Python 3.12+; no runtime dependencies | Wheel tagging does not prove every Python version or platform |
+| Observed platform | macOS arm64, Python 3.12; POSIX installation with flock, hard links, directory fsync | Other POSIX platforms need local verification; Windows installation is unsupported |
+| Go tools | Local Go and gofmt; vet/test/race; observed Go 1.27.3 on darwin/arm64 with C compiler and CGO for race | Required toolchain must exist locally; missing race support stays incomplete |
+| Go roots | One module root; declared tags; readonly module resolution | No go.work, nested modules, vendor, local replacements, symlinks, or mixed manifest root |
+| Rust tools | rustup-selected Cargo/rustc/rustdoc, rustfmt, Clippy; observed 1.99.1 aarch64-apple-darwin | Install required components and dependencies first; offline defaults need cached dependencies |
+| Rust roots | Cargo workspace root; members and path dependencies inside root; explicit members/features/target | No inherited member root, external Cargo paths, Cargo config or arbitrary wrappers; no alternate-matrix inference |
+| Reviewer | One fresh read-only `codex exec`; explicit model/reasoning/allowances; normal authentication and exact diagnostic-hook trust | Model availability is account-specific; unavailable tools, missing trust, limits, or unknown usage stay incomplete |
+| Codex lifecycle | 0.167.2, separate supported Go/Rust roots, normal folder/hook trust | Other versions, remote/subagent lifecycle, and uninterrupted compaction are unqualified; use explicit CLI operations |
+| Other agents | Explicit CLI operations | No qualified automatic lifecycle adapter |
+| Acceptance | Selected checks and source-backed semantic assessments with complete usage | No mixed-language aggregate/interface acceptance, protected merge gate, general semantic accuracy, quality gain, cost saving, or spending guarantee |
+
+Go requires its declared module/toolchain and any build dependencies. Rust requires
+its declared edition/MSRV, selected target, features, components, and dependencies.
+A successful local build does not prove an MSRV or alternate target matrix.
+Project release policy, workload, benchmark goals, system libraries, generators,
+and build-script inputs need explicit facts and evidence. WBC does not infer them.
+The complete provider limits remain in [provider support](#d1-provider-support-and-limits).
+
+## Controlled opt-in adoption
+
+The project owner must opt in before a real project's integration changes.
+A release rehearsal on a disposable fixture is not user adoption. WBC does not
+redirect `wbg` or `wbr`, migrate their reports, or remove their files.
+
+1. Identify the canonical language root and inventory its manifests, workspace,
+   tags/features/targets, generated inputs, toolchain, environment, and build
+   dependencies. Check the support matrix before installing. Save the existing
+   configuration and integration bytes, modes, and paths outside the project.
+2. Export the old tool's complete resolved obligations. Compare every pack ID,
+   version, rule ID, definition, scope, and exception with `wbc prepare --json`.
+   Preserve all 30 Go or 21 Rust rules. Compare exception reasons and exact scope;
+   WBC currently supports only whole-root exclusions. Do not assume a renamed
+   command preserves old scheduling or acceptance semantics.
+3. Compare declared project facts, contracts and their bytes, build inputs,
+   environment bindings, tool selections, and selected build matrix. Record each
+   difference and its consequence. Resolve unsupported layouts or keep the old
+   integration. Missing evidence remains unknown; do not translate it into an
+   exclusion. Old WBG/WBR reports remain historical inputs.
+4. Choose a dedicated external state path. Use CLI-only `install` and `doctor`
+   first. Existing valid `.wbc.json` stays unchanged. Add actual facts, contracts,
+   inputs, and bounded explicit review policy as needed. Keep review scope as the
+   full current root. Installation does not add review policy or reset usage.
+5. Run `prepare`, early and full `check`, explicit `review`, and `status` with the
+   same root, language, and state. Inspect exact argv, tools, scope, findings,
+   missing duties, and usage. The agent owns repair or evidence-backed rebuttal.
+   After each repair, obtain fresh verification. Do not require full acceptance
+   merely to declare a valid rehearsal complete.
+6. Only after reviewing unresolved differences, opt in to a selected integration.
+   If old hooks overlap, the owner chooses and backs up the exact old hook change.
+   WBC does not disable them. For Codex 0.167.2, add `--host codex`, then inspect
+   normal folder trust and `/hooks`. Unowned hooks cause incomplete setup and
+   remain untouched. CLI-only use remains available.
+7. Rehearse rollback with `uninstall` using the original state. Verify old tooling
+   and unrelated files still match the inventory. WBC removes only its unchanged
+   owned publications. Edited files, replacements, or missing witnesses need
+   manual resolution. Pre-existing policy remains. Preserve state, evidence,
+   reviewer profiles, and usage. Restore an owner-selected old integration from
+   its backup if it was changed. Removing the dedicated Python environment is a
+   separate owner action after native hooks that point to it have been removed.
+
+This procedure does not promise equivalence with legacy semantic scheduling.
+Any unresolved rule, fact, build, or integration difference must be visible before
+switching. The [D6 record](DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12)
+identifies actual rehearsals and their limits.

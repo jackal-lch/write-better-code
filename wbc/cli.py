@@ -18,6 +18,9 @@ def human(result):
                       f"Project exception: {rule['exception']}"]
         lines += ["\nConfiguration: " + json.dumps(result.get("configuration", {}), sort_keys=True),
                   result.get("feedback_instructions", "")]
+    for field in ("installation", "readiness", "project_facts", "host", "native_integration"):
+        if field in result:
+            lines.append(field + ": " + json.dumps(result[field], sort_keys=True))
     if result.get("review_issues"):
         lines.append("Review limits: " + json.dumps(result["review_issues"]))
     if result.get("usage", {}).get("status") != "not_applicable":
@@ -28,6 +31,8 @@ def human(result):
         lines.append("Finding: " + json.dumps(finding, sort_keys=True))
     for gap in result.get("gaps", []):
         lines.append("Gap: " + json.dumps(gap, sort_keys=True))
+    for limit in result.get("limits", []):
+        lines.append("Limit: " + limit)
     if result.get("evidence_path"):
         lines.append("Evidence: " + result["evidence_path"])
     return "\n".join(lines)
@@ -35,19 +40,22 @@ def human(result):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Engineering-rule guidance and current check evidence")
-    parser.add_argument("operation", choices=("prepare", "check", "status", "review"))
+    parser.add_argument("operation", choices=("prepare", "check", "status", "review", "install", "doctor", "uninstall"))
     parser.add_argument("--project", required=True)
     parser.add_argument("--language", required=True, choices=("go", "rust"))
     parser.add_argument("--phase", choices=("early", "full"), default="full")
     parser.add_argument("--state", help="External evidence directory; default ~/.local/state/wbc")
+    parser.add_argument("--host", choices=("codex",), help="Add scoped Codex hooks; normal native trust is required")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.host and args.operation not in ("install", "doctor", "uninstall"):
+        parser.error("--host applies only to install, doctor, or uninstall")
     import signal
     def interrupted(signum, frame):
         raise KeyboardInterrupt
-    previous = signal.signal(signal.SIGTERM, interrupted) if args.operation == "review" else None
+    previous = signal.signal(signal.SIGTERM, interrupted) if args.operation in ("review", "check", "install", "uninstall") else None
     try:
-        result = operate(args.operation, args.project, args.language, phase=args.phase, state=args.state)
+        result = operate(args.operation, args.project, args.language, phase=args.phase, state=args.state, host=args.host)
     finally:
         if previous is not None:
             signal.signal(signal.SIGTERM, previous)

@@ -72,6 +72,17 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
             (project / "src/lib.rs").write_text("pub fn value() -> u32 {\n    42\n}\n\n#[test]\nfn test_value() {\n    assert_eq!(value(), 42);\n}\n")
         arguments = ["--project", str(project), "--language", language, "--state", str(base / "state"), "--json"]
         cli = [str(base / "venv/bin/wbc")]
+        installed = json.loads(command(cli + ["install", *arguments], language + "-setup"))
+        assert installed["installation"]["created_configuration"]
+        installed_config = (project / ".wbc.json").read_bytes()
+        command(cli + ["install", *arguments], language + "-setup-repeat")
+        ready = json.loads(command(cli + ["doctor", *arguments], language + "-doctor"))
+        assert ready["readiness"]["tools_and_configuration"] == "ready"
+        assert ready["full_policy_acceptance"]["exit_code"] == 2
+        command(cli + ["uninstall", *arguments], language + "-remove")
+        command(cli + ["uninstall", *arguments], language + "-remove-repeat")
+        assert not (project / ".wbc.json").exists()
+        command(cli + ["install", *arguments], language + "-setup-again")
         prepared = json.loads(command(cli + ["prepare", *arguments], language + "-prepare"))
         assert len(prepared["obligations"]) == count
         checked = json.loads(command(cli + ["check", *arguments], language + "-check"))
@@ -98,6 +109,121 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
         file.write_text(file.read_text().replace("return 42", "return 41") if language == "go" else file.read_text().replace("    42", "    41"))
         failed = json.loads(command(cli + ["check", *arguments], language + "-failure", 1))
         assert failed["findings"]
+        # Review configuration is a user edit. Removal must preserve it.
+        command(cli + ["uninstall", *arguments], language + "-preserve-edit", 2)
+        assert (project / ".wbc.json").exists()
+        (project / ".wbc.json").write_bytes(installed_config)
+        command(cli + ["uninstall", *arguments], language + "-resolved-remove")
+        # Run the cross-state collision through installed modules and real providers.
+        collision_control = r'''
+import json, os, pathlib, sys
+from unittest.mock import patch
+from wbc import installation
+from wbc.core import operate
+root, language, state_a, state_b = sys.argv[1:]
+config = pathlib.Path(root) / ".wbc.json"
+publish = installation.publish
+def collide(path, data, temporary):
+    with patch("wbc.installation.publish", publish):
+        winner = operate("install", root, language, state=state_b)
+    assert winner["exit_code"] == 0, winner
+    publish(path, data, temporary)
+with patch("wbc.installation.publish", side_effect=collide):
+    loser = operate("install", root, language, state=state_a)
+assert loser["exit_code"] == 2, loser
+identity = config.stat().st_ino
+contents = config.read_bytes()
+for operation in ("install", "doctor", "uninstall"):
+    result = operate(operation, root, language, state=state_a)
+    assert result["exit_code"] == 2, result
+    assert config.stat().st_ino == identity and config.read_bytes() == contents
+assert operate("doctor", root, language, state=state_b)["exit_code"] == 0
+assert operate("uninstall", root, language, state=state_b)["exit_code"] == 0
+assert operate("uninstall", root, language, state=state_a)["exit_code"] == 0
+assert not config.exists() and not list(pathlib.Path(root).glob(".wbc-install-*"))
+print(json.dumps({"language": language, "cross_state_ownership": "passed"}))
+'''
+        command([str(python), "-I", "-c", collision_control, str(project), language,
+                 str(base / "collision-state-a"), str(base / "collision-state-b")], language + "-ownership-collision")
+
+        # Installed Codex adapter execution with synthetic inputs. This does not
+        # launch Codex or establish native activation, trust, or model receipt.
+        command(cli + ["install", *arguments, "--host", "codex"], language + "-codex-setup")
+        command(cli + ["doctor", *arguments, "--host", "codex"], language + "-codex-doctor")
+        adapter_control = r'''
+import json, pathlib, shlex, subprocess, sys
+root, language, state = sys.argv[1:]
+root = pathlib.Path(root)
+config = json.loads((root / ".codex/hooks.json").read_text())
+def event(name, **kwargs):
+    payload = {"hook_event_name":name,"cwd":str(root),"session_id":"installed-protocol",
+               "turn_id":"origin","source":"startup","stop_hook_active":False,**kwargs}
+    command = shlex.split(config["hooks"][name][0]["hooks"][0]["command"])
+    result = subprocess.run(command, input=json.dumps(payload), text=True, capture_output=True, cwd=root)
+    assert result.returncode == 0, result.stderr
+    value = json.loads(result.stdout)
+    print(json.dumps({"event":name,"output":value}))
+    return value
+startup = json.loads(event("SessionStart")["hookSpecificOutput"]["additionalContext"])
+raw = json.loads(pathlib.Path(startup["delivery_record"]).read_text())["payload"]
+assert len(startup["guidance"]["obligations"]) == (30 if language == "go" else 21)
+assert startup["guidance"]["obligations"] == raw["guidance"]["obligations"]
+assert "binding" in raw["guidance"] and "binding" not in startup["guidance"]
+prompt = json.loads(event("UserPromptSubmit",prompt="Protocol edit")["hookSpecificOutput"]["additionalContext"])
+raw = json.loads(pathlib.Path(prompt["delivery_record"]).read_text())["payload"]
+assert "binding" in raw["current"] and "binding" not in prompt["current"]
+assert prompt["current"]["gaps"] == raw["current"]["gaps"]
+assert event("PostToolUse",tool_name="Bash") == {}
+file = root / ("value.go" if language == "go" else "src/lib.rs")
+original = file.read_text()
+file.write_text("package trial\nfunc Value()int{return 42}\n" if language == "go" else "pub fn value()->u32{42}\n")
+early = event("PostToolUse",tool_name="Bash")
+assert json.loads(early["hookSpecificOutput"]["additionalContext"])["current"]["exit_code"] == 1
+finding = event("Stop")
+assert finding["decision"] == "block", finding
+event("UserPromptSubmit",turn_id="repair",prompt=finding["reason"])
+file.write_text(original.replace("return 41", "return 42") if language == "go" else original.replace("    41", "    42"))
+event("PostToolUse",turn_id="repair",tool_name="Bash")
+settled = event("Stop",turn_id="repair",stop_hook_active=True)
+assert "decision" not in settled, settled
+current = json.loads(settled["systemMessage"])["current"]
+assert not current["findings"] and current["full_policy_acceptance"]["exit_code"] == 2, current
+event("Interrupt",turn_id="repair")
+assert "decision" not in event("Stop",turn_id="repair",stop_hook_active=True)
+'''
+        command([str(python), "-I", "-c", adapter_control, str(project), language,
+                 str(base / "state")], language + "-codex-installed-protocol")
+        command(cli + ["uninstall", *arguments], language + "-codex-remove")
+        assert not (project / ".codex/hooks.json").exists()
+        native_collision_control = r'''
+import json,pathlib,sys
+from unittest.mock import patch
+from wbc import codex_installation
+from wbc.core import operate
+root,language,state_a,state_b=sys.argv[1:]
+hooks=pathlib.Path(root)/".codex/hooks.json"
+publish=codex_installation.publish
+def collide(path,data,temporary):
+    with patch("wbc.codex_installation.publish",publish):
+        winner=operate("install",root,language,state=state_b,host="codex")
+    assert winner["exit_code"]==0,winner
+    publish(path,data,temporary)
+with patch("wbc.codex_installation.publish",side_effect=collide):
+    loser=operate("install",root,language,state=state_a,host="codex")
+assert loser["exit_code"]==2,loser
+inode=hooks.stat().st_ino
+data=hooks.read_bytes()
+for op in ("install","doctor","uninstall"):
+    result=operate(op,root,language,state=state_a,host="codex")
+    assert result["exit_code"]==2,result
+    assert hooks.stat().st_ino==inode and hooks.read_bytes()==data
+assert operate("uninstall",root,language,state=state_b)["exit_code"]==0
+assert operate("uninstall",root,language,state=state_a)["exit_code"]==0
+print(json.dumps({"language":language,"native_cross_state_ownership":"passed"}))
+'''
+        command([str(python), "-I", "-c", native_collision_control, str(project), language,
+                 str(base / "native-collision-a"), str(base / "native-collision-b")], language + "-codex-ownership-collision")
+
     summary = {"wheel": str(wheel), "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
                "module": module_path, "providers": {"go": 30, "rust": 21}, "result": "passed"}
     (base / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

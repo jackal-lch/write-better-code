@@ -1,6 +1,6 @@
 # Product requirements
 
-Date: 2026-11-11
+Date: 2026-11-12
 
 Status: Current product requirements. The operating method is finalized.
 Implementation progress belongs to the [development plan](DEVELOPMENT-PLAN.md).
@@ -35,6 +35,27 @@ review, and inspect current evidence and missing obligations. The agent owns
 repair and evidence-backed rebuttal. A user must be able to distinguish a scoped
 tool pass from full policy acceptance. The architecture defines the operations;
 the development plan defines their delivery order.
+
+The Codex 0.167.2 adapter is qualified within the development plan's D4 matrix
+for separate Go and Rust roots. Actual native scripted controls establish timing,
+continuation bounds, cancellation, owned cleanup, and stale suppression. Separate
+real-model observations establish guidance receipt, finding interpretation,
+same-agent repair, and fresh verification. Earlier failed campaign bounds and
+unknown usage remain unchanged. Explicit CLI fallback is exercised; uninterrupted
+compaction, other host versions, remote/subagent lifecycle, and mixed-language
+aggregate acceptance are not qualified. D4 completion is not release qualification
+or full semantic acceptance. The development plan's
+[final acceptance](DEVELOPMENT-PLAN.md#d4-final-acceptance-2026-11-12) records the
+evidence and limits.
+
+D1–D6 passed planner acceptance within their declared scopes. D6 delivers the
+first versioned local release and controlled adoption rehearsals. Public
+publication and real-project integration changes have not occurred.
+Its [implementation record](DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12)
+separates release verification, historical model evidence, and planner acceptance.
+The [support matrix](ARCHITECTURE.md#release-support-matrix) and
+[opt-in procedure](ARCHITECTURE.md#controlled-opt-in-adoption) retain the scope
+above. A rehearsal does not authorize a real project's integration change.
 
 ## Selected timing
 

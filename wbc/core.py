@@ -119,7 +119,9 @@ def base_result(operation, root, language, pack):
             "checks": [], "findings": [], "gaps": [], "semantic_status": "not_run",
             "delivery": {"status": "not_observed", "reason": "CLI output does not prove model receipt"},
             "usage": {"status": "not_applicable", "paid_calls": 0, "complete_total": None},
-            "limits": ["No native host support or mixed-language acceptance is implemented."]}
+            "limits": ["Codex 0.167.2 delivery is qualified only for the separate Go and Rust roots in the D4 matrix.",
+                       "Uninterrupted compaction, other Codex versions, and remote/subagent lifecycle are not qualified.",
+                       "Mixed-language aggregate acceptance is unsupported."]}
 
 
 def obligations(pack, policy):
@@ -212,8 +214,11 @@ def add_findings(result, pack):
             result["gaps"].append({"check_id": check["id"], "rule_ids": check["rule_ids"], "reason": check["reason"]})
 
 
-def operate(operation, project, language, *, phase="full", state=None, cancel=None):
+def operate(operation, project, language, *, phase="full", state=None, cancel=None, host=None):
     """Public callable surface. Returned exit_code is authoritative."""
+    if operation in ("install", "doctor", "uninstall"):
+        from .installation import operate_installation
+        return operate_installation(operation, project, language, state, host=host)
     if operation == "review":
         from .review import review
         return review(project, language, state=state, cancel=cancel)
@@ -233,6 +238,10 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
             result["feedback_instructions"] = "Return rule, current location, trigger, consequence, and evidence. Keep unknown reasons visible. The coding agent owns repair. Prepared guidance is not model receipt."
             return resolve_result(result, policy, pack, provider, phase)
         if operation == "status":
+            from .codex import status_observation
+            native = status_observation(location, binding)
+            if native is not None:
+                result["native_integration"] = native
             pointer = location / "latest.json"
             require(pointer.is_file(), "No retained check evidence for this project and language")
             envelope = read(pointer)

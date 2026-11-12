@@ -1,0 +1,223 @@
+"""CLI-only setup. Journal ownership before publishing any project file."""
+from contextlib import contextmanager
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import uuid
+
+from .common import Gap, copy_inputs, file_hash, inventory, read, require, save
+
+
+@contextmanager
+def locked(location):
+    location.mkdir(parents=True, exist_ok=True)
+    with (location / "installation.lock").open("a") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        yield
+
+
+def sync_directory(path):
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def save_journal(path, record):
+    save(path, record)
+    with path.open("rb") as stream:
+        os.fsync(stream.fileno())
+    sync_directory(path.parent)
+
+
+def journal(path, root, language):
+    if not path.exists():
+        return None
+    value = read(path)
+    require(value.get("schema_version") == 1 and value.get("project") == str(root)
+            and value.get("language") == language, "Invalid installation ownership record")
+    require(value.get("status") in ("pending", "installed", "removed"), "Invalid installation status")
+    require(type(value.get("created")) is bool, "Invalid installation ownership")
+    require(isinstance(value.get("sha256"), str) and len(value["sha256"]) == 64
+            and all(c in "0123456789abcdef" for c in value["sha256"]), "Invalid installation digest")
+    require(type(value.get("mode")) is int and 0 <= value["mode"] <= 0o7777,
+            "Invalid installation mode")
+    temporary = value.get("temporary")
+    require(temporary is None or isinstance(temporary, str) and
+            Path(temporary).name == temporary and temporary.startswith(".wbc-install-") and
+            temporary.endswith(".tmp"), "Invalid installation temporary path")
+    require(not value["created"] or temporary is not None, "Missing owned temporary path")
+    return value
+
+
+def matches(path, expected, mode=None):
+    return (not path.is_symlink() and path.is_file() and file_hash(path) == expected
+            and (mode is None or stat.S_IMODE(path.stat().st_mode) == mode))
+
+
+def publication_identity(path, root, record):
+    """A retained hard link proves publication, even across a process crash."""
+    witness = root / record["temporary"]
+    require(not path.is_symlink() and path.is_file() and not witness.is_symlink()
+            and witness.is_file() and os.path.samefile(path, witness),
+            "Publication identity is missing or differs from .wbc.json; preserved. "
+            "Matching content does not establish ownership. Resolve the file manually before retrying")
+    info = witness.stat()
+    identity = {"device": info.st_dev, "inode": info.st_ino}
+    require(record.get("publication", identity) == identity,
+            "Recorded publication identity differs from its witness; files preserved")
+    return identity
+
+
+def cleanup_temporary(root, record):
+    if record.get("temporary"):
+        path = root / record["temporary"]
+        if path.exists() or path.is_symlink():
+            require(matches(path, record["sha256"]),
+                    f"Setup temporary file changed; preserved for inspection: {path}")
+            path.unlink()
+            sync_directory(root)
+
+
+def publish(path, data, temporary):
+    # The journal names this temporary file before creation. Never replace a user file.
+    with os.fdopen(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as stream:
+        os.fchmod(stream.fileno(), 0o600)
+        stream.write(data)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.link(temporary, path)
+    # Retain this hard link until removal. It prevents inode reuse and proves which
+    # file was published if the process exits before the journal can be committed.
+    sync_directory(path.parent)
+
+
+def inspect_scope(root, language, location):
+    from .core import context
+    root, provider, policy, pack, env, binding = context(root, language)
+    require(not ((root / "go.mod").exists() and (root / "Cargo.toml").exists()),
+            "Both go.mod and Cargo.toml are present; mixed-language roots are unsupported. Select a separate language root")
+    if language == "rust":
+        import tomllib
+        for parent in root.parents:
+            manifest = parent / "Cargo.toml"
+            require(not manifest.is_file() or "workspace" not in tomllib.loads(manifest.read_text()),
+                    f"A parent Cargo workspace may own this member; select its root explicitly: {parent}")
+    tools = binding["tools"]
+    missing = [name for name, value in {**tools, **binding["custom_tools"]}.items()
+               if isinstance(value, dict) and value.get("available") is False]
+    if language == "go" and tools.get("environment", {}).get("CGO_ENABLED") != "1":
+        missing.append("CGO_ENABLED=1 for Go race checks")
+    require(not missing, "Unavailable readiness prerequisites: " + ", ".join(missing))
+    # Use the existing provider resolver on a disposable copy, never the candidate.
+    with tempfile.TemporaryDirectory(prefix="setup-", dir=location) as directory:
+        folder = Path(directory)
+        work = folder / "work"
+        copy_inputs(root, work, binding["source"], language)
+        if language == "rust":
+            env["CARGO_TARGET_DIR"] = str(folder / "target")
+        scope, _ = provider.scope(work, env, tools, policy.get(language, {}), folder / "scope",
+                                  policy.get("timeout_seconds", 120))
+        require(scope, "Language scope could not be resolved")
+        require(inventory(root, language) == binding["source"], "Project changed during setup inspection")
+    return policy, tools
+
+
+def operate_installation(operation, project, language, state, *, host=None):
+    from .core import base_result, load_policy, read_pack, state_location, verdict
+    root = Path(project).resolve()
+    result = {"schema_version": 1, "operation": operation, "project": str(root), "language": language,
+              "checks": [], "findings": [], "gaps": [], "semantic_status": "not_run"}
+    try:
+        require(language in ("go", "rust"), "Select go or rust")
+        require(host in (None, "codex"), "Unsupported native host")
+        result = base_result(operation, root, language, read_pack(language))
+        result.update(requested_scope="readiness" if operation == "doctor" else "installation",
+                      full_policy_acceptance=verdict(["unknown"]),
+                      host={"mode": "cli_only", "status": "not_configured"})
+        require(root.is_dir(), f"Project directory is missing: {root}")
+        location = state_location(root, language, state)
+        path = root / ".wbc.json"
+        record_path = location / "installation.json"
+        with locked(location):
+            record = journal(record_path, root, language)
+            if operation == "uninstall":
+                from .codex_installation import native_installation
+                result["host"] = native_installation(operation, root, language, state, location)
+                if record and record["status"] != "removed":
+                    if record["created"] and (path.exists() or path.is_symlink()):
+                        publication_identity(path, root, record)
+                        require(matches(path, record["sha256"], record.get("mode")),
+                                "User changed .wbc.json; preserved. Restore its installed bytes and permissions or remove it manually, then repeat uninstall")
+                        path.unlink()
+                        sync_directory(root)
+                    cleanup_temporary(root, record)
+                    record["status"] = "removed"
+                    save_journal(record_path, record)
+                result["installation"] = {"status": "removed", "evidence_retained": True}
+            else:
+                require(not path.is_symlink(), "Configuration symlinks are unsupported: .wbc.json")
+                if operation == "install" and record and record["status"] == "pending":
+                    if path.exists():
+                        if record["created"]:
+                            record["publication"] = publication_identity(path, root, record)
+                        require(matches(path, record["sha256"], record["mode"]),
+                                "Pending setup conflicts with .wbc.json; user content preserved. Run uninstall after resolving the conflict")
+                        record["status"] = "installed"
+                        save_journal(record_path, record)
+                    else:
+                        cleanup_temporary(root, record)
+                if record and record["status"] == "installed" and record["created"]:
+                    require(path.exists(), "Installed configuration is missing; run uninstall before reinstalling")
+                    publication_identity(path, root, record)
+                if operation == "doctor":
+                    require(record is not None and record["status"] == "installed",
+                            "No completed CLI installation in this state location; run install")
+                    require(path.is_file(), "Installed project configuration is missing: .wbc.json")
+                policy, tools = inspect_scope(root, language, location)
+                result["tools"] = tools
+                result["project_facts"] = {"declared": policy.get("facts", {}),
+                    "status": "not_verified", "reason": "Setup does not verify declared facts. Workload, release policy, external inputs, and alternate build requirements need project evidence"}
+                if language == "rust" and "async_execution" not in policy.get("facts", {}):
+                    result["project_facts"]["missing"] = [{"fact": "async_execution",
+                        "reason": "ASYNC-01 applicability is unknown; setup does not infer an exclusion"}]
+                if operation == "install":
+                    if not record or record["status"] == "removed":
+                        created = not path.exists()
+                        data = (json.dumps({"schema_version": 1, "language": language}, indent=2) + "\n").encode()
+                        record = {"schema_version": 1, "project": str(root), "language": language,
+                                  "status": "pending", "created": created,
+                                  "sha256": hashlib.sha256(data).hexdigest() if created else file_hash(path),
+                                  "mode": 0o600 if created else stat.S_IMODE(path.stat().st_mode),
+                                  "temporary": f".wbc-install-{uuid.uuid4().hex}.tmp" if created else None}
+                        save_journal(record_path, record)
+                    if record["created"] and not path.exists():
+                        data = (json.dumps({"schema_version": 1, "language": language}, indent=2) + "\n").encode()
+                        publish(path, data, root / record["temporary"])
+                    require(path.is_file(), "Project configuration disappeared during installation")
+                    if record["created"]:
+                        record["publication"] = publication_identity(path, root, record)
+                    load_policy(root, language)
+                    record["status"] = "installed"
+                    save_journal(record_path, record)
+                result["installation"] = {"status": "installed", "configuration": str(path),
+                    "ownership_record": str(record_path), "created_configuration": record["created"],
+                    "configuration_changed": not matches(path, record["sha256"], record.get("mode"))}
+                result["readiness"] = {"tools_and_configuration": "ready",
+                                       "policy_conformance": "not_assessed"}
+                native_record = journal(location / "codex-installation.json", root, language)
+                if host == "codex" or native_record and native_record["status"] != "removed":
+                    from .codex_installation import native_installation
+                    result["host"] = {"mode": "codex", "status": "incomplete", "qualification": "not_qualified"}
+                    result["host"] = native_installation(operation if host else "doctor", root, language, state, location)
+        result.update(verdict(["pass"]))
+    except (Gap, OSError, ValueError, KeyError, TypeError, AttributeError, KeyboardInterrupt) as error:
+        result.update(verdict(["unknown"]), full_policy_acceptance=verdict(["unknown"]))
+        result["gaps"].append({"reason": str(error) or "Setup interrupted; ownership journal retained. Repeat install or uninstall"})
+        result["readiness"] = {"tools_and_configuration": "unknown", "policy_conformance": "not_assessed"}
+    return result

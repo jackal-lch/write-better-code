@@ -79,6 +79,22 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(status["semantic_status"], "not_run")
         self.assertIn("Semantic review has not run", human(status))
 
+    def test_support_limits_reach_human_json_and_native_context(self):
+        from wbc.codex import context_value
+        with self.protocol():
+            result = self.call("prepare")
+        limits = result["limits"]
+        self.assertIn("Codex 0.167.2", limits[0])
+        for boundary in ("separate Go and Rust roots", "Uninterrupted compaction",
+                         "other Codex versions", "remote/subagent lifecycle",
+                         "Mixed-language aggregate acceptance"):
+            self.assertIn(boundary, " ".join(limits))
+        self.assertNotIn("Native Codex delivery is not qualified", " ".join(limits))
+        self.assertEqual(context_value({"guidance": result})["guidance"]["limits"], limits)
+        self.assertEqual(json.loads(json.dumps(result))["limits"], limits)
+        for limit in limits:
+            self.assertIn("Limit: " + limit, human(result))
+
     def test_mixed_failure_retains_unknown(self):
         def execute(action, *args):
             return {"status": "violation" if action == "format" else "unknown", "reason": "Protocol case"}
@@ -93,7 +109,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertIn("Protocol case", human(result))
 
     def test_changes_invalidate_current_evidence(self):
-        for kind in ("write", "untracked", "delete", "policy", "tool", "environment", "mode"):
+        for kind in ("write", "untracked", "delete", "policy", "tool", "environment", "mode", "runtime"):
             with self.subTest(kind=kind), self.protocol():
                 (self.root / "main.go").write_text("package demo\n")
                 (self.root / "main.go").chmod(0o644)
@@ -115,6 +131,11 @@ class EvidenceTests(unittest.TestCase):
                 elif kind == "environment":
                     with patch.dict(os.environ, {"GOARCH": "wbc-test-changed"}):
                         self.assertEqual(self.call("status")["exit_code"], 2)
+                    continue
+                elif kind == "runtime":
+                    with patch("wbc.core.runtime_identity", return_value={"changed": "runtime"}):
+                        self.assertEqual(self.call("status")["exit_code"], 2)
+                        self.assertFalse(self.call("status")["findings"])
                     continue
                 elif kind == "mode":
                     (self.root / "main.go").chmod(0o755)

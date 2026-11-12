@@ -166,6 +166,30 @@ class NativeTests(unittest.TestCase):
             state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
             self.assertTrue(not state or state.startswith("Z"), (pid, state))
 
+    def test_installation_readiness_and_real_unsupported_scopes(self):
+        for language in ("go", "rust"):
+            root = getattr(self, language)
+            before = inventory(root, language)
+            installed = self.call(language, "install")
+            self.assertEqual(installed["exit_code"], 0, installed)
+            self.assertEqual(self.call(language, "doctor")["exit_code"], 0)
+            with patch.dict(os.environ, {"PATH": ""}):
+                missing = self.call(language, "doctor")
+            self.assertEqual(missing["exit_code"], 2, missing)
+            self.assertEqual(missing["usage"]["paid_calls"], 0)
+            self.assertEqual(self.call(language, "uninstall")["exit_code"], 0)
+            self.assertEqual(before, inventory(root, language))
+        with (self.go / "go.mod").open("a") as stream:
+            stream.write("\nreplace example.test/external => ../external\n")
+        unsupported = self.call("go", "install")
+        self.assertEqual(unsupported["exit_code"], 2)
+        self.assertIn("Local Go replacements", str(unsupported["gaps"]))
+        self.assertFalse((self.go / ".wbc.json").exists())
+        save(self.rust / ".wbc.json", {"schema_version": 1, "rust": {"members": ["absent"]}})
+        unsupported = self.call("rust", "install")
+        self.assertEqual(unsupported["exit_code"], 2)
+        self.assertIn("Unknown Cargo member", str(unsupported["gaps"]))
+
     def test_go_tags_and_unsupported_external_replacement(self):
         (self.go / "tagged.go").write_text("//go:build special\n\npackage check\n\nconst Selected = true\n")
         result = self.call("go", phase="early")
