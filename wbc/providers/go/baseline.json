@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "id": "write-better-go-baseline",
+  "version": "1.1.0",
+  "rules": [
+    {
+      "id": "ARC-01",
+      "title": "Clear responsibilities and state ownership",
+      "purpose": "Clear responsibilities and state ownership",
+      "requirement": "Give packages clear jobs and mutable state clear owners. Enforce invariants at the owner. Keep business decisions testable without unrelated external systems. Avoid hidden mutable global state and forwarding-only layers.",
+      "applicability": "All code; design depth follows actual change risk.",
+      "exceptions": "A small program can use one package. No mandatory clean architecture or directory tree.",
+      "evidence": "Trace a use case and a failure across state owners. Explain the impact of a likely rule change. Sources: [S04](https://google.github.io/styleguide/go/guide) [S06](https://go.dev/doc/modules/layout)"
+    },
+    {
+      "id": "ARC-02",
+      "title": "Enforce declared dependency boundaries",
+      "purpose": "Enforce declared dependency boundaries",
+      "requirement": "Follow declared import and data-flow boundaries. Reuse code through them. Use internal packages for private implementation where needed. Do not export internals or add forbidden I/O.",
+      "applicability": "Projects with declared boundaries; otherwise inspect package coupling.",
+      "exceptions": "Do not invent a layer policy. Existing justified boundaries take precedence.",
+      "evidence": "Review imports with go list and inspect calls and data crossing each declared boundary. Imports alone do not prove behavior. Sources: [S06](https://go.dev/doc/modules/layout) [S02](https://go.dev/wiki/CodeReviewComments)"
+    },
+    {
+      "id": "ARC-03",
+      "title": "Abstractions serve actual callers",
+      "purpose": "Abstractions serve actual callers",
+      "requirement": "Reuse suitable concrete code first. Keep new code concrete until a caller needs a small interface. Use generics for real shared algorithms or containers. Omit speculative frameworks and interface-per-struct designs.",
+      "applicability": "All abstractions and new dependencies.",
+      "exceptions": "One implementation can justify an interface for isolation. Generic code is appropriate when it reduces meaningful duplication.",
+      "evidence": "Show real callers and what variation the abstraction isolates. Compare a simpler design. Sources: [S03](https://google.github.io/styleguide/go/decisions) [S07](https://go.dev/blog/when-generics)"
+    },
+    {
+      "id": "TYPE-01",
+      "title": "Preserve invariants through every entry path",
+      "purpose": "Preserve invariants through every entry path",
+      "requirement": "Use domain types to prevent unit or state confusion. State whether zero values and nil receivers are usable. Validate construction, exported-field mutation, decoding, and database mapping.",
+      "applicability": "Types that promise validity or represent important domain states.",
+      "exceptions": "Not every string needs a named type. A zero value may be invalid when the API clearly enforces initialization.",
+      "evidence": "Trace every creation and mutation path. Test invalid decoding and zero values, not only constructors. Sources: [S01](https://go.dev/ref/spec) [S14](https://pkg.go.dev/encoding/json)"
+    },
+    {
+      "id": "TYPE-02",
+      "title": "Make conversion loss explicit",
+      "purpose": "Make conversion loss explicit",
+      "requirement": "Check range before narrowing integers. Define overflow, rounding, units, byte versus rune semantics, and parsing failure. Never replace invalid input with a success-shaped default without a contract.",
+      "applicability": "Conversions, parsing, arithmetic, and text boundaries.",
+      "exceptions": "Intentional wrapping or rounding is valid when specified and tested.",
+      "evidence": "Use range and boundary tests, including architecture-dependent int width where relevant. Inspect conversion preconditions. Sources: [S01](https://go.dev/ref/spec)"
+    },
+    {
+      "id": "OWN-01",
+      "title": "Make aliasing and retained memory deliberate",
+      "purpose": "Make aliasing and retained memory deliberate",
+      "requirement": "Define who may mutate shared slices, maps, pointers, and buffers. Copy when a boundary promises isolation. Avoid returning pooled or reused storage while callers retain it. Check subslices that retain large allocations.",
+      "applicability": "Mutable or retained values across API and goroutine boundaries.",
+      "exceptions": "Copies are not mandatory for immutable or explicitly shared data. Avoid copying only with a clear lifetime contract.",
+      "evidence": "Test mutation through inputs and outputs. Trace reuse and retention. Profile copying or retention when it affects a stated target. Sources: [S08](https://go.dev/blog/slices-intro) [S05](https://github.com/uber-go/guide/blob/master/style.md)"
+    },
+    {
+      "id": "API-01",
+      "title": "Names and signatures convey behavior",
+      "purpose": "Names and signatures convey behavior",
+      "requirement": "Use Go naming and package conventions. Match names to side effects, units, and results. Keep caller code readable. Avoid redundant package prefixes and ambiguous boolean parameters.",
+      "applicability": "Public and internal APIs.",
+      "exceptions": "Short names work in short scopes. Existing consistent naming beats personal preference.",
+      "evidence": "Inspect representative call sites and compare documentation with actual behavior. Sources: [S02](https://go.dev/wiki/CodeReviewComments) [S03](https://google.github.io/styleguide/go/decisions)"
+    },
+    {
+      "id": "API-02",
+      "title": "Control visibility and compatibility",
+      "purpose": "Control visibility and compatibility",
+      "requirement": "Inspect callers before changing signatures, error identities, nil behavior, serialization, or protocol output. Export only supported contracts. Avoid unintended public methods through embedding.",
+      "applicability": "Changes to APIs or persisted and external formats.",
+      "exceptions": "Breaking changes may be authorized by explicit version or migration policy. Go compatibility is not automatic compatibility for this project.",
+      "evidence": "Use API diffs, consumer tests, migration cases, and supported target checks. Unchanged signatures do not prove compatibility. Sources: [S09](https://go.dev/doc/go1compat) [S05](https://github.com/uber-go/guide/blob/master/style.md)"
+    },
+    {
+      "id": "ERR-01",
+      "title": "Return expected failures as errors",
+      "purpose": "Return expected failures as errors",
+      "requirement": "Return external-input, I/O, and dependency failures as errors. Avoid request-triggerable panic and silent defaults that hide failure. Return a nil error interface on success, not a typed nil.",
+      "applicability": "Fallible operations and panic paths.",
+      "exceptions": "Panics can expose programmer invariant violations. Tests may fail immediately on invalid premises.",
+      "evidence": "Exercise malformed inputs and dependency failures. Inspect panic reachability and typed nil returns. Sources: [S10](https://go.dev/blog/go1.13-errors) [S01](https://go.dev/ref/spec)"
+    },
+    {
+      "id": "ERR-02",
+      "title": "Preserve useful error identity and context",
+      "purpose": "Preserve useful error identity and context",
+      "requirement": "Use errors.Is or errors.As when callers need classification. Wrap with %w only when exposing the cause is part of the API. Do not discard important errors or log the same failure at each layer.",
+      "applicability": "Error creation, propagation, retries, and diagnostics.",
+      "exceptions": "Best-effort cleanup may ignore a documented harmless error. Wrapping every error can leak implementation contracts.",
+      "evidence": "Trace caller decisions and test wrapped errors. Check cancellation classification and redaction. Sources: [S10](https://go.dev/blog/go1.13-errors) [S05](https://github.com/uber-go/guide/blob/master/style.md)"
+    },
+    {
+      "id": "CONC-01",
+      "title": "Synchronize shared state with clear lock scope",
+      "purpose": "Synchronize shared state with clear lock scope",
+      "requirement": "Serialize concurrent access to mutable data. Do not copy used synchronization values. Keep lock ordering and blocking calls understandable. Do not assume a channel or atomic operation makes a multi-field invariant safe.",
+      "applicability": "Shared state and synchronization; inspect absence when no concurrency is present.",
+      "exceptions": "Mutexes and channels are both valid. Go does not need a Rust async executor policy.",
+      "evidence": "Run race tests on exercised paths, inspect happens-before relationships, and test lock ordering or contention where material. No race report is not a proof of race freedom. Sources: [S11](https://go.dev/ref/mem) [S12](https://go.dev/doc/articles/race_detector) [S13](https://pkg.go.dev/sync)"
+    },
+    {
+      "id": "CONC-02",
+      "title": "Own goroutines and bound work",
+      "purpose": "Own goroutines and bound work",
+      "requirement": "Identify who starts, observes, stops, and waits for each goroutine. Bound input-driven work, queues, and memory or justify another control. Give channel closure a clear owner.",
+      "applicability": "Background work, pipelines, fan-out, and worker pools.",
+      "exceptions": "Detached work is allowed only when losing its result is acceptable and lifetime is bounded. Limits come from workload facts.",
+      "evidence": "Test early consumer exit, producer failure, overload, and shutdown. Search for blocked sends, leaked goroutines, and lost errors. Sources: [S15](https://go.dev/blog/pipelines) [S13](https://pkg.go.dev/sync)"
+    },
+    {
+      "id": "CONC-03",
+      "title": "Specify cancellation retry and shutdown semantics",
+      "purpose": "Specify cancellation retry and shutdown semantics",
+      "requirement": "Propagate deadlines and classify retryable failures. Bound attempts and delay. Define idempotency and recovery for partial external effects. Signal shutdown and wait for owned work. A timeout does not prove a remote write stopped.",
+      "applicability": "Retries, cancellation, shutdown, and durable side effects.",
+      "exceptions": "Product contracts determine drain time and discardability. No universal retry count or timeout is imposed.",
+      "evidence": "Test cancellation during work, duplicate delivery, partial success, and shutdown completion using controlled coordination. Sources: [S15](https://go.dev/blog/pipelines) [S16](https://pkg.go.dev/context) [S17](https://pkg.go.dev/net/http)"
+    },
+    {
+      "id": "SAFE-01",
+      "title": "Justify unsafe and foreign-code assumptions",
+      "purpose": "Justify unsafe and foreign-code assumptions",
+      "requirement": "Prefer safe Go. Keep unsafe and cgo boundaries small. Document pointer lifetime, alignment, ownership, pinning, and foreign allocation release. Follow supported pointer conversion rules.",
+      "applicability": "unsafe, cgo, assembly, and dependencies that expose such contracts.",
+      "exceptions": "Low-level interoperability can require these features. No local unsafe does not establish dependency safety.",
+      "evidence": "Inspect each precondition and failure path. Add checkptr, cgo checks, sanitizers, fuzzing, and target tests when appropriate. These tools do not prove all executions safe. Sources: [S18](https://pkg.go.dev/unsafe) [S19](https://pkg.go.dev/cmd/cgo)"
+    },
+    {
+      "id": "SEC-01",
+      "title": "Protect trust boundaries and sensitive data",
+      "purpose": "Protect trust boundaries and sensitive data",
+      "requirement": "At the actual trust boundary, validate authorization and untrusted input. Parameterize SQL. Restrict paths and URLs to intended resources. Preserve TLS validation. Use suitable standard cryptography. Keep secrets out of responses, logs, and errors.",
+      "applicability": "External input, storage, network, identity, and sensitive data.",
+      "exceptions": "Use the project threat model. Typed decoding and memory safety do not establish authorization or injection safety.",
+      "evidence": "Test denied access, malicious paths and URLs, injection, and redaction. Trace data to sinks. Add relevant security checks. Sources: [S20](https://go.dev/doc/security/best-practices) [S21](https://go.dev/doc/database/sql-injection) [S38](https://go.dev/blog/osroot) [S39](https://pkg.go.dev/crypto/tls) [S40](https://asvs.owasp.org/)"
+    },
+    {
+      "id": "DEP-01",
+      "title": "Declare reproducible build and dependency scope",
+      "purpose": "Declare reproducible build and dependency scope",
+      "requirement": "Prefer suitable project code, then standard-library APIs, then installed dependencies. Justify dependencies and honor license, source, and vulnerability policy. Use APIs supported by the declared Go version. Review go.mod and go.sum changes. Declare build tags, cgo, OS, architecture, modules, and generated inputs.",
+      "applicability": "Every module and build configuration.",
+      "exceptions": "Use the project release policy; do not force the newest language version or a license allowlist.",
+      "evidence": "Review module and toolchain changes. Run required configuration matrices. A default ./... run skips nested modules and inactive build tags. Sources: [S22](https://go.dev/doc/modules/managing-dependencies) [S23](https://go.dev/doc/toolchain) [S24](https://pkg.go.dev/cmd/go)"
+    },
+    {
+      "id": "OBS-01",
+      "title": "Make operations diagnosable without noise",
+      "purpose": "Make operations diagnosable without noise",
+      "requirement": "Use existing structured logging and telemetry conventions. Include useful operation and failure context with bounded cardinality. Keep CLI output contracts separate from diagnostics. Avoid duplicate logs and sensitive attributes.",
+      "applicability": "Operationally important behavior and command output.",
+      "exceptions": "Simple CLIs may use plain stderr. No requirement to add tracing libraries or log every function.",
+      "evidence": "Inspect actual success and failure output. Test redaction and output compatibility where required. Logging does not prove completion. Sources: [S25](https://pkg.go.dev/log/slog)"
+    },
+    {
+      "id": "TEST-01",
+      "title": "Test behavior against an independent basis",
+      "purpose": "Test behavior against an independent basis",
+      "requirement": "Derive expected results from requirements, protocols, independent oracles, or explicit properties. Test meaningful success, failure, and boundaries. Do not copy production logic into expected results or test only mock configuration.",
+      "applicability": "Behavior changes and important existing contracts.",
+      "exceptions": "Mechanical formatting and comments do not need new tests. No arbitrary coverage target.",
+      "evidence": "Explain which meaningful defect each test detects. Use selected mutation or fault injection to challenge weak assertions. Test count alone is not quality evidence. Sources: [S26](https://pkg.go.dev/testing) [S04](https://google.github.io/styleguide/go/guide)"
+    },
+    {
+      "id": "TEST-02",
+      "title": "Make tests isolated and representative",
+      "purpose": "Make tests isolated and representative",
+      "requirement": "Control shared state, time, randomness, and I/O. Use cleanup and temporary directories. Use real protocol and persistence boundaries where mocks cannot establish the contract. Coordinate tests explicitly; do not synchronize them with arbitrary sleeps.",
+      "applicability": "Tests and verification claims.",
+      "exceptions": "Use testing/synctest only when supported by the declared toolchain and its scope fits. Expensive tests may run in a declared separate lane.",
+      "evidence": "Run relevant tests and diagnose failures. Check parallel tests for global environment changes and order dependence. Environment failures are not passing evidence. Sources: [S26](https://pkg.go.dev/testing) [S27](https://pkg.go.dev/testing/synctest)"
+    },
+    {
+      "id": "DOC-01",
+      "title": "Document contracts callers can rely on",
+      "purpose": "Document contracts callers can rely on",
+      "requirement": "Document exported behavior, valid zero values, errors, concurrency guarantees, ownership, and examples where useful. Explain important design tradeoffs. Keep comments consistent with code.",
+      "applicability": "Public packages and non-obvious implementation contracts.",
+      "exceptions": "Private trivial helpers need no narration. Do not put agent journals or conformance claims into API documentation.",
+      "evidence": "Run executable examples. Compare docs with callers and implementation; mere presence of comments proves nothing. Sources: [S28](https://go.dev/doc/comment)"
+    },
+    {
+      "id": "PERF-01",
+      "title": "Use proportional resource evidence",
+      "purpose": "Use proportional resource evidence",
+      "requirement": "Inspect time, allocation, retention, and I/O bounds. Measure representative workloads for optimization claims or workload-dependent targets. Add pooling, caching, or lock-free code only for a real need.",
+      "applicability": "All work; evidence depth follows resource risk.",
+      "exceptions": "Static bounds and boundary tests suffice for small bounded work with no performance claim. Obvious complexity defects can be fixed directly.",
+      "evidence": "Use profiles, benchmarks with allocations, and representative load or query-count tests when needed. Record workload and environment; do not extrapolate a microbenchmark to production. Sources: [S29](https://go.dev/doc/diagnostics) [S26](https://pkg.go.dev/testing)"
+    },
+    {
+      "id": "FMT-01",
+      "title": "Use canonical formatting and focused analysis",
+      "purpose": "Use canonical formatting and focused analysis",
+      "requirement": "Keep owned Go source gofmt-clean. Resolve applicable go vet findings. Use pinned extra analyzers when project policy requires them. Treat a suppression as a scoped decision with a reason.",
+      "applicability": "Owned Go source, including tests and generated code checked into the candidate.",
+      "exceptions": "Do not require every optional linter or its preferences. Changes to generated code should come from its generator.",
+      "evidence": "Run gofmt checks and go vet. Passing syntax and analysis do not establish semantic correctness. Sources: [S02](https://go.dev/wiki/CodeReviewComments) [S24](https://pkg.go.dev/cmd/go) [S30](https://staticcheck.dev/docs/checks/)"
+    },
+    {
+      "id": "CTX-01",
+      "title": "Carry context through operation boundaries",
+      "purpose": "Carry context through operation boundaries",
+      "requirement": "Take context.Context explicitly, normally first. Pass caller cancellation to dependent work. Call returned cancel functions. Do not use context as an optional parameter bag or store request contexts in long-lived objects.",
+      "applicability": "Request-scoped and cancellable operations.",
+      "exceptions": "Background or detached contexts require an explicit lifecycle reason. Context values serve request-scoped data.",
+      "evidence": "Trace context ancestry and cancellation paths. Check cleanup and tests for abandoned operations. Sources: [S16](https://pkg.go.dev/context)"
+    },
+    {
+      "id": "RES-01",
+      "title": "Release resources and handle partial I/O",
+      "purpose": "Release resources and handle partial I/O",
+      "requirement": "Release files, response bodies, rows, timers where needed, and other acquired resources on every path. Handle partial reads and writes. Check terminal iteration errors and important flush or close failures. Avoid deferred release that accumulates resources in long loops.",
+      "applicability": "Resource acquisition and streaming operations.",
+      "exceptions": "Some standard timers can be collected in newer Go versions; apply the declared version. Best-effort cleanup follows the operation contract.",
+      "evidence": "Inject early return and I/O failures. Inspect ownership transfer, exhaustion behavior, and completion errors. Sources: [S31](https://pkg.go.dev/io) [S17](https://pkg.go.dev/net/http) [S32](https://go.dev/doc/database/execute-transactions)"
+    },
+    {
+      "id": "DATA-01",
+      "title": "Make wire and decoding semantics explicit",
+      "purpose": "Make wire and decoding semantics explicit",
+      "requirement": "Define absent, null, zero, empty, and unknown-field behavior where it matters. Preserve numeric precision. Check trailing input when accepting one document. Validate after decoding. Do not serialize internal secrets by default.",
+      "applicability": "Serialization, configuration, and protocol boundaries.",
+      "exceptions": "Forward-compatible readers may accept unknown fields. Do not impose strict decoding without the protocol contract.",
+      "evidence": "Test malformed, duplicate, oversized, and boundary input. Inspect round trips and migration cases against the actual format contract. Sources: [S14](https://pkg.go.dev/encoding/json)"
+    },
+    {
+      "id": "DB-01",
+      "title": "Preserve transaction and query contracts",
+      "purpose": "Preserve transaction and query contracts",
+      "requirement": "Use transaction methods consistently inside a transaction. Handle commit failure and rollback paths. Parameterize data values and validate dynamic identifiers. Bound result processing and configure pooling from operational needs.",
+      "applicability": "Database operations and transactional workflows.",
+      "exceptions": "Isolation level and retry policy come from consistency requirements and the driver. No mandatory repository layer.",
+      "evidence": "Test rollback, commit failure, cancellation, and concurrent updates against a representative database when correctness depends on it. Sources: [S32](https://go.dev/doc/database/execute-transactions) [S21](https://go.dev/doc/database/sql-injection) [S37](https://go.dev/doc/database/manage-connections)"
+    },
+    {
+      "id": "NET-01",
+      "title": "Bound network operations and respect protocols",
+      "purpose": "Bound network operations and respect protocols",
+      "requirement": "Set deliberate client and server timeout and body-size policy. Reuse clients and transports where appropriate. Close response bodies and handle non-success status codes. Define graceful shutdown for long-lived connections.",
+      "applicability": "HTTP and other network boundaries.",
+      "exceptions": "Streaming endpoints need suitable limits, not blindly imposed whole-response deadlines. Timeout values follow workload contracts.",
+      "evidence": "Test slow peers, cancellation, oversized bodies, unexpected status, and shutdown. HTTP shutdown alone does not manage every hijacked connection. Sources: [S17](https://pkg.go.dev/net/http)"
+    },
+    {
+      "id": "FUZZ-01",
+      "title": "Challenge parsers and state boundaries",
+      "purpose": "Challenge parsers and state boundaries",
+      "requirement": "Use fuzz or property tests where input complexity makes examples insufficient. Keep meaningful properties, useful seed corpora, and minimized regressions. Separate seed execution from a timed fuzz campaign.",
+      "applicability": "Parsers, codecs, protocol state machines, and other complex untrusted input.",
+      "exceptions": "A simple bounded helper can use exhaustive boundary cases instead. Fuzzing every function is not required.",
+      "evidence": "Run declared campaigns or document proportional evidence. A normal go test executes seeds, not a new fuzz search. Fuzzing cannot establish the absence of defects. Sources: [S33](https://go.dev/doc/security/fuzz/)"
+    },
+    {
+      "id": "VULN-01",
+      "title": "Assess known dependency vulnerabilities",
+      "purpose": "Assess known dependency vulnerabilities",
+      "requirement": "Use govulncheck or the approved vulnerability workflow for shipped dependencies and toolchains. Record scan scope, database freshness, and remediation decisions. Missing tools or network access are unknown, not a clean scan.",
+      "applicability": "Dependency changes, releases, and relevant security requirements.",
+      "exceptions": "An offline or fixed database needs an explicit freshness policy. Reachability informs priority, not a blanket dismissal.",
+      "evidence": "Retain actual scan results and inspect call paths and affected versions. Scanners cover known reports, not all security flaws. Sources: [S20](https://go.dev/doc/security/best-practices) [S34](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck)"
+    },
+    {
+      "id": "BUILD-01",
+      "title": "Verify supported configurations and generation",
+      "purpose": "Verify supported configurations and generation",
+      "requirement": "Keep generated artifacts reproducible from declared inputs and tools. Test supported build tags and targets. Account for embed files, cgo libraries, and nested modules. Do not claim cross-platform behavior from a single host run.",
+      "applicability": "Generated code, platform-specific files, and build or release claims.",
+      "exceptions": "A single supported target needs no invented matrix. Do not run untrusted generators merely to check formatting.",
+      "evidence": "Compare generated outputs when needed and run the explicit matrix. Track all external inputs or report unsupported scope. Sources: [S24](https://pkg.go.dev/cmd/go) [S23](https://go.dev/doc/toolchain)"
+    }
+  ]
+}

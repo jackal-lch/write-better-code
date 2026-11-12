@@ -1,0 +1,156 @@
+# Product requirements
+
+Date: 2026-11-11
+
+Status: Current product requirements. The operating method is finalized.
+Implementation progress belongs to the [development plan](DEVELOPMENT-PLAN.md).
+Technical responsibilities and result contracts belong to the
+[architecture](ARCHITECTURE.md). Historical records are [archived](archive/README.md)
+and do not add requirements.
+
+## Purpose and scope
+
+Help the user's existing coding agent follow declared engineering rules. The agent
+owns implementation and repair. WBC provides guidance, current checks, semantic
+review when requested, and actionable evidence. Go and Rust are the first packs.
+
+Preserve all 30 Go and 21 Rust baseline obligations. Scheduling a semantic review
+explicitly does not disable those obligations. A tool-only result cannot establish
+full baseline conformance when required semantic evidence is missing.
+
+## Users and product outcome
+
+The user works through an existing coding agent. WBC helps that agent discover
+the applicable rules, execute current checks, request semantic review, and act
+on supported findings. It does not replace the coding agent.
+
+The first product supports built-in Go and Rust providers through one Python 3.12+
+CLI. A qualified Codex integration adds native timing and delivery. Other agents
+can call the CLI; their automatic integrations need separate qualification.
+Installation must be scoped, reversible, and preserve unrelated user configuration.
+It selects supported language rules; it does not launch or generate a project.
+
+A user can prepare guidance, check the current code, request explicit semantic
+review, and inspect current evidence and missing obligations. The agent owns
+repair and evidence-backed rebuttal. A user must be able to distinguish a scoped
+tool pass from full policy acceptance. The architecture defines the operations;
+the development plan defines their delivery order.
+
+## Selected timing
+
+| Point | Default action | Model use |
+| --- | --- | --- |
+| Start or resume | Deliver authoritative rules, scope, and the feedback contract | No reviewer call |
+| Actual relevant input change | Coalesce identical bindings; return cheap deterministic diagnostics | No reviewer call |
+| Source-changing turn about to settle | Run the configured broader deterministic checks | No reviewer call |
+| Explicit agent or human review request | Check current prerequisites, then use one fresh read-only reviewer | Bounded paid review |
+| New supported finding | Return evidence to the same agent for repair or rebuttal | At most two repair continuations per originating turn |
+| Unknown, unavailable evidence, or limit | Report the precise gap and current incomplete status | No forced acknowledgment-only continuation |
+
+Automatic semantic review is opt-in. It needs an explicit project policy, declared
+scope, usable evidence, and a bounded allowance. Do not enable it merely because a
+host has a Stop hook. Background semantic timing is not part of the default.
+
+An unchanged discussion does not trigger automatic checks or paid review. An
+explicit request may review unchanged source. Observe actual files, including
+shell writes, untracked files, deletions, and relevant policy/configuration inputs.
+Do not block individual writes because a multi-file change is temporarily broken.
+
+## Execution and delivery
+
+Use scripts and existing language tools behind one callable CLI. Native hooks or
+equivalent extension events provide timing and model-visible delivery. Prompts
+express semantic duties. A skill or instruction file can make the callable path
+known; its presence alone does not prove receipt or compliance.
+
+The host adapter calls the same operations available to the user and agent. It
+must not create a second checker or acceptance implementation. A host without
+qualified lifecycle delivery gets explicit CLI use. That fallback is not automatic
+host support. WBC never launches or owns the coding-agent process.
+
+Short feedback includes the rule, current location, trigger, consequence, and
+supporting evidence. An unknown includes its missing evidence and reason, not only
+its rule ID. Keep raw evidence separately. A path or terminal warning alone does
+not prove that the coding agent received a finding.
+
+The coding agent can repair, give checkable rebuttal evidence, or report a gap.
+WBC does not patch application code, rewrite the agent's plan, weaken tests, or
+waive findings on the author's assertion. Reassess disputed findings against
+current evidence. Unresolved disputes stay visible.
+
+## Deterministic and semantic duties
+
+Choose commands from language rules and declared project requirements. Separate
+cheap diagnostics from broader build, analysis, test, and race checks. Preserve
+language-specific toolchain, module/workspace, feature, target, and generated-file
+scope. Do not invent a release policy, workload, benchmark target, or build matrix.
+
+Keep actual command argv, toolchain identity, selected scope, configuration, exit
+status, output, and evidence limits. A wrapper name or a transcript assertion is
+insufficient provenance. Reuse only complete evidence with the same relevant
+bindings. WBC consumes project checks; it does not generate a test framework.
+
+Use deterministic tools for decidable parts of a rule. For example, Rust's existing
+missing-docs lint can detect absent documentation. It cannot establish whether the
+text correctly describes ownership or error behavior. A mechanical subcheck does
+not replace the rest of a semantic obligation.
+
+An explicit semantic review receives the authoritative obligations, project
+contracts, exact change, necessary current source, and actual check evidence.
+It uses one fresh read-only context. It does not inherit the coding conversation
+as fact. Missing context remains unknown. Every required assessment remains
+accounted for; no rule is removed to reduce a prompt or obtain a pass.
+
+## Evidence and limits
+
+Bind evidence to source, policy, tools, configuration, declared inputs, and scope.
+Check those bindings before reuse, review dispatch, result delivery, and acceptance.
+A new source state invalidates the old current verdict. Retain old artifacts as
+history, not current repair instructions. A completed repair needs fresh evidence.
+
+Keep separate results for deterministic execution, semantic assessment, delivery,
+usage, and full policy acceptance. Passing tools is not full semantic acceptance.
+A valid report format is not a correct judgment. Prepared guidance is not receipt.
+A host exiting zero is not a harness pass.
+
+Commands return a direct structured result and an appropriate exit status for the
+requested verification scope. Unknown, failed, missing, stale, unsupported,
+interrupted, or exhausted evidence cannot be presented as a pass. Full acceptance
+still requires every applicable obligation and any explicit scoped exceptions.
+Mixed outcomes follow the single [exit-code precedence table](ARCHITECTURE.md#exit-code-precedence).
+Confirmed current failures remain actionable when other assessments are unknown.
+Incomplete coverage and unknown usage stay explicit; an exit code never authorizes
+extra paid work on its own.
+
+Set deadlines, call allowances, and usage reservations before paid work. Stop later
+paid calls when usage is unknown or allowance is exhausted. Preserve available
+receipts and report a nullable complete total. Cached input remains inside input
+totals. These are observed-usage controls, not provider spending guarantees.
+
+Explain the actual limiting condition, such as a run reservation or review deadline.
+Do not turn it into a source defect or spend another model turn merely to repeat it.
+Cancel only WBC-owned checks/reviewers and suppress late results. Local hooks are
+not a protected merge or release gate.
+
+## Decision basis and evidence limits
+
+The [completed trial](archive/FIXED-PILOT-RETRY.md) supports this selected cadence.
+It established bounded component feasibility, not general quality improvement or
+cost savings. The proposed explicit-review default was not a separate matched arm.
+The archive retains the measurements, failed controls, and qualification limits.
+
+An experiment is not a product release qualification. Use the development plan
+for delivered and verified capability. Do not infer installer, compaction, or
+additional native-host support from the documented design.
+
+## Product boundary
+
+No launcher, workflow manager, mandatory TDD, general write interception, reviewer
+swarm, application QA platform, registry service, or merge/release service is added.
+Do not infer mixed-language interface correctness from separate language passes.
+Keep existing WBG/WBR behavior unchanged until an explicit migration. Historical
+commands and experimental modules are not automatically WBC requirements.
+
+The product must not claim general quality gains, cost savings, full conformance,
+or native host support without corresponding evidence. Research results explain
+the selected method; they are not proof that the product has been implemented.

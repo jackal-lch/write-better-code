@@ -1,0 +1,55 @@
+"""Thin presentation layer. Verdicts come only from the shared core."""
+import argparse
+import json
+
+from .core import operate
+
+
+def human(result):
+    lines = [f"{result['operation']}: {result['verdict']} (exit {result['exit_code']})",
+             f"Requested scope: {result.get('requested_scope', 'unavailable')}",
+             f"Assessment complete: {result['assessment_complete']}",
+             f"Full policy: {result['full_policy_acceptance']['verdict']}",
+             f"Semantic status: {result['semantic_status']}"]
+    if result["operation"] == "prepare":
+        for rule in result.get("obligations", []):
+            lines += [f"\n{rule['pack_id']}@{rule['pack_version']} {rule['id']}: {rule['title']}",
+                      *[f"{k}: {rule[k]}" for k in ("requirement", "applicability", "exceptions", "evidence", "reason")],
+                      f"Project exception: {rule['exception']}"]
+        lines += ["\nConfiguration: " + json.dumps(result.get("configuration", {}), sort_keys=True),
+                  result.get("feedback_instructions", "")]
+    if result.get("review_issues"):
+        lines.append("Review limits: " + json.dumps(result["review_issues"]))
+    if result.get("usage", {}).get("status") != "not_applicable":
+        lines.append("Usage: " + json.dumps(result.get("usage", {}), sort_keys=True))
+    for check in result.get("checks", []):
+        lines.append(f"{check['id']}: {check['status']} — {check['reason']}")
+    for finding in result.get("findings", []):
+        lines.append("Finding: " + json.dumps(finding, sort_keys=True))
+    for gap in result.get("gaps", []):
+        lines.append("Gap: " + json.dumps(gap, sort_keys=True))
+    if result.get("evidence_path"):
+        lines.append("Evidence: " + result["evidence_path"])
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Engineering-rule guidance and current check evidence")
+    parser.add_argument("operation", choices=("prepare", "check", "status", "review"))
+    parser.add_argument("--project", required=True)
+    parser.add_argument("--language", required=True, choices=("go", "rust"))
+    parser.add_argument("--phase", choices=("early", "full"), default="full")
+    parser.add_argument("--state", help="External evidence directory; default ~/.local/state/wbc")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    import signal
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt
+    previous = signal.signal(signal.SIGTERM, interrupted) if args.operation == "review" else None
+    try:
+        result = operate(args.operation, args.project, args.language, phase=args.phase, state=args.state)
+    finally:
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
+    print(json.dumps(result, indent=2, sort_keys=True) if args.json else human(result))
+    return result["exit_code"]

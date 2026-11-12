@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "id": "write-better-rust-baseline",
+  "version": "1.1.0",
+  "rules": [
+    {
+      "id": "ARC-01",
+      "title": "Clear responsibilities and state ownership",
+      "purpose": "Clear responsibilities and state ownership.",
+      "requirement": "Module responsibilities, important state owners, and invariant enforcement locations are identifiable. A rule change has an explainable impact scope.\nViolations: Multiple places mutate important state without a shared contract; a feature traverses many forwarding-only layers; testing a local decision requires every external system.",
+      "applicability": "Engineering default. Apply only within the explicit project profile.",
+      "exceptions": "Small local programs may use few functions/modules. Add a boundary only when it improves responsibility, verification, or change scope.",
+      "evidence": "Trace representative use cases, failures, and change scenarios. Use LSP/AST to understand relationships. File size or layer count alone is not a verdict."
+    },
+    {
+      "id": "ARC-02",
+      "title": "Selected boundaries are checkable",
+      "purpose": "Selected boundaries are checkable.",
+      "requirement": "Allowed dependencies, cross-boundary data, and responsibilities are explicit. An independently designed core does not secretly depend on an adapter.\nViolations: Broadening visibility, reaching into another layer's state, or adding forbidden I/O just to finish a local change.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Enforce an explicit, reasonable boundary. Update decisions and verification when it changes; do not conceal violations behind wrappers.",
+      "evidence": "Cargo metadata can check crate dependencies; AST/LSP can help with module boundaries. Tests and review still cover affected behavior; imports do not prove runtime data flow. [S12][S14]"
+    },
+    {
+      "id": "ARC-03",
+      "title": "Abstractions serve real uses",
+      "purpose": "Abstractions serve real uses.",
+      "requirement": "Start with functions, structs, enums, and modules. Traits, generics, and dynamic dispatch serve actual polymorphism, reusable algorithms, external boundaries, or test isolation.\nViolations: A trait for every struct; speculative factories/services; complex generics that impair the main API without demonstrable benefit.",
+      "applicability": "Engineering default. Apply only within the explicit project profile.",
+      "exceptions": "One production implementation can still justify a boundary trait. Dynamic dispatch, owned data, and boxing can be reasonable; implementation count alone is insufficient.",
+      "evidence": "Ask what difference or change is isolated, and what a simpler design lacks. Validate APIs with real callers or usage examples."
+    },
+    {
+      "id": "TYPE-01",
+      "title": "Uphold the invariants a type promises",
+      "purpose": "Uphold the invariants a type promises.",
+      "requirement": "Distinguish easily confused units, states, or ranges with appropriate types. Constructors, conversions, mutation, deserialization, and database mapping preserve the contract.\nViolations: A supposedly validated value can bypass validation through public fields or another construction path; only testing its constructor.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Not every string needs a newtype. Prioritize important, easily violated, or cross-boundary semantics.",
+      "evidence": "Use the compiler against some category errors; inspect all construction paths and test invalid inputs. Serde supports fallible conversion. Private fields do not make derived `Deserialize` call a constructor. [S2][S21]"
+    },
+    {
+      "id": "TYPE-02",
+      "title": "Explicit conversion failure and information loss",
+      "purpose": "Explicit conversion failure and information loss.",
+      "requirement": "Use `TryFrom`/`TryInto` or explicit `Result` for fallible conversions. Define units, rounding, overflow, and narrowing.\nViolations: Unchecked truncation with `as`; disguising parsing failure as a valid default; `From` discarding information callers need.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Deliberate wrapping, saturation, or rounding can be correct domain behavior; use explicit APIs and verify it.",
+      "evidence": "Boundary and overflow tests, appropriate Clippy lints, and review. A few samples do not cover an entire numeric range."
+    },
+    {
+      "id": "OWN-01",
+      "title": "Ownership follows lifetime and use",
+      "purpose": "Ownership follows lifetime and use.",
+      "requirement": "Borrow for non-retained reads; transfer owned values when storing or moving into tasks. Shared ownership has clear cost and responsibility.\nViolations: Adding `clone`, `Arc`/`Mutex`, `Box::leak`, or `'static` without understanding a borrow error; propagating lifetimes through unrelated layers to avoid a reasonable copy.",
+      "applicability": "Engineering default. Apply only within the explicit project profile.",
+      "exceptions": "`Arc::clone` differs from cloning a large buffer. `Rc`/`RefCell`, `Arc`/`Mutex`, and owned APIs all have legitimate uses. [S6]",
+      "evidence": "Compiler, Clippy, and ownership review; profile hot-path copying and allocation."
+    },
+    {
+      "id": "API-01",
+      "title": "Names agree with behavior",
+      "purpose": "Names agree with behavior.",
+      "requirement": "Follow Rust casing and conversion conventions. Names, parameters, returns, and documentation consistently convey behavior, important units, and side effects.\nViolations: Read-like names conceal mutation; ambiguous boolean combinations; misleading `get`/`as`/`into` naming.",
+      "applicability": "Consistency convention and engineering default. Apply only within the explicit project profile.",
+      "exceptions": "`i`, `x`, and `T` can be clear in short scopes. Longer names are not automatically better.",
+      "evidence": "Compiler/Clippy cover detectable conventions; review against reasonable caller expectations. Personal naming preference is not a defect. [S3]"
+    },
+    {
+      "id": "API-02",
+      "title": "Deliberate visibility and compatibility",
+      "purpose": "Deliberate visibility and compatibility.",
+      "requirement": "Begin private and expose `pub(crate)`/`pub` as needed. Track public contracts and serialization/protocol behavior.\nViolations: Exposing internals for compilation convenience; changing signatures without assessing callers; silently breaking output formats or removing compatibility in a nonbreaking change.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Internal APIs follow project policy. Implement `Default`, `Clone`, `Eq`, and related traits only when semantics hold. Redact sensitive `Debug` output.",
+      "evidence": "API diffs, consumer/contract tests, supported build configurations, and review. Unchanged signatures do not prove behavioral compatibility."
+    },
+    {
+      "id": "ERR-01",
+      "title": "Expected failures have explicit results",
+      "purpose": "Expected failures have explicit results.",
+      "requirement": "External input, network, and database failures produce actionable results. `Option` represents valid absence; `Result` represents failure.\nViolations: Externally triggerable request failures panic through `unwrap`/`expect`; defaults disguise failure as success.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Tests may use `unwrap`/`expect` to fail on invalid premises. Panics for bugs or impossible states need an inspectable invariant basis.",
+      "evidence": "Selected lints find candidates; failure tests and review establish consequences. Searching for `unwrap` alone is not a verdict. [S4]"
+    },
+    {
+      "id": "ERR-02",
+      "title": "Preserve information needed for decisions and diagnosis",
+      "purpose": "Preserve information needed for decisions and diagnosis.",
+      "requirement": "Distinguishable error kinds where callers need them, preserved causes/context, and logging at an appropriate boundary.\nViolations: Stringifying away retry distinctions, silently discarding important errors, logging the same failure at every layer, or returning success before completion.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Application orchestration may use tools such as `anyhow`; APIs needing typed semantics retain them. Ignoring specific best-effort cleanup failures must fit the contract.",
+      "evidence": "Trace caller handling and test failures. Check that diagnostics do not expose sensitive information."
+    },
+    {
+      "id": "ASYNC-01",
+      "title": "Appropriate executor use and lock scope",
+      "purpose": "Appropriate executor use and lock scope.",
+      "requirement": "Controlled execution for blocking I/O and long CPU work. Release blocking mutex guards before awaiting.\nViolations: Long executor blocking, blocking guards across `await`, or claiming every concurrency issue is solved by switching to async mutexes.",
+      "applicability": "Required for async code. Apply only within the explicit project profile.",
+      "exceptions": "Short, low-contention operations without `await` may use `std::sync::Mutex`. Consider owner tasks/message passing for async resources. Started `spawn_blocking` work cannot be assumed immediately abortable. [S6][S8]",
+      "evidence": "Compiler/Clippy catch some issues; add lock/call-path review and necessary contention/latency tests."
+    },
+    {
+      "id": "ASYNC-02",
+      "title": "Tasks and resources have owners and bounds",
+      "purpose": "Tasks and resources have owners and bounds.",
+      "requirement": "Explicit responsibility for starting, observing, stopping, and awaiting important tasks. Queues, payloads, buffers, and concurrency are bounded or otherwise controlled with justification.\nViolations: Externally driven unbounded spawning/queues, losing important task failures after discarding `JoinHandle`, or unknown work state at shutdown.",
+      "applicability": "Required for background work. Apply only within the explicit project profile.",
+      "exceptions": "Fire-and-forget is limited to work whose lost results and interruption are acceptable. Limits derive from workload/resource requirements, not guessed global numbers.",
+      "evidence": "Lifecycle review, error/overload tests, representative load tests. Searching for `spawn` is only an entry point."
+    },
+    {
+      "id": "ASYNC-03",
+      "title": "Retry, cancellation, and shutdown have contracts",
+      "purpose": "Retry, cancellation, and shutdown have contracts.",
+      "requirement": "Deadlines, retry budgets, error classification, and side-effect semantics. Important writes have explicit idempotency/recovery; shutdown notifies and waits.\nViolations: Infinite retry, interpreting local timeout as remote cancellation, or claiming graceful shutdown after only sending a cancellation signal.",
+      "applicability": "Required where applicable. Apply only within the explicit project profile.",
+      "exceptions": "Product contracts determine discardability, drain time, and recovery after cancellation. Control clocks in tests instead of arbitrary sleeps. [S7][S9]",
+      "evidence": "Timeout, partial success, retries, duplicates, cancellation, and exit scenarios; real boundary checks for external effects."
+    },
+    {
+      "id": "SAFE-01",
+      "title": "Evidence for unsafe responsibilities",
+      "purpose": "Evidence for unsafe responsibilities.",
+      "requirement": "Safe Rust by default. Keep necessary `unsafe` small, with inspectable preconditions/invariants and documented safety contracts.\nViolations: Bypassing ownership/thread-safety with `unsafe`, or citing performance without explaining soundness.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "FFI and low-level code may need `unsafe`. Banning local unsafe does not mean dependencies contain none.",
+      "evidence": "Focused review and appropriate Miri, fuzzing, sanitizers, or concurrency model tests. Passing tools do not prove soundness for all executions. [S20]"
+    },
+    {
+      "id": "SEC-01",
+      "title": "Protect trust boundaries and data flow",
+      "purpose": "Protect trust boundaries and data flow.",
+      "requirement": "Validate external data and authorization at appropriate boundaries. Responses, logs, `Debug`, and errors expose only permitted information.\nViolations: Trusting authorization because types are correct, serializing entire internal objects, or placing secrets in tracing/error context.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Apply the real threat model. Memory safety, naming, and reduced duplication do not replace security verification. [S5]",
+      "evidence": "Relevant negative authorization, serialization, and logging tests; data-flow review and existing security checks."
+    },
+    {
+      "id": "DEP-01",
+      "title": "Traceable dependencies and build contracts",
+      "purpose": "Traceable dependencies and build contracts.",
+      "requirement": "Use APIs from actual versions; justify new crates; specify toolchain, MSRV, features, targets, and dependency policy.\nViolations: Invented APIs/features, accidental broad toolchain upgrades for a local task, or claiming all configurations based only on default-feature tests.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Follow existing lockfile/release policy. Use locked resolution in CI where lockfiles exist; update deliberately through Cargo and inspect changes. Do not guess license allowlists.",
+      "evidence": "Build/test matrices, lockfile diffs, and existing policy checks. Consider `cargo-deny` when advisories, sources, licenses, or bans require checking. [S11][S22]"
+    },
+    {
+      "id": "OBS-01",
+      "title": "Diagnostic behavior without noise",
+      "purpose": "Diagnostic behavior without noise.",
+      "requirement": "Reuse structured logs/tracing, with useful operation identifiers, failure context, and resource/work-state visibility.\nViolations: Context-free `println` noise, duplicate errors, or relying on someone reading debug output to establish completion.",
+      "applicability": "Engineering default. Apply only within the explicit project profile.",
+      "exceptions": "Normal CLI stdout may use `println`. Logging density follows operational needs, not a requirement to log every function.",
+      "evidence": "Inspect real failure scenarios for diagnostic usefulness and apply SEC-01."
+    },
+    {
+      "id": "TEST-01",
+      "title": "Test behavior with an independent basis",
+      "purpose": "Test behavior with an independent basis.",
+      "requirement": "Expectations come from confirmed business rules, protocols, an independent oracle, or explicit properties; cover important success, failure, and boundary cases.\nViolations: Copying the production algorithm to derive expectations, merely testing configured mock returns, self-equal constants, or using test counts as quality evidence.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Coverage percentages or AI-generated test counts alone do not establish correctness. [S24]",
+      "evidence": "Ask what would make the test fail if important behavior were wrong. Selectively use mutation testing, without treating equivalent mutants as defects. [S23]"
+    },
+    {
+      "id": "TEST-02",
+      "title": "Reproducible tests covering real boundaries",
+      "purpose": "Reproducible tests covering real boundaries.",
+      "requirement": "Isolated state, controlled clocks/randomness/I/O, useful regressions, and appropriate database/protocol/adapter integration tests.\nViolations: Order dependence, production credentials, arbitrary sleeps, mocks replacing every real boundary, or interpreting an environment failure as reproduction of a bug.",
+      "applicability": "Required. Apply only within the explicit project profile.",
+      "exceptions": "Formatting and comments need no new tests. Expensive checks may be layered, but applicable required checks must complete before delivery.",
+      "evidence": "Run relevant tests and inspect failure causes and corrected outcomes. Add integration/property/fuzz/concurrency tests according to risk."
+    },
+    {
+      "id": "DOC-01",
+      "title": "Document dependable contracts",
+      "purpose": "Document dependable contracts.",
+      "requirement": "Public API purpose, invariants, errors, panics, safety, and usable examples; module responsibilities; ADRs for significant tradeoffs.\nViolations: Comments merely translating code, contradictory documentation, or agent journals and compliance self-reports in API docs.",
+      "applicability": "Engineering default. Apply only within the explicit project profile.",
+      "exceptions": "Private helpers need only documentation useful for understanding and avoiding misuse.",
+      "evidence": "Rustdoc/doctests cover executable parts; semantic review checks contract agreement. Document existence is not proof of correctness."
+    },
+    {
+      "id": "PERF-01",
+      "title": "Complexity justified by requirements and measurement",
+      "purpose": "Complexity justified by requirements and measurement.",
+      "requirement": "Justify resource use and complexity against the declared workload. For small statically bounded operations with no performance claim or optimization, source-based input/work/allocation bounds and relevant boundary tests can establish this rule. Measurements are required for performance claims, optimization choices, or workload-dependent latency, throughput, memory, and capacity requirements.\nViolations: Unmeasured zero-copy, lock-free, or complex caching designs; unbounded resources; missing evidence for a declared performance target; extrapolating a microbenchmark to the whole product.",
+      "applicability": "Engineering default. Assess every applicable task, but choose evidence proportional to the resource risks and declared project requirements. Small file count alone is not proof of bounded work.",
+      "exceptions": "Clearly unbounded operations and known incorrect algorithms can be corrected directly. Do not globally forbid allocation, `clone`, `Box`, or `dyn Trait`.",
+      "evidence": "Source-based bounds with boundary tests for simple bounded work; profiling, benchmarks, load/query-count tests, and reproducible measurements when claims or workload risks require them. Do not invent numeric SLAs or require a benchmark solely because a helper changed."
+    }
+  ]
+}
