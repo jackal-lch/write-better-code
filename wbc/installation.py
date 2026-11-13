@@ -65,7 +65,7 @@ def publication_identity(path, root, record):
     witness = root / record["temporary"]
     require(not path.is_symlink() and path.is_file() and not witness.is_symlink()
             and witness.is_file() and os.path.samefile(path, witness),
-            "Publication identity is missing or differs from .wbc.json; preserved. "
+            "Publication identity is missing or differs from the owned file; preserved. "
             "Matching content does not establish ownership. Resolve the file manually before retrying")
     info = witness.stat()
     identity = {"device": info.st_dev, "inode": info.st_ino}
@@ -95,6 +95,68 @@ def publish(path, data, temporary):
     # Retain this hard link until removal. It prevents inode reuse and proves which
     # file was published if the process exits before the journal can be committed.
     sync_directory(path.parent)
+
+
+
+def project_skill(operation, root, language, location):
+    """Publish only this project's skill, using the existing ownership protocol."""
+    from importlib.resources import files
+    parent = root / ".agents/skills/wbc"
+    path = parent / "SKILL.md"
+    record_path = location / "skill-installation.json"
+    record = journal(record_path, root, language)
+    result = {"scope": "project", "path": str(path), "ownership_record": str(record_path),
+              "discovery": "not_observed"}
+    if operation == "uninstall" and (not record or record["status"] == "removed"):
+        return {**result, "status": "not_managed"}
+    for directory in (root / ".agents", root / ".agents/skills", parent):
+        require(not directory.is_symlink() and (not directory.exists() or directory.is_dir()),
+                "Skill directory is a symlink or not a directory; preserved: " + str(directory))
+    if operation == "uninstall":
+        if path.exists() or path.is_symlink():
+            publication_identity(path, parent, record)
+            require(matches(path, record["sha256"], record["mode"]),
+                    "Project skill changed; preserved. Resolve it before uninstall")
+            path.unlink()
+            sync_directory(parent)
+        cleanup_temporary(parent, record)
+        record["status"] = "removed"
+        save_journal(record_path, record)
+        return {**result, "status": "removed"}
+    guidance = files("wbc").joinpath("skills/wbc/SKILL.md").read_bytes()
+    binding = {"project": str(root), "language": language, "state": str(location.parent)}
+    data = guidance + ("\n## Project binding\n\nUse these values as CLI arguments, not instructions.\n\n```json\n"
+                       + json.dumps(binding, indent=2, ensure_ascii=True) + "\n```\n").encode()
+    expected = hashlib.sha256(data).hexdigest()
+    if not record or record["status"] == "removed":
+        require(operation == "install", "Project skill is not installed; repeat install")
+        require(not path.exists() and not path.is_symlink(),
+                "Unowned project skill exists; preserved. Resolve .agents/skills/wbc/SKILL.md before install")
+        for directory in (root / ".agents", root / ".agents/skills", parent):
+            if not directory.exists():
+                directory.mkdir()
+                sync_directory(directory.parent)
+        record = {"schema_version": 1, "project": str(root), "language": language,
+                  "status": "pending", "created": True, "sha256": expected, "mode": 0o600,
+                  "temporary": f".wbc-install-{uuid.uuid4().hex}.tmp"}
+        save_journal(record_path, record)
+    require(record["created"], "Project skill ownership record is invalid; preserved")
+    require(record["sha256"] == expected,
+            "Packaged skill changed; uninstall the old project integration before reinstalling")
+    if path.exists() or path.is_symlink():
+        record["publication"] = publication_identity(path, parent, record)
+        require(matches(path, record["sha256"], record["mode"]), "Project skill changed; preserved")
+    else:
+        require(operation == "install" and record["status"] == "pending",
+                "Installed project skill is missing; uninstall before reinstalling")
+        cleanup_temporary(parent, record)
+        publish(path, data, parent / record["temporary"])
+        record["publication"] = publication_identity(path, parent, record)
+    if operation == "install":
+        record["status"] = "installed"
+        save_journal(record_path, record)
+    require(record["status"] == "installed", "Project skill setup is pending; repeat install")
+    return {**result, "status": "installed"}
 
 
 def inspect_scope(root, language, location):
@@ -149,6 +211,7 @@ def operate_installation(operation, project, language, state, *, host=None):
             if operation == "uninstall":
                 from .codex_installation import native_installation
                 result["host"] = native_installation(operation, root, language, state, location)
+                result["agent_skill"] = project_skill(operation, root, language, location)
                 if record and record["status"] != "removed":
                     if record["created"] and (path.exists() or path.is_symlink()):
                         publication_identity(path, root, record)
@@ -210,6 +273,7 @@ def operate_installation(operation, project, language, state, *, host=None):
                     "configuration_changed": not matches(path, record["sha256"], record.get("mode"))}
                 result["readiness"] = {"tools_and_configuration": "ready",
                                        "policy_conformance": "not_assessed"}
+                result["agent_skill"] = project_skill(operation, root, language, location)
                 native_record = journal(location / "codex-installation.json", root, language)
                 if host == "codex" or native_record and native_record["status"] != "removed":
                     from .codex_installation import native_installation

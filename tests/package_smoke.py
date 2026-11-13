@@ -103,6 +103,11 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
         cli = [str(base / "venv/bin/wbc")]
         installed = json.loads(command(cli + ["install", *arguments], language + "-setup"))
         assert installed["installation"]["created_configuration"]
+        project_skill = project / ".agents/skills/wbc/SKILL.md"
+        assert installed["agent_skill"]["scope"] == "project"
+        assert project_skill.read_bytes().startswith(skill_path.read_bytes())
+        skill_binding = json.loads(project_skill.read_text().split("```json\n", 1)[1].split("\n```", 1)[0])
+        assert skill_binding == {"project": str(project.resolve()), "language": language, "state": str((base / "state").resolve())}
         installed_config = (project / ".wbc.json").read_bytes()
         command(cli + ["install", *arguments], language + "-setup-repeat")
         ready = json.loads(command(cli + ["doctor", *arguments], language + "-doctor"))
@@ -111,6 +116,8 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
         command(cli + ["uninstall", *arguments], language + "-remove")
         command(cli + ["uninstall", *arguments], language + "-remove-repeat")
         assert not (project / ".wbc.json").exists()
+        assert not project_skill.exists()
+        assert not list(project_skill.parent.glob(".wbc-install-*"))
         command(cli + ["install", *arguments], language + "-setup-again")
         prepared = json.loads(command(cli + ["prepare", *arguments], language + "-prepare"))
         assert len(prepared["obligations"]) == count
@@ -233,9 +240,14 @@ root,language,state_a,state_b=sys.argv[1:]
 hooks=pathlib.Path(root)/".codex/hooks.json"
 publish=codex_installation.publish
 def collide(path,data,temporary):
-    with patch("wbc.codex_installation.publish",publish):
-        winner=operate("install",root,language,state=state_b,host="codex")
-    assert winner["exit_code"]==0,winner
+    from wbc.core import state_location
+    from wbc.installation import locked
+    project=pathlib.Path(root).resolve()
+    location=state_location(project,language,state_b)
+    # Isolate the native journal from the separate project-skill publication.
+    with patch("wbc.codex_installation.publish",publish),locked(location):
+        winner=codex_installation.native_installation("install",project,language,state_b,location)
+    assert winner["status"]=="configured_unqualified",winner
     publish(path,data,temporary)
 with patch("wbc.codex_installation.publish",side_effect=collide):
     loser=operate("install",root,language,state=state_a,host="codex")

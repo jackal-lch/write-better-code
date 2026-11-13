@@ -93,41 +93,35 @@ mixed-language aggregate acceptance remain unqualified. The
 [support matrix](ARCHITECTURE.md#release-support-matrix) is authoritative.
 
 
-## Agent skill delivery
+## Project-local agent skill
 
-The user requested a thin WBC skill to make the CLI workflow discoverable. The
-canonical file is `wbc/skills/wbc/SKILL.md`, shipped in the source archive and
-wheel. It covers project/state resolution, complete guidance, early/full checks,
-explicit review, current findings, repair/rebuttal, fresh verification, and
-installation limits. It delegates rules and acceptance to the CLI.
+The user clarified that WBC is an agent tool and its skill belongs only to opted-in
+projects. This supersedes the earlier global-copy approach. The global copy made
+by development was removed after checking its bytes. Project setup now publishes
+`.agents/skills/wbc/SKILL.md`; doctor and uninstall manage it through the existing
+ownership protocol. A neighbor project or unowned skill must remain untouched.
 
-The local skill copy is separate from project installation and native hooks. No
-project instruction file or trust setting is changed. Skill availability does
-not prove automatic selection or receipt. Other native host paths stay outside
-qualification. Verification results are retained externally under
-`/Users/jackal-work/Developer/.wbc-evaluations/wbc-skill-20261113`.
+The canonical package skill remains `wbc/skills/wbc/SKILL.md`. It uses one command
+pattern and an operation/trigger table. It delegates rules and verdicts to the
+CLI, preserves explicit review admission, and keeps repair with the coding agent.
+Skill publication does not prove selection or receipt and does not qualify a new
+native host. Existing CLI and native behavior contracts remain in force.
 
-The skill passed the skill-creator validator. All 178 native-enabled regressions
-passed without skips, and source-archive/wheel package smoke passed. All 226 local
-links and anchors passed. Installed package resources reproduced the canonical
-skill exactly. The documented copy procedure passed fresh-install, repeat-copy,
-and existing-content-preservation controls. The local user-level copy is
-installed; automatic discovery and actual model receipt remain unobserved. All
-19 qualified Python/JSON runtime/data files are unchanged. No paid call ran.
+This change modifies installation and human presentation runtime bytes. Old
+current results must become stale; historical D0–D6 observations remain historical.
+Current regressions, real Go/Rust checks, and installed-package controls must pass
+before delivery. Prior native event-code evidence is reused only for unchanged
+adapter behavior; no fresh real-model receipt is claimed.
 
+Verification and cleanup records are retained outside the product tree under
+`/Users/jackal-work/Developer/.wbc-evaluations/project-skill-20261113`.
 
-### Skill editorial review
-
-Condensed the skill into one command pattern and an operation/trigger table.
-Removed repeated commands and overlapping warnings. Preserved complete guidance,
-state continuity, explicit review admission, current-evidence repair, exit-code
-precedence, and native trust/continuation limits. The local copy is synchronized.
-This is a Markdown-only revision; runtime and rule bytes are unchanged.
-
-The revised skill passed the creator validator, package smoke, 226 local link
-and anchor checks, and local-copy byte comparison. The review covered unchanged
-discussion, mixed failure/unknown results, stale findings, review admission, and
-fresh repair verification. No live model-selection claim is added. Evidence is
-retained in `wbc-skill-editorial-20261113/verification.json` under the external
-evaluation root. Full native regressions were not repeated for this Markdown-only
-revision; installed smoke exercised both real language paths.
+Source and installed-wheel suites each passed all 186 tests without skips,
+including eight new project-skill controls. Package smoke passed for Go and Rust
+with project-local creation/removal and exact root/language/state bindings. All
+227 local document links and anchors passed. The initial native-collision fixture
+failed because the new skill ownership correctly blocked its second state before
+the native race. That control now isolates the native ownership journal; separate
+controls retain cross-state skill protection. Initial failure logs are preserved.
+`verification.json` records final results and evidence identities. No paid model
+call ran, and actual new-session skill discovery remains unobserved.

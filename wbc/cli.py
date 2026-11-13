@@ -18,7 +18,7 @@ def human(result):
                       f"Project exception: {rule['exception']}"]
         lines += ["\nConfiguration: " + json.dumps(result.get("configuration", {}), sort_keys=True),
                   result.get("feedback_instructions", "")]
-    for field in ("installation", "readiness", "project_facts", "host", "native_integration"):
+    for field in ("installation", "readiness", "project_facts", "agent_skill", "host", "native_integration"):
         if field in result:
             lines.append(field + ": " + json.dumps(result[field], sort_keys=True))
     if result.get("review_issues"):

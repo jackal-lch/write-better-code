@@ -91,41 +91,37 @@ call. Unknown usage blocks later paid calls. Limits are observed-use controls,
 not spending guarantees. Your agent repairs or rebuts supported findings and
 obtains fresh verification. Source changes invalidate old semantic acceptance.
 
-## Agent skill
+## Project agent skill
 
-The package includes a thin [WBC skill](wbc/skills/wbc/SKILL.md). It teaches an
-agent when to call the CLI, how to interpret results, and how to repair from
-current evidence. Rules and verdicts still come from the CLI. It does not enable
-hooks, grant trust, or authorize paid review.
+`wbc install` publishes the packaged [WBC skill](wbc/skills/wbc/SKILL.md) only in
+the selected project:
 
-To make it discoverable by Codex on this computer, run this with the Python from
-your WBC environment. It preserves any different existing skill:
-
-```sh
-python - <<'PYTHON'
-import os
-from importlib.resources import files
-from pathlib import Path
-
-source = files("wbc").joinpath("skills/wbc/SKILL.md").read_text()
-target = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))) / "skills/wbc/SKILL.md"
-target.parent.mkdir(parents=True, exist_ok=True)
-if target.exists():
-    if target.read_text() != source:
-        raise SystemExit("Existing WBC skill differs; review it before replacing it.")
-else:
-    with target.open("x") as stream:
-        stream.write(source)
-print(target)
-PYTHON
+```text
+project/
+├── .wbc.json
+└── .agents/skills/wbc/SKILL.md
 ```
 
-Start a new agent session and invoke `$wbc`, or let normal skill selection use it
-for WBC tasks. The copy is independent of the Python package: after an upgrade,
-compare it with the shipped skill before updating it. Remove only that skill
-folder if you no longer want it. `wbc install` and `uninstall` do not manage this
-separate user-level copy. A host that reads `SKILL.md` can use its CLI guidance;
-this does not qualify that host's automatic lifecycle integration.
+Keep the `.wbc-install-*.tmp` ownership witnesses beside the installed files.
+The skill includes the project's root, language, and external state. The agent
+uses that binding when calling WBC. Treat generated bindings and ownership
+witnesses as local installation files, not a portable template for another
+checkout; install separately there. No global skill is installed. Other projects
+remain unchanged. Start the agent
+in this project; a compatible agent can discover the skill and use WBC itself.
+You describe the development task rather than manually driving each CLI step.
+For Codex, the skill is also available as `$wbc`. Skill discovery still depends on
+the host and does not establish automatic lifecycle support for other agents.
+
+`doctor` checks the owned project skill. `uninstall` removes it only when identity,
+bytes, and permissions match. Existing unowned skills, edits, replacements, and
+symlink directories are preserved and reported as incomplete. After a packaged
+skill change, remove the old owned integration and reinstall. Legacy CLI-only
+installations can add the skill by repeating `install` with the original state.
+The installer leaves skill directories and unrelated files in place.
+
+The skill delegates rules and verdicts to the CLI. It does not enable hooks,
+grant trust, or authorize paid review.
 
 ## Optional Codex integration
 

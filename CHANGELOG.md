@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Ship a thin WBC agent skill and document optional user-level discovery.
+- Install the thin WBC agent skill per project, with owned removal and no global copy.
 
 - Add MIT licensing, publication metadata, and source-distribution verification.
 - Simplify installation and operating instructions.

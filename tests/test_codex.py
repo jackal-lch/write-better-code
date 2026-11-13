@@ -438,9 +438,13 @@ class CodexInstallationTests(CodexFixture):
     def test_native_cross_state_collision_never_adopts_matching_bytes(self):
         other = self.base / "other-state"
         def collide(path, data, temporary):
-            with patch("wbc.codex_installation.publish", publish):
-                winner = operate("install", self.root, "go", state=other, host="codex")
-            self.assertEqual(winner["exit_code"], 0, winner)
+            from wbc.codex_installation import native_installation
+            from wbc.installation import locked
+            location = state_location(self.root, "go", other)
+            # Exercise the native journal, independent of project-skill ownership.
+            with patch("wbc.codex_installation.publish", publish), locked(location):
+                winner = native_installation("install", self.root, "go", other, location)
+            self.assertEqual(winner["status"], "configured_unqualified", winner)
             publish(path, data, temporary)
         with patch("wbc.codex_installation.publish", side_effect=collide):
             self.assertEqual(self.install()["exit_code"], 2)

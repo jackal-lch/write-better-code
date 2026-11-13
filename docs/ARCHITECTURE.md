@@ -207,8 +207,9 @@ wbc uninstall --project /absolute/language-root --language go --json
 ```
 
 Installation selects CLI-only use by default. It needs no native coding agent, reviewer
-profile, credentials, or trust change. No instruction file or hook is edited.
-The only project configuration path remains `.wbc.json`. A fresh installation
+profile, credentials, or trust change. No existing instruction file or hook is edited. A project-local agent skill is
+published as described in the [skill contract](#agent-skill-contract).
+The policy configuration path remains `.wbc.json`. A fresh installation
 creates schema version 1 with the selected language and mode `0600`. An existing
 valid configuration is retained byte for byte. Its omitted language still uses
 the explicit CLI language. Invalid configuration is not overwritten. Setup does
@@ -831,7 +832,8 @@ The package declares the MIT expression and includes `LICENSE`.
 The package includes its Markdown README, project URLs, keywords, and supported
 Python/platform classifiers as distribution metadata. The classifiers describe
 requirements and intended use; the release support matrix owns qualification.
-The runtime and baseline bytes remain unchanged from the accepted local release.
+Publication-only packaging retained the original runtime and baseline bytes.
+The later project-skill installer change is tracked in the current plan.
 
 `MANIFEST.in` includes source, complete rule data, current and historical docs,
 and durable Python verification controls in the source distribution. The wheel
@@ -853,12 +855,32 @@ from the selected WBC environment. It delegates complete obligations to `prepare
 current results to `status`/`check`, and explicitly requested semantic work to
 `review`. It adds no checker, rule list, verdict engine, or agent launcher.
 
-An explicit user-level copy under the selected Codex skills directory makes the
-skill discoverable in a subsequent session. The README installation example
-preserves a different existing skill. CLI project installation does not publish
-or remove skills. Package upgrades do not silently overwrite a copied skill;
-compare and update it deliberately. Hooks remain the native timing mechanism.
-The skill is guidance, not activation, model receipt, or qualified host support.
+`install` publishes `.agents/skills/wbc/SKILL.md` only in the selected project.
+It appends a JSON binding with the canonical root, language, and exact external
+state, so the agent does not guess a default when setup used custom state.
+The entire guidance and binding are covered by the publication hash. Generated
+bindings and hard-link witnesses are local installation state. They are not
+portable across checkouts; a copied unowned skill is preserved, not adopted.
+No user/global skill path is written. The project skill folder is a repository
+scope in the [official Codex skill documentation](https://learn.chatgpt.com/docs/build-skills).
+Other agents need their own compatible discovery path; this does not add native
+host qualification. Hooks remain the native timing mechanism.
+
+The external `skill-installation.json` journal reuses the existing pending
+publication, permissions, hash, and retained hard-link witness protocol. Its
+witness stays beside the skill. Setup rejects an unowned skill, even with matching
+bytes, and symlink ancestors. Existing content is never merged or overwritten.
+A partial installation can leave a valid policy; repeat setup with the original
+state or remove owned publications. `doctor` does not finish pending publication.
+It reports a missing, changed, or replaced skill as incomplete. Legacy policy-only
+installs need an explicit repeat `install` to add their skill.
+
+`uninstall` removes only an unchanged owned skill, before removing CLI policy.
+It leaves directories, unrelated skills, and external evidence intact. Edited
+witness bytes also require manual resolution. A different state cannot adopt the
+skill. A new packaged skill hash requires explicit removal and reinstallation;
+package upgrades do not silently change project instructions. Setup success is
+publication, not observed skill discovery, hook activation, or model receipt.
 
 Skill Markdown is outside the core runtime-identity inventory of Python/JSON
 files. Skill packaging does not invalidate unchanged runtime evidence or grant

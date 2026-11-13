@@ -85,7 +85,10 @@ express semantic duties. A skill or instruction file can make the callable path
 known; its presence alone does not prove receipt or compliance. The shipped WBC
 skill is a thin CLI usage guide for the existing agent. It does not duplicate
 baseline rules, change acceptance, enable hooks, or authorize paid work. Skill
-discovery and CLI installation remain separate observations.
+discovery and CLI installation remain separate observations. Project setup places
+this guidance only under the selected root's `.agents/skills/wbc`; it must not
+install a global skill. Removal uses the same ownership protections as project
+configuration. Existing unowned or modified skills remain untouched.
 
 The host adapter calls the same operations available to the user and agent. It
 must not create a second checker or acceptance implementation. A host without
