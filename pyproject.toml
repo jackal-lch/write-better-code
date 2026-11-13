@@ -1,13 +1,31 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "write-better-code"
 version = "0.1.0"
-description = "Current engineering-rule evidence for an existing coding agent"
+description = "Engineering rules and current evidence for your coding agent"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["coding-agent", "code-review", "go", "rust", "engineering-rules"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: POSIX",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Software Development :: Quality Assurance",
+]
 requires-python = ">=3.12"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/jackal-lch/write-better-code"
+Documentation = "https://github.com/jackal-lch/write-better-code#readme"
+Issues = "https://github.com/jackal-lch/write-better-code/issues"
 
 [project.scripts]
 wbc = "wbc.cli:main"

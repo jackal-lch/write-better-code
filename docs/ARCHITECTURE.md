@@ -1,6 +1,6 @@
 # Architecture
 
-Date: 2026-11-12
+Date: 2026-11-13
 
 Status: Current local-release architecture under the [PRD](PRD.md). This document
 defines technical responsibilities and contracts. The [development plan](DEVELOPMENT-PLAN.md)
@@ -163,7 +163,7 @@ its result. Host adapters must use this function and its returned
 `exit_code`; it must not repeat the precedence table. Explicit review now uses
 the same core. CLI-only installation and the Codex adapter are implemented.
 Codex 0.167.2 is qualified within the [D4 contract](#d4-codex-adapter-contract).
-See the [verified D1 milestone](DEVELOPMENT-PLAN.md#d1-verification) for the initial
+See the [verified D1 milestone](archive/DEVELOPMENT-HISTORY.md#d1-verification) for the initial
 callable slice and its language scope limits.
 
 The public commands are:
@@ -400,7 +400,7 @@ delivery channels. Manual/automatic compaction receipt has not been observed for
 this artifact. Do not claim uninterrupted guidance. After compaction, resume,
 missing trust, disabled hooks, unsupported versions, remote/subagent paths, or
 uncertain delivery, explicitly call `prepare`, early/full `check`, `status`, and
-`review` when requested. The [D4 record](DEVELOPMENT-PLAN.md#d4-implementation-and-qualification-2026-11-12)
+`review` when requested. The [D4 record](archive/DEVELOPMENT-HISTORY.md#d4-implementation-and-qualification-2026-11-12)
 owns qualification results. The explicit fallback was exercised in the native
 Rust v10 trial; uninterrupted compaction remains unqualified.
 
@@ -694,7 +694,7 @@ Collector source bytes are copied into the run evidence. The isolated profile's
 current hashes are checked before dispatch and delivery. Historical usage binds
 immutable run copies and receipts, not mutable profile or package files.
 
-The earlier [stream-only limitation and offline audit](DEVELOPMENT-PLAN.md#offline-comparison-after-the-d2-timeout)
+The earlier [stream-only limitation and offline audit](archive/DEVELOPMENT-HISTORY.md#offline-comparison-after-the-d2-timeout)
 remain historical evidence. Durable capture cannot recover the old absent receipt
 or turn its unknown cost into zero. The single follow-up Go legal control uses a
 separate explicit allowance. Four contexts are the round ceiling, not an automatic
@@ -706,7 +706,7 @@ candidate tree. Snapshot, output, and usage receipt hashes are checked on reuse.
 Report validity, semantic verdict, usage completeness, model receipt, and full
 acceptance remain separate. No native lifecycle or general quality claim follows
 from these controls. Qualification results belong to the
-[development plan](DEVELOPMENT-PLAN.md#d2-verification).
+[development plan](archive/DEVELOPMENT-HISTORY.md#d2-verification).
 
 ## Host and reviewer boundary
 
@@ -754,7 +754,7 @@ It owns milestone state, dependencies, and completion evidence.
 
 This matrix separates the package requirement from observed qualification.
 Version `0.1.0` retains the D5 runtime. D6 evidence and final status belong to the
-[development plan](DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12).
+[development plan](archive/DEVELOPMENT-HISTORY.md#d6-implementation-2026-11-12).
 
 | Area | Qualified path or requirement | Boundary and fallback |
 | --- | --- | --- |
@@ -820,5 +820,26 @@ redirect `wbg` or `wbr`, migrate their reports, or remove their files.
 
 This procedure does not promise equivalence with legacy semantic scheduling.
 Any unresolved rule, fact, build, or integration difference must be visible before
-switching. The [D6 record](DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12)
+switching. The [D6 record](archive/DEVELOPMENT-HISTORY.md#d6-implementation-2026-11-12)
 identifies actual rehearsals and their limits.
+
+
+## Publication packaging
+
+The build backend requires setuptools 77.0.3 or later for SPDX license metadata.
+The package declares the MIT expression and includes `LICENSE`.
+The package includes its Markdown README, project URLs, keywords, and supported
+Python/platform classifiers as distribution metadata. The classifiers describe
+requirements and intended use; the release support matrix owns qualification.
+The runtime and baseline bytes remain unchanged from the accepted local release.
+
+`MANIFEST.in` includes source, complete rule data, current and historical docs,
+and durable Python verification controls in the source distribution. The wheel
+contains the runtime/data and distribution metadata. Generated trials, caches,
+credentials, and external acceptance artifacts are not build inputs.
+
+`tests/package_smoke.py` builds a source archive, extracts it safely, and builds
+the wheel from that extracted tree. It removes copied build trees before
+installed execution and checks the installed long description and version.
+Both artifact identities remain in the external smoke directory. This checks
+source-release completeness without claiming byte-identical archive reproduction.

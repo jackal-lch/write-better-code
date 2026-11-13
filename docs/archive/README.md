@@ -9,6 +9,12 @@ For coding, use only the [PRD](../PRD.md), [architecture](../ARCHITECTURE.md), a
 Consult a record when you need its original rationale, source audit, or trial result.
 Do not turn an archived recommendation into a new feature or acceptance duty.
 
+## Completed product development
+
+[Development history](DEVELOPMENT-HISTORY.md) preserves D0–D6 checkpoints,
+qualification trials, failures, usage, and planner acceptance. The
+[current plan](../DEVELOPMENT-PLAN.md) summarizes delivered status and maintenance.
+
 ## Prior requirements and design
 
 | Record | Why retained |

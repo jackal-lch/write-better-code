@@ -1,140 +1,144 @@
 # Write Better Code
 
-WBC helps an existing coding agent follow language-specific engineering rules
-through guidance, deterministic checks, explicit semantic review, and current
-evidence. The coding agent owns implementation and repair.
+Engineering rules and current evidence for your coding agent.
 
-## Local release 0.1.0
+WBC gives an existing agent complete Go or Rust rules, deterministic checks,
+explicit semantic review, and actionable findings. Your agent owns implementation
+and repair. WBC keeps passing tools separate from full policy acceptance.
 
-D1–D6 passed planner acceptance within their declared scopes. The local release
-and Go/Rust adoption rehearsals are complete. No public package publication or
-real-project integration change was performed. See the
-[release acceptance](docs/DEVELOPMENT-PLAN.md#d6-planner-acceptance-2026-11-12)
-and [support matrix](docs/ARCHITECTURE.md#release-support-matrix).
+## What it does
 
-WBC provides `prepare`, early/full `check`, explicit `review`, `status`, and
-reversible CLI installation for Go or Rust roots. It requires Python 3.12+ and the selected language tools.
+- Preserves all 30 Go rules and 21 Rust rules, with explicit project exceptions.
+- Runs Go format, vet, tests, and race checks; or Rust format, Clippy, and tests.
+- Binds evidence to source, policy, tools, environment, and selected build scope.
+- Offers one fresh read-only reviewer when explicitly requested and admitted.
+- Installs reversible project configuration and optional Codex 0.167.2 hooks.
+
+Version 0.1.0 passed the declared local release and adoption rehearsals. No package
+has been published to PyPI. See the [support matrix](docs/ARCHITECTURE.md#release-support-matrix)
+for qualified environments and the [release record](docs/archive/DEVELOPMENT-HISTORY.md#d6-planner-acceptance-2026-11-12)
+for evidence and limits.
+
+## Install
+
+Use Python 3.12 or later and a dedicated environment. Install Go with its C compiler
+and CGO support for race checks, or Rust with rustfmt and Clippy. Installation uses
+POSIX file locks, hard links, and directory fsync. Windows is not supported.
+
+From a source checkout:
 
 ```sh
-python3 -m wbc install --project /absolute/project --language go
-python3 -m wbc doctor --project /absolute/project --language go
-python3 -m wbc prepare --project /absolute/project --language go
-python3 -m wbc check --project /absolute/project --language go --phase full --json
-python3 -m wbc status --project /absolute/project --language go --json
+python3.12 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/wbc --help
 ```
 
-Use `--language rust` for Cargo. Keep `--state` outside the project tree.
-Clean tools can return 0 while full policy remains incomplete. `status` returns 2
-for missing semantic evidence, or 1 for a current confirmed failure.
-See the [callable contract](docs/ARCHITECTURE.md#d1-implemented-callable-contract)
-for configuration, supported layouts, evidence, and limits.
-
-`review` needs explicit model and allowance configuration. It refreshes full
-checks when needed and uses one fresh read-only reviewer. See the
-[review contract](docs/ARCHITECTURE.md#d2-explicit-review-contract) for configuration,
-usage blocking, and cancellation. D2 passed its declared local and narrow live
-controls; see the [actual D2 results](docs/DEVELOPMENT-PLAN.md#d2-completion-2026-11-12).
-Historical unknown usage remains unknown. These controls do not establish general
-semantic accuracy or quality/cost gains.
-
-Run protocol regressions with `python3 -m unittest discover -s tests -v`.
-Run real language checks with
-`WBC_NATIVE_TESTS=1 python3 -m unittest discover -s tests -v`.
-Set `WBC_KEEP_TRIALS=1` to retain native fixtures and evidence outside this tree.
-Run `python3 tests/package_smoke.py` to build and exercise an isolated wheel.
-The regression and package smoke commands make no paid model calls. Installation
-uses `.wbc.json` and external ownership state. See the
-[installation contract](docs/ARCHITECTURE.md#d3-cli-installation-contract) for
-removal, recovery, and user-edit protection. `uninstall` uses the same project,
-language, and state arguments. Keep the `.wbc-install-<id>.tmp` ownership witness
-created by installation. Missing identity evidence or a replaced configuration
-requires manual resolution. Doctor readiness does not prove policy conformance.
-The Codex adapter is qualified for Codex **0.167.2** within the declared D4 scope.
-Go and Rust use separate supported roots. D5 product qualification passed within
-its declared scope. D6 passed planner acceptance for the local release and adoption
-rehearsals. The development plan records the evidence. Use
-`wbc install --project /absolute/project --language go --host codex` to add
-project hooks for the inspected Codex 0.167.2 interface. Review the project and
-exact definitions through normal Codex trust and `/hooks`. WBC does not approve
-trust. Existing unowned `.codex/hooks.json` files are preserved and require manual
-resolution or CLI-only use. Keep each hook file's publication witness.
-See the [adapter contract](docs/ARCHITECTURE.md#d4-codex-adapter-contract) and
-[D4 evidence and limits](docs/DEVELOPMENT-PLAN.md#d4-implementation-and-qualification-2026-11-12).
-Native timing, finding delivery, and same-agent repair have qualified evidence.
-Uninterrupted compaction, other host versions, remote/subagent lifecycle, and
-mixed-language aggregate acceptance remain unqualified. Use `prepare`, early/full
-`check`, `status`, and explicit `review` when lifecycle delivery is unsupported or
-uncertain. Full policy acceptance still needs current semantic evidence.
-The opt-in live calibration script is separate and must not bypass unknown usage
-or prior limits.
-
-
-Install the delivered wheel in a dedicated environment. The release artifact and
-checksum are indexed in the [D6 record](docs/DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12).
+From a locally built wheel:
 
 ```sh
 python3.12 -m venv /absolute/wbc-venv
 /absolute/wbc-venv/bin/python -m pip install --no-deps /absolute/write_better_code-0.1.0-py3-none-any.whl
-/absolute/wbc-venv/bin/python -I -c 'import importlib.metadata, wbc; print(importlib.metadata.version("write-better-code"), wbc.__version__, wbc.__file__)'
 ```
 
-Use `/absolute/wbc-venv/bin/wbc` for the commands below, or add that `bin` directory
-to PATH. No editable checkout or sibling WBG/WBR package is required. Python 3.12+
-is the package requirement. POSIX file locks, hard links, and directory fsync are
-required for installation. The qualified environment and language tools are in
-the [support matrix](docs/ARCHITECTURE.md#release-support-matrix).
+Add the environment's `bin` directory to PATH, or use the absolute `wbc` path.
+Neither an editable checkout nor the former WBG/WBR repositories is required.
+
+## Check a project
+
+Select one supported language root. Use `--language rust` for a Cargo workspace.
+Keep the same external state directory for setup, checks, review, and removal.
+The state and project trees must be separate.
 
 ```sh
-wbc prepare --project /absolute/project --language go --state /absolute/wbc-state --json
+wbc install --project /absolute/project --language go --state /absolute/wbc-state
+wbc doctor --project /absolute/project --language go --state /absolute/wbc-state
+wbc prepare --project /absolute/project --language go --state /absolute/wbc-state
 wbc check --project /absolute/project --language go --state /absolute/wbc-state --phase early --json
 wbc check --project /absolute/project --language go --state /absolute/wbc-state --phase full --json
-wbc review --project /absolute/project --language go --state /absolute/wbc-state --json
 wbc status --project /absolute/project --language go --state /absolute/wbc-state --json
-wbc doctor --project /absolute/project --language go --state /absolute/wbc-state --json
-wbc uninstall --project /absolute/project --language go --state /absolute/wbc-state --json
 ```
 
-Review needs an explicit policy and normal reviewer-hook trust. Copy the
-[review configuration](docs/ARCHITECTURE.md#d2-explicit-review-contract) into the
-project's schema-version-1 `.wbc.json` under `review`. Its review scope is the
-full current language root. Declare real contracts, inputs, facts, and exceptions
-with the [policy fields](docs/ARCHITECTURE.md#policy-and-evidence).
-Do not copy an example exception without a project reason. Missing facts stay
-unknown. A missing review configuration returns incomplete without a paid call.
-The agent reads findings, repairs code or supplies checkable rebuttal evidence,
-and runs fresh full checks and requested review. Source edits invalidate old
-semantic acceptance. `status` makes no model call. Exit 1 means a confirmed current
-failure; exit 2 means incomplete with no confirmed current failure; exit 0 proves
-only the requested scope. [The precedence table](docs/ARCHITECTURE.md#exit-code-precedence)
-owns mixed results.
+`prepare` returns every obligation, project declaration, and feedback instruction.
+`check` runs deterministic tools on isolated copies. `status` reports current full
+policy evidence without calling a model. Declare real contracts, inputs, facts,
+and exceptions in [project policy](docs/ARCHITECTURE.md#policy-and-evidence).
 
-Keep the same external `--state` for setup, operation, and removal. Retain its
-journals and project publication witnesses. Removal preserves edited or replaced
-files and returns 2. Inspect the exact paths, restore an in-place edit only when
-appropriate, or resolve the file manually. Do not remove evidence or usage to
-reset an allowance. See [ownership and recovery](docs/ARCHITECTURE.md#d3-cli-installation-contract).
-For an existing project, follow the [controlled transition](docs/ARCHITECTURE.md#controlled-opt-in-adoption)
-before changing any integration. No real project is opted in by this release.
+| Exit | Meaning for the requested scope |
+| --- | --- |
+| `0` | Passed for that scope only |
+| `1` | A current confirmed failure; other evidence can still be incomplete |
+| `2` | Incomplete, stale, invalid, or unavailable evidence |
 
-## Coding documents
+A clean `check` can return 0 while `status` returns 2 because semantic evidence is
+missing. Stale evidence cannot authorize current findings. The
+[precedence table](docs/ARCHITECTURE.md#exit-code-precedence) defines mixed results.
 
-These three documents are the active product references:
+## Request semantic review
+
+Add an explicit `review` object to schema-version-1 `.wbc.json`. Use the
+[review configuration](docs/ARCHITECTURE.md#d2-explicit-review-contract) to select
+the model, reasoning, deadlines, call allowance, and token reservation. Review
+covers the full current language root and requires normal authentication and
+reviewer-hook trust.
+
+```sh
+wbc review --project /absolute/project --language go --state /absolute/wbc-state --json
+```
+
+WBC refreshes full checks when needed, then dispatches one read-only reviewer if
+admission succeeds. Missing configuration makes review incomplete without a paid
+call. Unknown usage blocks later paid calls. Limits are observed-use controls,
+not spending guarantees. Your agent repairs or rebuts supported findings and
+obtains fresh verification. Source changes invalidate old semantic acceptance.
+
+## Optional Codex integration
+
+```sh
+wbc install --project /absolute/project --language go --state /absolute/wbc-state --host codex
+```
+
+Codex **0.167.2** is qualified for separate Go and Rust roots. Review normal folder
+trust and exact hooks through `/hooks`. WBC does not approve trust or replace
+unowned hooks. The adapter delivers guidance, checks actual changes, and offers
+at most two actionable repair continuations per originating turn. It never
+triggers paid semantic review automatically.
+
+Other versions, uninterrupted compaction, remote/subagent lifecycle, and
+mixed-language aggregate acceptance remain unqualified. Use explicit CLI commands
+when lifecycle delivery is uncertain. See the [adapter contract](docs/ARCHITECTURE.md#d4-codex-adapter-contract).
+
+## Remove project integration
+
+```sh
+wbc uninstall --project /absolute/project --language go --state /absolute/wbc-state
+```
+
+For an installation with Codex hooks, add `--host codex`. Keep publication witnesses
+named `.wbc-install-<id>.tmp`. Removal preserves user edits, replacements, unrelated
+files, and evidence. Missing ownership evidence requires manual resolution; do
+not delete usage records to reset an allowance. See
+[ownership and recovery](docs/ARCHITECTURE.md#d3-cli-installation-contract).
+Follow the [opt-in procedure](docs/ARCHITECTURE.md#controlled-opt-in-adoption)
+before switching an existing project's integration.
+
+## Development and evidence
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for tests and package verification and
+[CHANGELOG.md](CHANGELOG.md) for release changes. No general quality gain, cost
+saving, or broad semantic accuracy is claimed.
+
+The active product references have distinct roles:
 
 | Document | Owns |
 | --- | --- |
-| [PRD](docs/PRD.md) | Product purpose, requirements, behavior, scope, and constraints |
-| [Architecture](docs/ARCHITECTURE.md) | Technical responsibilities, provider boundaries, evidence, and result contracts |
-| [Development plan](docs/DEVELOPMENT-PLAN.md) | Delivery order, dependencies, completion criteria, and actual milestone status |
+| [PRD](docs/PRD.md) | Requirements and product boundaries |
+| [Architecture](docs/ARCHITECTURE.md) | Technical contracts, configuration, support, and evidence |
+| [Development plan](docs/DEVELOPMENT-PLAN.md) | Delivery order, actual progress, and acceptance records |
 
-Use the development plan for current progress. Design text does not prove that a
-capability is implemented or qualified.
+[Archived records](docs/archive/README.md) preserve historical results, failures,
+and unknown usage. External trial paths identify retained local evidence; a clone
+does not contain those artifacts. Historical records are not current instructions.
 
-## Historical evidence
+## License
 
-[The archive](docs/archive/README.md) retains earlier proposals, decisions, research,
-and trial reports. Read it when a task needs rationale or original evidence.
-Archived recommendations do not add requirements or define the current work order.
-
-Keep current product knowledge in the three coding documents. Update the document
-that owns a change. Do not create a competing plan or decision file for each turn.
-Agent-specific working instructions are in [AGENTS.md](AGENTS.md).
+[MIT](LICENSE). Copyright 2026 jackal-lch.

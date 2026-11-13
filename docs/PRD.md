@@ -45,13 +45,13 @@ unknown usage remain unchanged. Explicit CLI fallback is exercised; uninterrupte
 compaction, other host versions, remote/subagent lifecycle, and mixed-language
 aggregate acceptance are not qualified. D4 completion is not release qualification
 or full semantic acceptance. The development plan's
-[final acceptance](DEVELOPMENT-PLAN.md#d4-final-acceptance-2026-11-12) records the
+[final acceptance](archive/DEVELOPMENT-HISTORY.md#d4-final-acceptance-2026-11-12) records the
 evidence and limits.
 
 D1–D6 passed planner acceptance within their declared scopes. D6 delivers the
 first versioned local release and controlled adoption rehearsals. Public
 publication and real-project integration changes have not occurred.
-Its [implementation record](DEVELOPMENT-PLAN.md#d6-implementation-2026-11-12)
+Its [implementation record](archive/DEVELOPMENT-HISTORY.md#d6-implementation-2026-11-12)
 separates release verification, historical model evidence, and planner acceptance.
 The [support matrix](ARCHITECTURE.md#release-support-matrix) and
 [opt-in procedure](ARCHITECTURE.md#controlled-opt-in-adoption) retain the scope

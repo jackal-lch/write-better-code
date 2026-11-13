@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tarfile
 
 
 def main():
@@ -14,7 +15,11 @@ def main():
     base = Path(tempfile.mkdtemp(prefix="wbc-package-smoke-"))
     source = base / "source"
     source.mkdir()
-    shutil.copy2(repository / "pyproject.toml", source / "pyproject.toml")
+    for name in ("pyproject.toml", "MANIFEST.in", "README.md", "CONTRIBUTING.md", "CHANGELOG.md", "AGENTS.md", "LICENSE"):
+        if (repository / name).is_file():
+            shutil.copy2(repository / name, source / name)
+    for name in ("docs", "tests"):
+        shutil.copytree(repository / name, source / name, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(repository / "wbc", source / "wbc", ignore=shutil.ignore_patterns("__pycache__"))
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
     def command(argv, label, expected=0):
@@ -24,12 +29,34 @@ def main():
         if result.returncode != expected:
             raise AssertionError(f"{label}: exit {result.returncode}, expected {expected}; evidence: {base}")
         return result.stdout
-    command([sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps", "--wheel-dir", str(base / "wheels"), str(source)], "build")
+    # Build the wheel from the sdist, so missing source-release inputs cannot hide.
+    distribution = base / "sdist"
+    distribution.mkdir()
+    command([sys.executable, "-c", "import os,sys; from setuptools.build_meta import build_sdist; os.chdir(sys.argv[1]); build_sdist(sys.argv[2])", str(source), str(distribution)], "sdist-build")
+    sdist = next(distribution.glob("*.tar.gz"))
+    (base / "sdist.json").write_text(json.dumps({"path": str(sdist), "sha256": hashlib.sha256(sdist.read_bytes()).hexdigest()}, indent=2) + "\n")
+    extracted = base / "extracted"
+    with tarfile.open(sdist) as archive:
+        archive.extractall(extracted, filter="data")
+    extracted_source = next(extracted.iterdir())
+    for name in ("pyproject.toml", "README.md", "tests/package_smoke.py", "tests/d4_trial_control.py", "tests/README.md", "docs/ARCHITECTURE.md", "LICENSE"):
+        assert (extracted_source / name).is_file(), name
+    command([sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps", "--wheel-dir", str(base / "wheels"), str(extracted_source)], "build")
     command([sys.executable, "-m", "venv", str(base / "venv")], "venv")
     python = base / "venv/bin/python"
     wheel = next((base / "wheels").glob("*.whl"))
     command([str(python), "-m", "pip", "install", "--no-deps", str(wheel)], "install")
     shutil.rmtree(source)
+    shutil.rmtree(extracted)
+    metadata = json.loads(command([str(python), "-I", "-c", "import importlib.metadata,json; m=importlib.metadata.metadata('write-better-code'); print(json.dumps(dict(m)))"], "installed-metadata"))
+    assert metadata["Version"] == "0.1.0"
+    assert metadata["Description-Content-Type"] == "text/markdown"
+    assert "# Write Better Code" in metadata["Description"]
+    assert metadata["License-Expression"] == "MIT"
+    license_path = base / "venv/lib"
+    installed_licenses = list(license_path.rglob("write_better_code-*.dist-info/**/LICENSE"))
+    assert len(installed_licenses) == 1, installed_licenses
+    assert installed_licenses[0].read_bytes() == (repository / "LICENSE").read_bytes()
     module_path = command([str(python), "-I", "-c", "import wbc; print(wbc.__file__)"], "module-path").strip()
     assert Path(module_path).is_relative_to(base / "venv"), module_path
     # An isolated interpreter cannot see the repository or either sibling package.
