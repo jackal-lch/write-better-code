@@ -34,5 +34,6 @@ wbc = "wbc.cli:main"
 include = ["wbc*"]
 
 [tool.setuptools.package-data]
+"wbc" = ["skills/wbc/SKILL.md"]
 "wbc.providers.go" = ["baseline.json"]
 "wbc.providers.rust" = ["baseline.json"]

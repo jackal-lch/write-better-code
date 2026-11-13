@@ -91,3 +91,26 @@ mixed-language interface qualification. None is part of the completed release.
 Uninterrupted compaction, other Codex versions, remote/subagent lifecycle, and
 mixed-language aggregate acceptance remain unqualified. The
 [support matrix](ARCHITECTURE.md#release-support-matrix) is authoritative.
+
+
+## Agent skill delivery
+
+The user requested a thin WBC skill to make the CLI workflow discoverable. The
+canonical file is `wbc/skills/wbc/SKILL.md`, shipped in the source archive and
+wheel. It covers project/state resolution, complete guidance, early/full checks,
+explicit review, current findings, repair/rebuttal, fresh verification, and
+installation limits. It delegates rules and acceptance to the CLI.
+
+The local skill copy is separate from project installation and native hooks. No
+project instruction file or trust setting is changed. Skill availability does
+not prove automatic selection or receipt. Other native host paths stay outside
+qualification. Verification results are retained externally under
+`/Users/jackal-work/Developer/.wbc-evaluations/wbc-skill-20261113`.
+
+The skill passed the skill-creator validator. All 178 native-enabled regressions
+passed without skips, and source-archive/wheel package smoke passed. All 226 local
+links and anchors passed. Installed package resources reproduced the canonical
+skill exactly. The documented copy procedure passed fresh-install, repeat-copy,
+and existing-content-preservation controls. The local user-level copy is
+installed; automatic discovery and actual model receipt remain unobserved. All
+19 qualified Python/JSON runtime/data files are unchanged. No paid call ran.

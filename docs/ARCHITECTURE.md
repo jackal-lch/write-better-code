@@ -843,3 +843,24 @@ the wheel from that extracted tree. It removes copied build trees before
 installed execution and checks the installed long description and version.
 Both artifact identities remain in the external smoke directory. This checks
 source-release completeness without claiming byte-identical archive reproduction.
+
+
+## Agent skill contract
+
+`wbc/skills/wbc/SKILL.md` is the canonical self-contained CLI guidance. It ships in
+the source archive and wheel as package data. Read it through `importlib.resources`
+from the selected WBC environment. It delegates complete obligations to `prepare`,
+current results to `status`/`check`, and explicitly requested semantic work to
+`review`. It adds no checker, rule list, verdict engine, or agent launcher.
+
+An explicit user-level copy under the selected Codex skills directory makes the
+skill discoverable in a subsequent session. The README installation example
+preserves a different existing skill. CLI project installation does not publish
+or remove skills. Package upgrades do not silently overwrite a copied skill;
+compare and update it deliberately. Hooks remain the native timing mechanism.
+The skill is guidance, not activation, model receipt, or qualified host support.
+
+Skill Markdown is outside the core runtime-identity inventory of Python/JSON
+files. Skill packaging does not invalidate unchanged runtime evidence or grant
+a project semantic acceptance. Package smoke verifies the distributed skill bytes
+against the canonical source.

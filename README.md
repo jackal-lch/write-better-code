@@ -91,6 +91,42 @@ call. Unknown usage blocks later paid calls. Limits are observed-use controls,
 not spending guarantees. Your agent repairs or rebuts supported findings and
 obtains fresh verification. Source changes invalidate old semantic acceptance.
 
+## Agent skill
+
+The package includes a thin [WBC skill](wbc/skills/wbc/SKILL.md). It teaches an
+agent when to call the CLI, how to interpret results, and how to repair from
+current evidence. Rules and verdicts still come from the CLI. It does not enable
+hooks, grant trust, or authorize paid review.
+
+To make it discoverable by Codex on this computer, run this with the Python from
+your WBC environment. It preserves any different existing skill:
+
+```sh
+python - <<'PYTHON'
+import os
+from importlib.resources import files
+from pathlib import Path
+
+source = files("wbc").joinpath("skills/wbc/SKILL.md").read_text()
+target = Path(os.environ.get("CODEX_HOME", str(Path.home() / ".codex"))) / "skills/wbc/SKILL.md"
+target.parent.mkdir(parents=True, exist_ok=True)
+if target.exists():
+    if target.read_text() != source:
+        raise SystemExit("Existing WBC skill differs; review it before replacing it.")
+else:
+    with target.open("x") as stream:
+        stream.write(source)
+print(target)
+PYTHON
+```
+
+Start a new agent session and invoke `$wbc`, or let normal skill selection use it
+for WBC tasks. The copy is independent of the Python package: after an upgrade,
+compare it with the shipped skill before updating it. Remove only that skill
+folder if you no longer want it. `wbc install` and `uninstall` do not manage this
+separate user-level copy. A host that reads `SKILL.md` can use its CLI guidance;
+this does not qualify that host's automatic lifecycle integration.
+
 ## Optional Codex integration
 
 ```sh

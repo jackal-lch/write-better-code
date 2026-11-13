@@ -82,7 +82,10 @@ Do not block individual writes because a multi-file change is temporarily broken
 Use scripts and existing language tools behind one callable CLI. Native hooks or
 equivalent extension events provide timing and model-visible delivery. Prompts
 express semantic duties. A skill or instruction file can make the callable path
-known; its presence alone does not prove receipt or compliance.
+known; its presence alone does not prove receipt or compliance. The shipped WBC
+skill is a thin CLI usage guide for the existing agent. It does not duplicate
+baseline rules, change acceptance, enable hooks, or authorize paid work. Skill
+discovery and CLI installation remain separate observations.
 
 The host adapter calls the same operations available to the user and agent. It
 must not create a second checker or acceptance implementation. A host without

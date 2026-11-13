@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Ship a thin WBC agent skill and document optional user-level discovery.
+
 - Add MIT licensing, publication metadata, and source-distribution verification.
 - Simplify installation and operating instructions.
 - Add contributor guidance, test navigation, and a local documentation-link check.

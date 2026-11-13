@@ -39,7 +39,7 @@ def main():
     with tarfile.open(sdist) as archive:
         archive.extractall(extracted, filter="data")
     extracted_source = next(extracted.iterdir())
-    for name in ("pyproject.toml", "README.md", "tests/package_smoke.py", "tests/d4_trial_control.py", "tests/README.md", "docs/ARCHITECTURE.md", "LICENSE"):
+    for name in ("pyproject.toml", "README.md", "tests/package_smoke.py", "tests/d4_trial_control.py", "tests/README.md", "docs/ARCHITECTURE.md", "LICENSE", "wbc/skills/wbc/SKILL.md"):
         assert (extracted_source / name).is_file(), name
     command([sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps", "--wheel-dir", str(base / "wheels"), str(extracted_source)], "build")
     command([sys.executable, "-m", "venv", str(base / "venv")], "venv")
@@ -59,6 +59,8 @@ def main():
     assert installed_licenses[0].read_bytes() == (repository / "LICENSE").read_bytes()
     module_path = command([str(python), "-I", "-c", "import wbc; print(wbc.__file__)"], "module-path").strip()
     assert Path(module_path).is_relative_to(base / "venv"), module_path
+    skill_path = Path(module_path).parent / "skills/wbc/SKILL.md"
+    assert skill_path.read_bytes() == (repository / "wbc/skills/wbc/SKILL.md").read_bytes()
     # An isolated interpreter cannot see the repository or either sibling package.
     command([str(python), "-I", "-c", "import importlib.util; assert all(importlib.util.find_spec(n) is None for n in ('wbg','wbr','adapters','rulepacks','profiles'))"], "no-sibling-imports")
     fake_bin = base / "protocol-bin"
