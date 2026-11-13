@@ -114,3 +114,20 @@ skill exactly. The documented copy procedure passed fresh-install, repeat-copy,
 and existing-content-preservation controls. The local user-level copy is
 installed; automatic discovery and actual model receipt remain unobserved. All
 19 qualified Python/JSON runtime/data files are unchanged. No paid call ran.
+
+
+### Skill editorial review
+
+Condensed the skill into one command pattern and an operation/trigger table.
+Removed repeated commands and overlapping warnings. Preserved complete guidance,
+state continuity, explicit review admission, current-evidence repair, exit-code
+precedence, and native trust/continuation limits. The local copy is synchronized.
+This is a Markdown-only revision; runtime and rule bytes are unchanged.
+
+The revised skill passed the creator validator, package smoke, 226 local link
+and anchor checks, and local-copy byte comparison. The review covered unchanged
+discussion, mixed failure/unknown results, stale findings, review admission, and
+fresh repair verification. No live model-selection claim is added. Evidence is
+retained in `wbc-skill-editorial-20261113/verification.json` under the external
+evaluation root. Full native regressions were not repeated for this Markdown-only
+revision; installed smoke exercised both real language paths.
