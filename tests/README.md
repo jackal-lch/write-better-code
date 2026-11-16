@@ -8,6 +8,7 @@ trial output. Fixtures and evidence are generated outside the product tree.
 
 | Files | Protects |
 | --- | --- |
+| `test_update.py` | Hosted commit pinning, package ownership, no-op checks, update failures, and opt-in real pip updates |
 | `test_core.py`, `test_qualification.py` | Complete baselines, scoped exceptions, verdict precedence, freshness, and result presentation |
 | `test_go_diagnostics.py` | Go vet JSON attribution, exit semantics, mixed findings, and incomplete analysis |
 | `test_rust_diagnostics.py` | Exact Rust diagnostic attribution, unmapped failures, malformed output, and command fallback |

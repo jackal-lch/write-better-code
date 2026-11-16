@@ -82,7 +82,7 @@ model request or public publication is part of this packaging verification.
 ## Maintenance and later work
 
 No new release milestone is active. The scoped
-[lint evidence improvement](#lint-evidence-improvement) below is the current
+[hosted package update](#hosted-package-update) below is the current
 follow-up. Maintain the qualified CLI and native path against the PRD and architecture. Fix concrete defects with fresh evidence. Public
 publication, real-project opt-in, and later qualification tracks need explicit
 work scope. Do not add a new subsystem from a historical experiment.
@@ -444,3 +444,46 @@ documentation only. `verification.json` records runtime identities, test outcome
 commands, package paths, and log hashes. The selected Go and Rust attribution
 slices are complete. No broader analyzer rollout or custom-lint implementation
 is scheduled by these results.
+
+## Hosted package update
+
+The user requested one command to obtain current WBC code from its host. This
+closes the PRD installation usability gap without adding a distribution service.
+The official private GitHub repository is the source. `main` is an explicit
+development channel; no stable release publication or visibility change is implied.
+
+Before runtime edits, an external experiment installed two Git commits with the
+same package version into a disposable pip environment. The second install used
+the new bytes. A third commit had invalid build metadata; pip rejected it and the
+previous import remained usable. Evidence is retained at
+`/var/folders/_m/x0xkrtx54zdf3c94cd1ml04w0000gn/T/wbc-update-experiment-h_n66mzx`.
+This supports reuse of pip, not a claim of atomic rollback for every failure.
+
+Implemented `wbc update` and read-only `wbc update --check`. Pin the hosted commit,
+reuse the installed pip environment, and verify provenance in a new process.
+Reject unsupported ownership instead of guessing another environment. Preserve
+project bindings, host trust, state, and existing freshness behavior. Documentation
+must distinguish package updates, project integration, and host qualification.
+
+The source suite passed all 207 controls then present, including actual Go/Rust
+checks. A separate installed update trial passed all eight controls, including
+same-version replacement, read-only preview, repeated-update no-op, failed-build
+preservation, and unchanged project files. The final installed-wheel suite passed
+all 208 controls without skips. Its source-independent package fixture uses a
+local Git remote; it does not publish code or alter the user environment.
+
+Package smoke passed with real Go/Rust tools and synthetic review/host protocols.
+Its external version-only stub returns Codex 0.167.2 solely for package protocol
+setup. Actual Codex 0.169.0 remains unsupported. No paid model request or actual
+native-host qualification occurred. Both baselines remain unchanged. All 254 local
+document links and anchors passed, as did `git diff --check`.
+
+Installed runtime hashes and regression logs are retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/hosted-update-20261116-01`.
+Package smoke evidence is retained at
+`/var/folders/_m/x0xkrtx54zdf3c94cd1ml04w0000gn/T/wbc-package-smoke-1o97k1xj`.
+Its tested wheel SHA-256 is
+`1f85ad28f5797a3935c10c6bd93344ea174469c0fb90a84029957b6f8bb2205f`.
+Later verification prose changes package metadata bytes, not the tested runtime.
+The updater uses the existing private GitHub host; no public publication,
+visibility change, release tag, or new hosting service is part of this change.

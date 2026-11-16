@@ -49,8 +49,9 @@ plan for delivered capability.
 | `install` | Select a built-in language pack for a project; optionally configure a qualified native host | Never |
 | `doctor` | Inspect installation, tools, declared facts, and host setup | Never by default |
 | `uninstall` | Remove only WBC-owned installation changes; retain user files and evidence | Never |
+| `update` | Update the package from official hosted source; no project assessment | Never |
 
-Use one project option and one JSON result form across languages. An early/full
+Use one project option and one JSON result form across languages for project operations. An early/full
 selection belongs to `check`; it is not a separate workflow phase. Manual review
 must work without a new edit or a native hook. Preserve the implemented command
 names and project schema; do not add competing public spellings.
@@ -194,11 +195,46 @@ to a mechanical subduty finding; it does not claim a complete semantic judgment.
 Without a review attempt, paid usage is `not_applicable`, with zero paid calls
 and no fabricated usage total.
 
+### Hosted package update
+
+`wbc update` is a package maintenance command. It needs no project or language.
+`wbc update --check` reads the official hosted commit without changing the package.
+These commands print package status, not the project evidence JSON schema. Their
+exit is 0 for completed package scope and 2 for unavailable or incomplete setup,
+consistent with the shared exit-code table. They produce no policy verdict.
+
+The current source is `ssh://git@github.com/jackal-lch/write-better-code.git`,
+`refs/heads/main`. This is the development channel, not a stable release pointer.
+GitHub remains private. Normal Git/SSH access must already work. No credentials
+are read from a coding host or stored by WBC. No PyPI publication is assumed.
+Resolve one full commit with `git ls-remote`, then pass that immutable identity to
+pip in the running Python environment. Use force reinstall because local builds
+can share a version. Skip installation when pip provenance already matches.
+Unknown local provenance is shown explicitly; it is not an up-to-date result.
+Only pushed source is available. A newer local build can be replaced by older
+hosted source when the user explicitly runs update.
+
+Support only non-editable pip-owned packages within a virtual environment. Reject
+system Python, editable installs, foreign package ownership, and source imports
+that do not match the installed package. Use a per-environment update lock. The
+user must finish checks and reviews first; this is not a runtime scheduler. pip
+builds before replacement. Verify import and commit provenance in a fresh Python
+process after installation. Build, network, authentication, installation, timeout,
+and verification failures return incomplete. Do not promise atomic replacement
+or rollback after installation starts. Use pip's existing build and cache behavior;
+do not add an update daemon, custom archive format, or package manager.
+
+Package updates leave project integrations and external state unchanged. Run
+`doctor` for existing bindings after an update. Changed skill or hook contracts
+still require the owned removal and installation procedure. Changed runtime bytes
+invalidate prior evidence through the existing freshness mechanism. No paid
+review, host upgrade, trust migration, or automatic project repair occurs.
+
 ### D3 CLI installation contract
 
 `install`, `doctor`, and `uninstall` use the same required `--project`,
 `--language`, optional `--state`, and `--json` arguments as the other operations.
-All commands use `wbc.core.operate` and the shared exit-code table.
+All project commands use `wbc.core.operate` and the shared exit-code table.
 
 ```sh
 wbc install --project /absolute/language-root --language go --json

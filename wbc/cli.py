@@ -1,6 +1,7 @@
 """Thin presentation layer. Verdicts come only from the shared core."""
 import argparse
 import json
+import sys
 
 from .core import operate
 
@@ -39,8 +40,13 @@ def human(result):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["update"]:
+        from .update import main as update
+        return update(argv[1:])
     parser = argparse.ArgumentParser(description="Engineering-rule guidance and current check evidence")
-    parser.add_argument("operation", choices=("prepare", "check", "status", "review", "install", "doctor", "uninstall"))
+    parser.add_argument("operation", choices=("prepare", "check", "status", "review", "install", "doctor", "uninstall", "update"),
+                        help="Use 'wbc update --help' for package updates without project arguments")
     parser.add_argument("--project", required=True)
     parser.add_argument("--language", required=True, choices=("go", "rust"))
     parser.add_argument("--phase", choices=("early", "full"), default="full")

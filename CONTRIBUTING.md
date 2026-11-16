@@ -22,7 +22,11 @@ WBC_NATIVE_TESTS=1 .venv/bin/python -m unittest discover -s tests -v
 git diff --check
 ```
 
-Without `WBC_NATIVE_TESTS=1`, real-language controls are skipped. Protocol tests
+Without `WBC_NATIVE_TESTS=1`, real-language and installed-update controls are skipped.
+The update trial uses a disposable local Git repository and virtual environment.
+It needs Git and pip build dependencies, which can require package-index access.
+It does not change the user installation or contact the hosted WBC repository.
+Protocol tests
 use synthetic responses and cannot prove semantic accuracy or native model
 receipt. The full regression and package commands make no paid model calls.
 

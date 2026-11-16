@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `wbc update` and `wbc update --check` for the official hosted development
+  branch, using the current dedicated pip environment. Preserve project state.
+
 - Attribute selected Go vet diagnostics from JSON. Preserve findings on exit zero
   and retain compiler/setup gaps without enabling new analyzers.
 

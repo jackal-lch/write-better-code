@@ -45,47 +45,58 @@ Neither an editable checkout nor the former WBG/WBR repositories is required.
 
 ## Update an existing installation
 
-Finish active WBC checks and reviews before replacing the package. Update the
-source checkout to the desired revision. Use `git pull --ff-only` only after that
-revision is available on your remote. Keep the same Python environment and
-external evidence state used by the existing project integration.
-
-Reinstall from that checkout with the environment's Python:
+Finish active WBC checks and reviews, then run:
 
 ```sh
-/absolute/wbc-venv/bin/python -m pip install --force-reinstall --no-deps /absolute/write-better-code
-/absolute/wbc-venv/bin/python -m wbc --help
+wbc update --check
+wbc update
 ```
 
-For a wheel installation, replace the checkout path with the new wheel path.
-Local builds can share version `0.1.0`, so use `--force-reinstall`; the version
-number alone does not identify the runtime. There is no published PyPI update.
-An editable install already reads its source checkout; update that checkout and
-refresh the editable installation if its packaging configuration changes.
+`--check` only shows the hosted and installed commit identities. `update` installs
+GitHub `main` into the same dedicated pip environment. No project path or language
+is needed. This is a development channel, not a stable release channel. It uses
+only commits pushed to the official repository; local unpushed changes are not
+included. It can replace a local build with an older hosted revision.
 
-This diagnostic update leaves the packaged project skill, hook definitions, and
-installer unchanged. Existing project-local installations need no `uninstall` or
-`install` when the environment path and project bindings stay the same. If an
-upgrade changes the packaged skill or moves the runtime, follow the owned
-[removal procedure](#remove-project-integration), then reinstall with the original
-project, language, and state. Preserve project policy, ownership witnesses, and
-usage records. Do not delete state to remove a stale verdict or reset an allowance.
+The repository is currently private. Git and existing GitHub SSH access are
+required. WBC uses normal SSH credentials; it does not collect tokens or create
+an account. Network or authentication failures are reported without an install.
+The command pins the fetched commit and delegates installation to pip. No PyPI
+package or separate update server is required. Package build dependencies still
+need access to the configured package index. pip failures are reported; atomic
+replacement and rollback are not guaranteed.
 
-Verify each opted-in project with its original bindings. Replace `go` with `rust`
-for a Cargo root:
+The updater supports non-editable pip installations in a dedicated virtual
+environment. Editable checkouts and installations owned by another package
+manager must use their existing update method. Older WBC builds without this
+command need one initial installation of the new build. From this checkout:
 
 ```sh
-/absolute/wbc-venv/bin/python -m wbc doctor --project /absolute/project --language go --state /absolute/wbc-state
-/absolute/wbc-venv/bin/python -m wbc check --project /absolute/project --language go --state /absolute/wbc-state --phase full --json
-/absolute/wbc-venv/bin/python -m wbc status --project /absolute/project --language go --state /absolute/wbc-state --json
+python3 -m venv .venv
+.venv/bin/python -m pip install .
+.venv/bin/wbc update --check
 ```
 
-Changed runtime bytes make prior evidence stale. Fresh deterministic checks do
-not refresh semantic acceptance; request review explicitly when needed. A status
-exit of 2 for missing semantic evidence is expected after a clean tool-only check.
-A WBC upgrade does not qualify a new Codex version. Use explicit CLI operations
-when native lifecycle support is unavailable; see the
-[support matrix](docs/ARCHITECTURE.md#release-support-matrix).
+Use `.venv/bin/wbc update` if its directory is not on PATH. No placeholder Python
+path is needed. For future fresh installs from the private host:
+
+```sh
+python3 -m venv ~/.local/share/wbc/venv
+~/.local/share/wbc/venv/bin/python -m pip install 'git+ssh://git@github.com/jackal-lch/write-better-code.git@main'
+~/.local/share/wbc/venv/bin/wbc --help
+```
+
+The update preserves project policy, installed project skills, hooks, host trust,
+and external evidence and usage records. It does not upgrade Codex or run paid
+review. Run `doctor` for each configured project with its original language and
+state. If a later package changes the skill or hook contract, follow the owned
+[removal procedure](#remove-project-integration) and reinstall with the original
+bindings. Package updates do not silently migrate project integrations.
+
+Changed runtime bytes make prior evidence stale. Run fresh checks and request
+semantic review explicitly when needed. Do not delete state to reset an allowance
+or remove a stale verdict. A WBC upgrade does not qualify another Codex version;
+see the [support matrix](docs/ARCHITECTURE.md#release-support-matrix).
 
 ## Check a project
 

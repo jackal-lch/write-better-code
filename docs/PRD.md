@@ -30,6 +30,12 @@ can call the CLI; their automatic integrations need separate qualification.
 Installation must be scoped, reversible, and preserve unrelated user configuration.
 It selects supported language rules; it does not launch or generate a project.
 
+Users must be able to update the WBC package from its official hosted source with
+one command. Use the existing package installer and preserve the environment,
+project policy, host trust, evidence, and usage. State which hosted channel is
+used. Do not equate a package update with project acceptance or host qualification.
+This responsibility does not include a registry service or release automation.
+
 A user can prepare guidance, check the current code, request explicit semantic
 review, and inspect current evidence and missing obligations. The agent owns
 repair and evidence-backed rebuttal. A user must be able to distinguish a scoped
