@@ -1,6 +1,6 @@
 # Product development plan
 
-Date: 2026-11-13
+Date: 2026-11-16
 
 D0–D6 are complete within their declared acceptance scopes. Version 0.1.0 is a
 qualified local release. Go and Rust adoption rehearsals passed; no real project
@@ -81,8 +81,9 @@ model request or public publication is part of this packaging verification.
 
 ## Maintenance and later work
 
-No new product milestone is active. Maintain the qualified CLI and native path
-against the PRD and architecture. Fix concrete defects with fresh evidence. Public
+No new release milestone is active. The scoped
+[lint evidence improvement](#lint-evidence-improvement) below is the current
+follow-up. Maintain the qualified CLI and native path against the PRD and architecture. Fix concrete defects with fresh evidence. Public
 publication, real-project opt-in, and later qualification tracks need explicit
 work scope. Do not add a new subsystem from a historical experiment.
 
@@ -125,3 +126,321 @@ the native race. That control now isolates the native ownership journal; separat
 controls retain cross-state skill protection. Initial failure logs are preserved.
 `verification.json` records final results and evidence identities. No paid model
 call ran, and actual new-session skill discovery remains unobserved.
+
+## Rule coverage assessment
+
+The user requested a rule-by-rule assessment before adding custom lint rules.
+The [architecture coverage tables](ARCHITECTURE.md#rule-coverage-assessment) now
+account for all 21 Rust and 30 Go baseline rules. Each row separates current
+checks, candidate mechanisms, remaining duties, and a violation/allowed case pair.
+This completes the source-based assessment. It does not establish measured
+coverage, enable new checks, or change the qualified release results.
+
+The concrete gaps are coarse command-to-rule attribution, no explicit per-rule
+lint selection, and no built-in scan or timed fuzz command for the corresponding
+Go obligations. Existing project checks can supply extra commands, but their
+coverage needs actual evidence. Preserve complete baselines and scoped exceptions.
+
+This assessment supplies the inventory for the scoped improvement below. No
+runtime, baseline, or acceptance behavior changed during the assessment. At that
+checkpoint the case pairs were specifications. The later experiment and
+implementation sections record which selected cases have since been exercised.
+
+Assessment verification: a structural check matched all 51 table rows to the
+baseline IDs in order, without duplicates or omissions. Each row has all five
+columns and a violation/allowed case pair. The offline documentation check passed
+all 232 local links and anchors. `git diff --check` passed. No runtime tests,
+semantic calibration, native-host trial, or paid model call ran for this
+documentation-only change.
+
+## Lint evidence improvement
+
+The objective is to use existing linter capabilities more precisely within WBC.
+Semantic review remains a core responsibility. Replacing WBC or comparing its
+value with direct tool use is outside this change. The PRD owns that division of
+responsibility. The [architecture](ARCHITECTURE.md#minimal-integration-design)
+owns the minimal integration design; this section is the only delivery sequence.
+
+Status: coverage assessment, documentation alignment, and the bounded
+[Rust experiment](#rust-lint-experiment) are complete. The narrow Rust attribution
+fix and its declared verification are complete, as recorded below. No new lint is
+enabled in WBC.
+
+The experiment narrowed this change to two runtime files: the Rust provider and
+existing core finding projection. It adds no configuration API, custom analyzer,
+review stage, or verdict engine. Existing Cargo settings choose lints. The reviewer
+request and prompt are unchanged. The full 51-rule inventory remains authoritative;
+this implementation does not claim full rule calibration.
+
+The later [Go experiment](#go-vet-output-experiment) is complete. It supports a
+small provider-level change, with explicit handling of JSON diagnostics and tool
+exit status. The [Go implementation](#go-diagnostic-attribution-implementation) is
+complete; its verification is recorded below. Extra analyzers and scan/build/fuzz
+commands remain project-scoped candidates, not a default tool suite. Consider
+custom analysis only for a demonstrated stable predicate existing tools cannot
+express. No Go runtime change is part of the Rust slice.
+
+Acceptance requires correct diagnostic attribution, detection of the selected
+mechanical defects, preservation of allowed cases, and all remaining semantic
+obligations. Reject a lint default that turns permitted cases into mandatory
+failures. Reuse existing provider, evidence, and review mechanisms. Add no service,
+rule DSL, plugin registry, separate verdict engine, or extra reviewer call.
+
+## Documentation alignment audit
+
+The 2026-11-16 audit read all nine current Markdown files: the three product
+references, root agent instructions, README, contributor guide, changelog, test
+map, and packaged skill. It checked the archive index and historical notices for
+all 15 retained records. All 25 repository Markdown files are included in the
+link scan. Historical proposals and results remain unchanged; their differences
+from current design are not new requirements.
+
+Corrections removed the product-replacement comparison and duplicate delivery
+priorities from the architecture. The plan now owns the bounded Rust-first
+sequence. The architecture states that reviewer material already carries checker
+evidence, so this work needs no new review pipeline. The changelog and support
+matrix now distinguish the accepted D6 artifact from later installer changes.
+Automatic-review wording now separates future policy conditions from shipped
+explicit-only behavior. Old trial allowances are labeled historical rather than
+current instructions. No runtime behavior or qualification claim changed.
+
+Audit verification: all 238 local links and anchors passed. The structural check
+confirmed all 51 baseline rows and case pairs, plus historical notices for all
+15 archived records. `git diff --check` passed. The changed files are the PRD,
+architecture, development plan, and changelog only. No language check or runtime
+regression ran because this audit changed documentation only.
+
+## Rust lint experiment
+
+The 2026-11-16 experiment tested the proposed changes before any product runtime
+edit. Its plan was written before the language runs. The durable definition is
+[tests/lint_feasibility.py](../tests/lint_feasibility.py). All generated projects,
+outputs, the original runner, and receipts are outside the product tree:
+
+`/Users/jackal-work/Developer/.wbc-evaluations/lint-feasibility-20261116-01`
+
+`plan.json` records hypotheses, source cases, oracles, profiles, and bounds.
+`tool_versions.json`, `direct_results.json`, `summary.json`, `attribution_results.json`,
+`evaluation.json`, and `artifact-hashes.json` retain observations and limits.
+The experiment used Cargo 1.99.1, rustc 1.99.1, Clippy 0.1.99, and Python 3.12.16
+on the local host. An initial `python3.12` shim failed before execution because
+its temporary standard library was incomplete. The working `python3` ran the
+experiment. No product or interpreter configuration was changed to repair it.
+
+There were 14 authored Rust cases and one feature-enabled variant. Each ran with
+current flags and with the two selected existing lints: 30 direct Clippy calls.
+Five additional unchanged-WBC checks tested project configuration and review
+material. No direct call timed out. All five WBC candidates remained byte-identical,
+and the packaged Python/JSON runtime identities were unchanged. No model call ran.
+
+| Observation | Result | Decision |
+| --- | --- | --- |
+| Unchecked narrowing and missing public docs | Current flags passed; selected lints failed with their correct IDs. | Existing lints can supply these mechanical checks. |
+| Intentional low-byte conversion | Selected truncation lint failed despite the valid declared contract. | Reject blanket activation as a WBC default. |
+| Checked conversion, masked conversion, scoped allowed conversion | Selected checks passed. | Keep explicit project scope and legitimate exceptions. |
+| Private helper, test-only helper, explicitly exempt generated module | Selected checks passed. | These controls preserve their stated scope; no general generated-code exemption follows. |
+| Incorrect documentation and unjustified conversion suppression | Both profiles passed. | Keep semantic assessment of truth and justification. |
+| Feature-gated undocumented API | Selected checks passed with feature off and failed with it on. | Preserve feature scope; `--all-targets` does not establish all-feature coverage. |
+| Project Cargo lint settings through WBC | Missing docs changed from check exit 0 to 1 without a runtime change. | Reuse existing configuration; no new WBC settings layer is needed. |
+| Pre-change WBC attribution | Missing docs was labeled `TYPE-02`. | Fix this concrete attribution defect before broader work. |
+| Offline attribution prototype | Two lint IDs mapped correctly across retained outputs; unrelated lint and compiler failures stayed unmapped and intact. | A small provider mapping is sufficient for the tested slice. |
+| Existing review material | Each of two passing full checks supplied 21 rules, three checks, and ten evidence files; full acceptance remained exit 2. | Reuse the current handoff; no new pipeline or relaxed acceptance. |
+
+Cargo emitted duplicate diagnostics for library and test targets in these cases.
+The prototype retained every diagnostic and command exit; it did not introduce a
+deduplication subsystem. The prototype is not a product implementation. Unknown
+lint IDs and compiler errors must remain visible rather than inherit `TYPE-02`.
+
+The result supports a narrow attribution correction and scoped lint configuration,
+not a broad refactor. It does not prove all lint exceptions, other toolchains,
+Go behavior, semantic-review accuracy, native-host behavior, or cost improvements.
+No runtime or baseline bytes changed during the experiment. Full runtime
+regressions were not rerun for that experiment-only change. Implementation was
+pending at that checkpoint; the following section records the later change.
+
+Experiment verification: the retained summary matches all 30 direct runs and five
+WBC outcomes. The durable runner's offline attribution probe reproduced the saved
+prototype output. All 105 recorded artifact hashes matched. Runtime identities
+still matched the pre-run plan. The runner parsed and its help command passed.
+All 243 local document links and anchors and `git diff --check` passed.
+`verification.json` records the durable runner hash and these experiment controls.
+
+## Rust diagnostic attribution implementation
+
+The Rust provider reads the existing Cargo JSON output and retains diagnostic
+codes, messages, primary locations, and exact rule mappings for `missing_docs`
+and `clippy::cast_possible_truncation`. Other lint IDs and compiler errors remain
+visible with no guessed rule ID. The core uses those details only when the check
+reports a source failure. Plain test failures retain the existing fallback.
+Passing and incomplete checks do not gain source findings from retained output.
+
+Default commands, lint settings, baseline bytes, verdict precedence, and review
+admission remain unchanged. The existing status and review material paths carry
+the diagnostic details. Runtime identity changes invalidate earlier current
+results; historical experiment results remain evidence for the earlier runtime.
+
+New protocol controls cover mixed known/unknown diagnostics, primary locations,
+duplicates, malformed output, warnings, incomplete execution, and plain failures.
+The real-language control exercises project-selected lints, compiler errors,
+source exceptions, status freshness, and the existing review material. The first
+focused test run exposed an incomplete synthetic timeout receipt. Adding its
+required `timeout_seconds` field fixed the control; no runtime change was needed.
+
+Verification is complete within the following scope. Evidence is retained outside
+the repository at:
+
+`/Users/jackal-work/Developer/.wbc-evaluations/rust-attribution-20261116-01`
+
+No paid model call, actual native-host trial, broader semantic accuracy claim,
+or automatic lint activation is part of this change.
+
+The five new focused protocol tests passed. The source suite passed 182 tests
+with ten native controls skipped by its default gate. A separate real-language
+run passed all ten controls. The installed-wheel suite passed all 192 tests with
+no skips, including the new diagnostic controls. Both baseline files remain
+byte-identical, and all 51 coverage rows still match their baseline IDs.
+
+The first package smoke run stopped at the native setup version gate: this host
+has Codex 0.169.0, while the qualified interface is 0.167.2. The incomplete result
+and failed smoke artifacts are retained. A second package smoke passed with an
+explicit external version-only fixture; it rejected every call except `--version`.
+The existing smoke helper supplied synthetic review and hook events. This validates
+installed protocol behavior, not actual host activation or Codex 0.169.0 support.
+The installed regression suite used real Go/Rust tools and synthetic host/reviewer
+controls. No native support boundary was broadened to obtain a pass.
+
+The verified wheel SHA-256 is
+`5b872b5a93bc618e6dd02e1b66bdb6ca7eff9e21befb34a79cec3b6f91b60a82`.
+It contains the verified runtime; later completion text changes documentation only.
+All 244 local links and anchors and `git diff --check` passed. `verification.json`
+records runtime/baseline identities, commands, log hashes, package locations, and
+these validation limits. The Rust slice is complete. The subsequent Go experiment
+below precedes any Go implementation change.
+
+## Go vet output experiment
+
+The 2026-11-16 experiment tested `lostcancel`, `copylocks`, and `errorsas` before
+any Go runtime change. The original plan covered 30 vet calls and five unchanged-WBC
+checks. A follow-up plan added four vet calls to test mixed package failures.
+Both plans were written before their respective runs. No new analyzer, default
+lint rule, model call, or product-runtime edit was introduced.
+
+The durable [experiment definition](../tests/go_lint_feasibility.py) combines those
+controls for repeat runs: 16 source cases plus one build-tag variant, each in
+plain and JSON modes, for 34 vet calls. It also checks nine synthetic output-stream
+cases and five unchanged-WBC operations. Generated projects, raw output, original
+runners, plans, and results are retained at:
+
+`/Users/jackal-work/Developer/.wbc-evaluations/go-lint-feasibility-20261116-01`
+
+`plan.json` and `followup-plan.json` preserve the original bounds and rationale.
+`direct_results.json`, `followup-results.json`, and `summary.json` record native
+outcomes. `output-probe-results.json` records the offline parser and finding-shape
+controls. The initial prototype and its results are retained with `v1` names.
+Go was 1.27.3 on darwin/arm64. The direct commands used local toolchain selection,
+readonly module resolution, disabled workspace mode, and no module proxy access.
+All direct vet calls finished within their 60-second deadlines.
+
+| Observation | Result | Implication |
+| --- | --- | --- |
+| Three selected analyzer violations | Plain vet exited 1; JSON vet exited 0 with exact analyzer IDs, messages, and positions. | Do not add `-json` without changing provider result interpretation. |
+| Deferred cancel, transferred cancel ownership, pointer-based lock use, valid `errors.As` target | Both modes passed without findings. | Preserve these valid cases. |
+| Copy of a never-used zero mutex | Both modes reported `copylocks`. | Existing vet is conservative; attribution is not proof of full semantic violation. No new restriction is proposed. |
+| Unrelated printf finding | JSON retained its `printf` ID. | Keep unknown/unmapped analyzer findings with empty rule IDs. |
+| Multiple packages and test files | JSON returned package-keyed diagnostics; multiple packages emitted concatenated JSON documents. | Decode the stream, not only one JSON object; preserve all records. |
+| Build-tag scope | The tagged defect appeared only when `extra` was selected. | Keep the existing declared build scope and unselected-file limits. |
+| Compiler and missing-dependency errors | Exit remained nonzero with plain error text outside the JSON stream. | Preserve the existing compiler/setup distinction and raw evidence. |
+| Analyzer finding plus sibling compiler error | Nonzero exit contained both a valid JSON finding and a plain compiler error. | Parse available JSON even on nonzero exits; keep both evidence types. |
+| Missing dependency in a sibling package | Nonzero exit supplied no analyzer JSON. | Missing analysis is not a clean scan. |
+| Pre-change WBC | All three analyzer failures were reported as `FMT-01`; missing dependency returned 2. | Precise attribution is a real gap; preserve the existing incomplete outcome. |
+| Existing core and review material | An in-memory shape probe projected all three mappings through unchanged `add_findings`; a clean full check delivered 30 rules, four checks, and 16 evidence files. | Reuse the current diagnostic shape and review path. No new core or reviewer abstraction is needed for this probe. |
+
+The first prototype skipped JSON parsing on nonzero exit. The mixed-compiler case
+exposed its loss of a known analyzer finding. The revised prototype retains that
+finding and marks the nonzero result for compiler/setup handling. This is an
+experiment finding; the provider still ran plain vet at that checkpoint. The
+later implementation below handles the observed JSON exit behavior. Nine synthetic stream controls verified that empty, truncated, malformed,
+wrong-shaped, or incomplete diagnostic output cannot become a pass. A valid
+unknown analyzer remains visible. These are parser controls, not model judgments.
+
+The experiment selected the following narrow implementation boundary:
+
+1. Add JSON output only in the Go vet provider. Decode concatenated result objects
+   with the standard JSON decoder already used for Go package selection.
+2. Map only `lostcancel` to `CTX-01`, `copylocks` to `CONC-01`, and `errorsas` to
+   `ERR-02`. Reuse the existing diagnostic fields and primary positions. Do not
+   infer analyzer IDs from message wording or run vet twice for two formats.
+3. Treat parsed analyzer findings as checker failures even when the process exits
+   zero. On nonzero exit, retain parsed findings and compiler/setup evidence.
+   Unreadable or incomplete output must stay incomplete. Preserve package selection,
+   scope gaps, and the architecture's exit-code precedence.
+4. Validate the provider against the retained positive, allowed, mixed, and corrupt
+   cases before adoption. Reuse current status and review material. No new analyzer,
+   dependency, configuration API, custom-rule engine, or reviewer prompt is needed.
+
+Implementation was pending at this experiment checkpoint. These observations
+cover one toolchain and the stated cases, not all Go versions or rules. The in-memory finding projection tests
+field compatibility only; it is not a bound product run with the proposed parser.
+No semantic accuracy, speed, cost, or native-host improvement is claimed. The WBC
+runtime identities and all five checked candidate trees remained unchanged.
+
+Verification: 34 direct vet calls completed without timeouts. Five WBC checks
+returned the expected failure, incomplete, and scoped-pass results. The durable
+runner replayed all 17 native JSON observations and nine synthetic stream controls.
+All 173 retained artifact hashes matched, and runtime identities matched the
+pre-run plan. The runner parsed and its help command passed. All 249 local links
+and anchors and `git diff --check` passed. `verification.json` records tool versions,
+the runner hash, outcomes, and limits. No full runtime regression or package run
+was needed for this experiment-only change.
+
+## Go diagnostic attribution implementation
+
+Go vet now emits JSON with the same existing analyzer selection and build scope.
+The provider decodes concatenated package results and maps `lostcancel`,
+`copylocks`, and `errorsas` to their exact baseline duties. Unknown analyzer IDs
+and compiler errors remain visible with no guessed rule ID. No second vet run,
+new analyzer, dependency, configuration API, or reviewer change was added.
+
+The provider classifies analyzer diagnostics as failures even on process exit
+zero. It retains both JSON findings and compiler/setup evidence on nonzero exit.
+Malformed or incomplete output and missing package scope remain gaps. A valid
+finding before an incomplete sibling remains actionable with incomplete assessment.
+The core reuses its existing `scope_gap` verdict handling and now shows the gap
+beside findings. It also preserves a provider gap when outer scope resolution
+adds another gap. No exit-code precedence or semantic acceptance rule changed.
+
+Seven focused controls cover JSON exit zero, multiple package objects, invalid
+output, a valid prefix plus truncation, mixed compiler errors, setup failures,
+timeouts, and missing selection. The real-language control reuses all 16 authored
+Go experiment cases and the build-tag variant. It also checks status freshness,
+unchanged candidates, and the current review-material path.
+
+Implementation and the declared verification are complete. Evidence is retained
+outside the repository at:
+
+`/Users/jackal-work/Developer/.wbc-evaluations/go-attribution-20261116-01`
+
+Runtime identity changes invalidate older current evidence. Both baseline files
+and the reviewer prompt remain unchanged. No paid model call or actual native-host
+qualification is part of this change.
+
+All seven focused protocol controls passed. The source suite passed 189 tests
+with eleven native controls skipped by its default gate. The separate real-language
+run passed all eleven controls. The installed-wheel suite passed all 200 tests
+with no skips, including the selected Go cases and existing Rust regressions.
+Both baseline files remain byte-identical and all 51 coverage rows retain their
+original IDs and order. All 252 local links and anchors and `git diff --check` passed.
+
+Package smoke passed with real Go/Rust checks and synthetic reviewer/hook controls.
+Its external version-only fixture accepted only `--version`; native execution was
+unavailable. The installed Codex version is still 0.169.0 and remains outside the
+qualified 0.167.2 interface. This run does not qualify that host or relax its version
+gate. No actual model call or semantic calibration ran.
+
+The verified wheel SHA-256 is
+`d18a1120c568bdeacb748336c7367045a7aac58da8485f06ac05d59eaa60ae60`.
+Its packaged runtime matches the current source. Later completion text changes
+documentation only. `verification.json` records runtime identities, test outcomes,
+commands, package paths, and log hashes. The selected Go and Rust attribution
+slices are complete. No broader analyzer rollout or custom-lint implementation
+is scheduled by these results.

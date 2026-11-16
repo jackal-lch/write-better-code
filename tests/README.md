@@ -9,6 +9,8 @@ trial output. Fixtures and evidence are generated outside the product tree.
 | Files | Protects |
 | --- | --- |
 | `test_core.py`, `test_qualification.py` | Complete baselines, scoped exceptions, verdict precedence, freshness, and result presentation |
+| `test_go_diagnostics.py` | Go vet JSON attribution, exit semantics, mixed findings, and incomplete analysis |
+| `test_rust_diagnostics.py` | Exact Rust diagnostic attribution, unmapped failures, malformed output, and command fallback |
 | `test_native.py` | Real Go/Rust checks, failures, build scopes, and unavailable tools; opt in with `WBC_NATIVE_TESTS=1` |
 | `test_review.py`, `test_review_receipts.py` | Explicit review, schema/citation validation, admission, usage, and stale results |
 | `test_process_cleanup.py` | Cancellation and cleanup of owned processes |
@@ -29,6 +31,8 @@ are not disposable campaign output.
 | `package_smoke.py` | Build sdist and wheel; verify isolated installation, real tools, and synthetic review/native controls |
 | `d5_installed_regressions.py` | Run the durable suite against an installed smoke wheel |
 | `d6_adoption.py` | Rehearse reversible Go/Rust adoption with a supplied smoke installation and reference packs |
+| `go_lint_feasibility.py` | Offline Go vet plain/JSON, exit semantics, exact attribution, and mixed-output experiment; no model calls |
+| `lint_feasibility.py` | Offline Rust lint selection and attribution experiment; compares real tools with unchanged WBC; no model calls |
 | `review_calibration.py` | Opt-in live semantic calibration; requires explicit bounds and usable usage evidence |
 | `d4_native_stop_probe.py`, `d4_native_checker_probe.py` | Actual native scripted lifecycle controls with explicit fixture transport |
 
@@ -36,3 +40,33 @@ Other `d4_*.py` files supply shared transport, setup, binding, receipt, and boun
 trial-control functions. They are external QA helpers, not packaged product
 runtime. Inspect their arguments and the qualified contracts before running a
 native or paid control. Do not resume a stopped campaign or reset its allowance.
+
+## Offline lint experiment
+
+The bounded [Rust experiment](lint_feasibility.py) retains its plan, fixtures,
+commands, tool versions, outputs, and WBC results in a new external directory.
+It makes no runtime edits and no model calls. Run it with Python 3.12 or later:
+
+```sh
+python3 tests/lint_feasibility.py --repo "$PWD" --evidence /absolute/new-lint-evidence
+```
+
+It runs 30 direct Clippy checks and five WBC checks. Source formatting and tool
+scope probes also run. Each direct Clippy command has a 90-second deadline; WBC
+uses its existing bounded command runner. Evidence directories cannot be reused.
+The first run and its limits are recorded in the
+[development plan](../docs/DEVELOPMENT-PLAN.md#rust-lint-experiment).
+This is an explicit feasibility control, not a default test-suite requirement or
+a measurement of semantic-review accuracy.
+
+The [Go experiment](go_lint_feasibility.py) uses the same explicit invocation form:
+
+```sh
+python3 tests/go_lint_feasibility.py --repo "$PWD" --evidence /absolute/new-go-lint-evidence
+```
+
+It runs 34 vet calls and five WBC checks, then nine synthetic stream controls.
+Each direct vet call has a 60-second deadline. It does not enable new analyzers,
+change product runtime, or call a model. JSON exit zero is not treated as proof of
+no findings. Results and limits belong to the
+[Go experiment record](../docs/DEVELOPMENT-PLAN.md#go-vet-output-experiment).

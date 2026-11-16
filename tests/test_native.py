@@ -99,6 +99,110 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(result["exit_code"], 1, result)
             self.assertTrue(any(c["status"] == "violation" for c in result["checks"][1:]))
 
+    def test_rust_lint_attribution_and_existing_review_material(self):
+        from wbc.core import load_policy
+        from wbc.review_protocol import material
+        source = self.rust / "src/lib.rs"
+        # Defaults remain unchanged: absent docs are not a newly enabled failure.
+        self.assertEqual(self.call("rust", phase="early")["exit_code"], 0)
+        with (self.rust / "Cargo.toml").open("a") as stream:
+            stream.write('\n[lints.rust]\nmissing_docs = "warn"\n'
+                         '\n[lints.clippy]\ncast_possible_truncation = "warn"\n')
+        cases = [
+            ("pub fn value() -> u8 {\n    42\n}\n", "missing_docs", ["DOC-01"]),
+            ("/// Convert a count.\npub fn value(v: u64) -> u8 {\n    v as u8\n}\n",
+             "clippy::cast_possible_truncation", ["TYPE-02"]),
+            ("/// Return the flag.\npub fn value(v: bool) -> bool {\n    v == true\n}\n",
+             "clippy::bool_comparison", []),
+            ("/// Return a value.\npub fn value() -> u8 {\n    missing\n}\n", "E0425", []),
+        ]
+        for text, code, rule_ids in cases:
+            with self.subTest(code=code):
+                source.write_text("//! Diagnostic fixture.\n" + text)
+                before = inventory(self.rust, "rust")
+                result = self.call("rust", phase="early")
+                self.assertEqual(result["exit_code"], 1, result)
+                findings = [f for f in result["findings"] if f.get("diagnostic_code") == code]
+                self.assertTrue(findings, result)
+                self.assertTrue(all(f["rule_ids"] == rule_ids for f in findings))
+                self.assertTrue(all(f["locations"] and f["locations"][0].startswith("src/lib.rs:") for f in findings))
+                self.assertEqual(self.call("rust", "status")["findings"], result["findings"])
+                self.assertEqual(before, inventory(self.rust, "rust"))
+        # A justified source exception still works, and a tool pass is not semantic acceptance.
+        source.write_text('//! Diagnostic fixture.\n#[allow(clippy::cast_possible_truncation)]\n'
+                          '/// Return the low byte as required by the protocol.\n'
+                          'pub fn value(v: u64) -> u8 {\n    v as u8\n}\n')
+        self.assertEqual(self.call("rust", "status")["exit_code"], 2)
+        self.assertFalse(self.call("rust", "status")["findings"])
+        result = self.call("rust")
+        self.assertEqual(result["exit_code"], 0, result)
+        self.assertEqual(result["full_policy_acceptance"]["exit_code"], 2)
+        policy, pack = load_policy(self.rust, "rust")
+        request = material(result, policy, pack, "diagnostic-material-control", 2 * 1024 * 1024)
+        self.assertEqual(len(request["obligations"]), 21)
+        self.assertEqual(request["checks"], result["checks"])
+        self.assertTrue(request["evidence_files"])
+
+    def test_go_vet_json_attribution_and_mixed_failures(self):
+        from go_lint_feasibility import CASES, make_project
+        from wbc.core import load_policy
+        from wbc.review_protocol import material
+        allowed = {"lostcancel_defer", "lostcancel_transfer", "copylocks_pointer", "errorsas_good", "tag_scope"}
+        unknown = {"missing_dependency", "mixed_setup"}
+        mapped = {"lostcancel_bad": ("lostcancel", "CTX-01"),
+                  "copylocks_used": ("copylocks", "CONC-01"),
+                  "errorsas_bad": ("errorsas", "ERR-02")}
+        for name in CASES:
+            with self.subTest(case=name):
+                self.go = make_project(self.base / ("vet-" + name), name)
+                before = inventory(self.go, "go")
+                result = self.call("go", phase="early")
+                expected = 0 if name in allowed else 2 if name in unknown else 1
+                self.assertEqual(result["exit_code"], expected, result)
+                vet = next(c for c in result["checks"] if c["id"] == "vet")
+                self.assertIn("-json", vet["receipt"]["argv"])
+                self.assertEqual(vet["rule_ids"], [])
+                findings = result["findings"]
+                self.assertTrue(all(f["check_id"] == "vet" for f in findings))
+                if name in mapped:
+                    code, rid = mapped[name]
+                    self.assertEqual(vet["receipt"]["exit_code"], 0)
+                    self.assertTrue(findings)
+                    self.assertTrue(all(f["diagnostic_code"] == code and f["rule_ids"] == [rid] for f in findings))
+                if name == "multiple_packages":
+                    self.assertEqual({f["diagnostic_code"] for f in findings}, {"lostcancel", "errorsas"})
+                if name == "unrelated_printf":
+                    self.assertTrue(all(f["diagnostic_code"] == "printf" and not f["rule_ids"] for f in findings))
+                if name == "mixed_compiler":
+                    self.assertEqual({f["diagnostic_code"] for f in findings}, {"lostcancel", None})
+                    self.assertFalse(result["assessment_complete"])
+                    self.assertTrue(result["gaps"])
+                if name == "test_file":
+                    self.assertTrue(any(f["locations"][0].startswith("case_test.go:") for f in findings))
+                if name in unknown:
+                    self.assertFalse(findings)
+                self.assertEqual(self.call("go", "status")["findings"], findings)
+                self.assertEqual(before, inventory(self.go, "go"))
+                if name == "errorsas_good":
+                    full = self.call("go")
+                    self.assertEqual(full["exit_code"], 0, full)
+                    self.assertEqual(full["full_policy_acceptance"]["exit_code"], 2)
+                    policy, pack = load_policy(self.go, "go")
+                    request = material(full, policy, pack, "go-diagnostic-material", 2 * 1024 * 1024)
+                    self.assertEqual(len(request["obligations"]), 30)
+                    self.assertEqual(request["checks"], full["checks"])
+                    self.assertTrue(request["evidence_files"])
+        self.go = self.base / "vet-tag_scope"
+        save(self.go / ".wbc.json", {"schema_version": 1, "go": {"tags": ["extra"]}})
+        tagged = self.call("go", phase="early")
+        self.assertEqual(tagged["exit_code"], 1, tagged)
+        self.assertEqual(tagged["findings"][0]["rule_ids"], ["ERR-02"])
+        with (self.go / "case.go").open("a") as stream:
+            stream.write("\n// Changed source binding.\n")
+        stale = self.call("go", "status")
+        self.assertEqual(stale["exit_code"], 2)
+        self.assertFalse(stale["findings"])
+
     def test_missing_dependency_is_unknown(self):
         (self.go / "value.go").write_text('package check\n\nimport _ "example.invalid/no-module"\n\nfunc Value() int { return 42 }\n')
         with (self.rust / "Cargo.toml").open("a") as stream:

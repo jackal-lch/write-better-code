@@ -6,8 +6,10 @@ import re
 from ...common import execution_reason, executable, keys, output, probe, require, run, strings, supported
 
 ACTIONS = ("format", "vet", "tests", "race")
-MAPPING = {"format": ["FMT-01"], "vet": ["FMT-01"],
+MAPPING = {"format": ["FMT-01"], "vet": [],
            "tests": ["DEP-01", "TEST-01", "TEST-02", "DOC-01"], "race": ["CONC-01"]}
+VET_RULES = {"lostcancel": ["CTX-01"], "copylocks": ["CONC-01"], "errorsas": ["ERR-02"]}
+SETUP_ERROR = r"no required module provides|missing go.sum|cannot find module|cannot find package|could not import|C compiler|No such file|permission denied"
 ENVIRONMENT = ("PATH", "GOOS", "GOARCH", "GOROOT", "GOPATH", "GOPROXY", "GOSUMDB",
                "GOPRIVATE", "GONOPROXY", "GONOSUMDB", "GOEXPERIMENT", "CGO_ENABLED",
                "CC", "CXX", "CGO_CFLAGS", "CGO_CPPFLAGS", "CGO_CXXFLAGS", "CGO_LDFLAGS",
@@ -60,6 +62,52 @@ def scope(root, env, tools, options, folder, timeout):
     return {"module": module, "selection": "./...", "tags": options.get("tags", [])}, receipts
 
 
+def vet_output(receipt, root):
+    """Read analyzer findings even on exit zero; retain incomplete sibling evidence."""
+    diagnostics, gaps = [], []
+    raw = Path(receipt["stdout"]).read_text(errors="replace").strip()
+    stderr = Path(receipt["stderr"]).read_text(errors="replace")
+    decoder = json.JSONDecoder()
+    try:
+        require(raw, "Go vet returned no analyzer-result document")
+        while raw:
+            document, end = decoder.raw_decode(raw)
+            require(isinstance(document, dict), "Invalid Go vet result object")
+            for package, analyzers in document.items():
+                require(isinstance(package, str) and isinstance(analyzers, dict), "Invalid Go vet package result")
+                for code, rows in analyzers.items():
+                    require(isinstance(rows, list), "Incomplete Go vet analyzer result")
+                    for row in rows:
+                        require(isinstance(row, dict) and isinstance(row.get("posn"), str)
+                                and isinstance(row.get("message"), str) and row["message"].strip(),
+                                "Incomplete Go vet diagnostic")
+                        position = row["posn"].rsplit(":", 2)
+                        require(len(position) == 3 and position[0] and
+                                all(p.isdecimal() and int(p) > 0 for p in position[1:]),
+                                "Invalid Go vet diagnostic position")
+                        path = Path(position[0])
+                        name = str(path.relative_to(root)) if path.is_absolute() and path.is_relative_to(root) else str(path)
+                        diagnostics.append({"code": code, "level": "error", "message": row["message"],
+                                            "locations": [":".join([name, *position[1:]])],
+                                            "rule_ids": VET_RULES.get(code, [])})
+            raw = raw[end:].strip()
+    except ValueError as error:
+        gaps.append("Go vet analysis is incomplete: " + str(error))
+    if receipt["status"] != "completed":
+        return "unknown", diagnostics, execution_reason(receipt)
+    if receipt["exit_code"] != 0:
+        # Compiler/setup errors stay outside the JSON stream on the observed toolchain.
+        for location, message in re.findall(r"(?m)(?:^|\s)([^\s:]+\.go:\d+:\d+):([^\n]+)", stderr):
+            if not re.search(SETUP_ERROR, message, re.I):
+                diagnostics.append({"code": None, "level": "error", "message": message.strip(),
+                                    "locations": [location.removeprefix("./")], "rule_ids": []})
+        gaps.append("Go vet did not complete all analysis: " + execution_reason(receipt))
+    elif stderr.strip():
+        gaps.append("Unexpected stderr from Go vet JSON mode; inspect retained output")
+    gap = "; ".join(gaps) or None
+    return "violation" if diagnostics else "unknown" if gap else "pass", diagnostics, gap
+
+
 def execute(action, root, files, env, tools, options, folder, timeout):
     required = ["go", "gofmt"] if action == "format" else ["go", "compile", "link", "asm"]
     if action == "vet":
@@ -98,31 +146,41 @@ def execute(action, root, files, env, tools, options, folder, timeout):
                     fields[field] = paths
                     selected.update(paths)
                 packages.append({"import_path": package["ImportPath"], "files": fields})
-        argv = [go, "vet", *flags, "./..."] if action == "vet" else [
+        argv = [go, "vet", "-json", *flags, "./..."] if action == "vet" else [
             go, "test", *flags, "-count=1", "-timeout=" + options.get("test_timeout", "90s"),
             *(["-race"] if action == "race" else []), "./..."]
     receipt = run(argv, root, env, folder / "command", timeout)
     text = output(receipt)
     status = "unknown"
-    if receipt["status"] == "completed":
+    vet_diagnostics, scope_gap = [], None
+    if action == "vet":
+        status, vet_diagnostics, scope_gap = vet_output(receipt, root)
+    elif receipt["status"] == "completed":
         if receipt["exit_code"] == 0:
             status = "pass" if action != "format" or not text.strip() else "violation"
         elif re.search(r"(?m)^--- FAIL:|^WARNING: DATA RACE|^panic:", text):
             status = "violation"
         else:
             diagnostics = re.findall(r"(?m)(?:^|\s)[^\s:]+\.go:\d+:\d+:([^\n]+)", text)
-            setup = r"no required module provides|missing go.sum|cannot find module|cannot find package|could not import|C compiler|No such file|permission denied"
-            if any(not re.search(setup, line, re.I) for line in diagnostics):
+            if any(not re.search(SETUP_ERROR, line, re.I) for line in diagnostics):
                 status = "violation"
     if action != "format" and (not selection or selection["status"] != "completed" or
                                 selection["exit_code"] != 0 or not packages):
         if status == "pass":
             status = "unknown"
-    return {"status": status, "reason": "Formatter reports nonformatted source" if action == "format" and status == "violation"
-            else ("Checker reported a source failure" if status == "violation" else
-                  "Check passed for the recorded scope" if status == "pass" else execution_reason(receipt) if receipt["exit_code"] != 0 or receipt["status"] != "completed" else
-                  "Package input selection is missing or empty: " + execution_reason(selection)),
+        if action == "vet":
+            scope_gap = "; ".join(filter(None, [scope_gap,
+                "Package input selection is missing or empty: " + execution_reason(selection)]))
+    if status == "unknown":
+        reason = scope_gap or (execution_reason(receipt) if receipt["exit_code"] != 0 or receipt["status"] != "completed"
+                               else "Package input selection is missing or empty: " + execution_reason(selection))
+    elif status == "pass":
+        reason = "Check passed for the recorded scope"
+    else:
+        reason = "Formatter reports nonformatted source" if action == "format" else "Checker reported a source failure"
+    return {"status": status, "reason": reason,
             "receipt": receipt, "selection_receipt": selection,
+            **({"diagnostics": vet_diagnostics, "scope_gap": scope_gap} if action == "vet" else {}),
             "input_scope": {"selected_files": sorted(selected),
                             "unselected_go_files": sorted(n for n in files if n.endswith(".go") and n not in selected),
                             "packages": packages if action != "format" else [],

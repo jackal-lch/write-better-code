@@ -43,6 +43,50 @@ python3.12 -m venv /absolute/wbc-venv
 Add the environment's `bin` directory to PATH, or use the absolute `wbc` path.
 Neither an editable checkout nor the former WBG/WBR repositories is required.
 
+## Update an existing installation
+
+Finish active WBC checks and reviews before replacing the package. Update the
+source checkout to the desired revision. Use `git pull --ff-only` only after that
+revision is available on your remote. Keep the same Python environment and
+external evidence state used by the existing project integration.
+
+Reinstall from that checkout with the environment's Python:
+
+```sh
+/absolute/wbc-venv/bin/python -m pip install --force-reinstall --no-deps /absolute/write-better-code
+/absolute/wbc-venv/bin/python -m wbc --help
+```
+
+For a wheel installation, replace the checkout path with the new wheel path.
+Local builds can share version `0.1.0`, so use `--force-reinstall`; the version
+number alone does not identify the runtime. There is no published PyPI update.
+An editable install already reads its source checkout; update that checkout and
+refresh the editable installation if its packaging configuration changes.
+
+This diagnostic update leaves the packaged project skill, hook definitions, and
+installer unchanged. Existing project-local installations need no `uninstall` or
+`install` when the environment path and project bindings stay the same. If an
+upgrade changes the packaged skill or moves the runtime, follow the owned
+[removal procedure](#remove-project-integration), then reinstall with the original
+project, language, and state. Preserve project policy, ownership witnesses, and
+usage records. Do not delete state to remove a stale verdict or reset an allowance.
+
+Verify each opted-in project with its original bindings. Replace `go` with `rust`
+for a Cargo root:
+
+```sh
+/absolute/wbc-venv/bin/python -m wbc doctor --project /absolute/project --language go --state /absolute/wbc-state
+/absolute/wbc-venv/bin/python -m wbc check --project /absolute/project --language go --state /absolute/wbc-state --phase full --json
+/absolute/wbc-venv/bin/python -m wbc status --project /absolute/project --language go --state /absolute/wbc-state --json
+```
+
+Changed runtime bytes make prior evidence stale. Fresh deterministic checks do
+not refresh semantic acceptance; request review explicitly when needed. A status
+exit of 2 for missing semantic evidence is expected after a clean tool-only check.
+A WBC upgrade does not qualify a new Codex version. Use explicit CLI operations
+when native lifecycle support is unavailable; see the
+[support matrix](docs/ARCHITECTURE.md#release-support-matrix).
+
 ## Check a project
 
 Select one supported language root. Use `--language rust` for a Cargo workspace.

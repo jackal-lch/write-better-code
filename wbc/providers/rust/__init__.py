@@ -8,8 +8,9 @@ import tomllib
 from ...common import execution_reason, executable, keys, output, probe, require, run, strings, supported
 
 ACTIONS = ("format", "clippy", "tests")
-MAPPING = {"format": ["API-01"], "clippy": ["TYPE-02"],
+MAPPING = {"format": ["API-01"], "clippy": [],
            "tests": ["DEP-01", "TEST-01", "TEST-02", "DOC-01"]}
+LINT_RULES = {"missing_docs": ["DOC-01"], "clippy::cast_possible_truncation": ["TYPE-02"]}
 ENVIRONMENT = ("PATH", "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "RUSTUP_TOOLCHAIN",
                "CARGO_HOME", "RUSTUP_HOME", "CC", "CXX", "AR", "PKG_CONFIG_PATH", "RUSTC_BOOTSTRAP")
 
@@ -134,6 +135,31 @@ def execute(action, root, files, env, tools, options, folder, timeout):
             argv += ["--", "-D", "warnings"]
     receipt = run(argv, root, env, folder / "command", timeout)
     text = output(receipt)
+    messages = []
+    if action != "format":
+        for line in Path(receipt["stdout"]).read_text(errors="replace").splitlines():
+            try:
+                row = json.loads(line)
+                if isinstance(row, dict) and row.get("reason") == "compiler-message" and isinstance(row.get("message"), dict):
+                    messages.append(row["message"])
+            except ValueError:
+                continue
+    diagnostics = []
+    for message in messages:
+        code = message.get("code")
+        code = code.get("code") if isinstance(code, dict) else None
+        code = code if isinstance(code, str) else None
+        spans = message.get("spans", [])
+        locations = []
+        for span in spans if isinstance(spans, list) else []:
+            if (isinstance(span, dict) and span.get("is_primary") is True
+                    and isinstance(span.get("file_name"), str)
+                    and type(span.get("line_start")) is int and span["line_start"] > 0
+                    and type(span.get("column_start")) is int and span["column_start"] > 0):
+                locations.append(f"{span['file_name']}:{span['line_start']}:{span['column_start']}")
+        diagnostics.append({"code": code, "level": message.get("level"),
+                            "message": message.get("message", ""), "locations": locations,
+                            "rule_ids": LINT_RULES.get(code, [])})
     status = "unknown"
     if receipt["status"] == "completed":
         if receipt["exit_code"] == 0:
@@ -141,17 +167,10 @@ def execute(action, root, files, env, tools, options, folder, timeout):
         elif action == "format" and ("Diff in " in text or re.search(r"error:.*\n\s*--> .*\.rs:\d+", text)):
             status = "violation"
         elif action != "format":
-            diagnostics = []
-            for line in Path(receipt["stdout"]).read_text(errors="replace").splitlines():
-                try:
-                    row = json.loads(line)
-                    if row.get("reason") == "compiler-message":
-                        diagnostics.append(row["message"])
-                except (ValueError, KeyError, AttributeError):
-                    continue
-            if any(d.get("level") == "error" and d.get("spans") for d in diagnostics) or "test result: FAILED" in text or "doctest failed" in text:
+            if any(d.get("level") == "error" and d.get("spans") for d in messages) or "test result: FAILED" in text or "doctest failed" in text:
                 status = "violation"
     return {"status": status, "reason": "Checker reported a source failure" if status == "violation" else
             "Check passed for the recorded scope" if status == "pass" else execution_reason(receipt),
-            "receipt": receipt, "input_scope": {"manifest": "Cargo.toml", "selection": options,
+            "receipt": receipt, "diagnostics": diagnostics,
+            "input_scope": {"manifest": "Cargo.toml", "selection": options,
             "limits": "Cargo metadata records targets and features. Tool success does not establish semantic duties or other build configurations."}}

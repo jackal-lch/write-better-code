@@ -205,11 +205,21 @@ def add_findings(result, pack):
             work = receipt.get("cwd", "")
             locations = [str(Path(location).relative_to(work)) if work and Path(location).is_absolute() and Path(location).is_relative_to(work)
                          else location.removeprefix("./") for location in locations]
-            result["findings"].append({"kind": "checker_source_failure", "check_id": check["id"],
+            finding = {"kind": "checker_source_failure", "check_id": check["id"],
                 "pack_id": pack["id"], "pack_version": pack["version"], "rule_ids": check["rule_ids"], "scope": ".",
                 "locations": sorted(set(locations)), "trigger": check["reason"],
                 "consequence": "The requested deterministic scope failed. The coding agent owns repair or evidence-backed rebuttal.",
-                "evidence": receipt.get("artifacts", {}), "limits": "This is a mechanical subduty result, not a full semantic rule assessment."})
+                "evidence": receipt.get("artifacts", {}), "limits": "This is a mechanical subduty result, not a full semantic rule assessment."}
+            errors = [d for d in check.get("diagnostics", []) if d["level"] == "error"]
+            if errors:
+                for diagnostic in errors:
+                    result["findings"].append({**finding, "diagnostic_code": diagnostic["code"],
+                        "rule_ids": diagnostic["rule_ids"], "locations": diagnostic["locations"],
+                        "trigger": diagnostic["message"] or check["reason"]})
+            else:
+                result["findings"].append(finding)
+            if check.get("scope_gap"):
+                result["gaps"].append({"check_id": check["id"], "rule_ids": check["rule_ids"], "reason": check["scope_gap"]})
         elif check["status"] == "unknown":
             result["gaps"].append({"check_id": check["id"], "rule_ids": check["rule_ids"], "reason": check["reason"]})
 
@@ -303,7 +313,7 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
             if after != binding["source"]:
                 row.update(status="unknown", reason="Checker changed declared inputs; its result is invalid")
             if scope_gap:
-                row["scope_gap"] = scope_gap
+                row["scope_gap"] = "; ".join(filter(None, [row.get("scope_gap"), scope_gap]))
                 if row["status"] == "pass":
                     row.update(status="unknown", reason=scope_gap)
             row.update(id=action, rule_ids=provider.MAPPING[action])

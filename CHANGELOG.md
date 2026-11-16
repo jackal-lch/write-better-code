@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Attribute selected Go vet diagnostics from JSON. Preserve findings on exit zero
+  and retain compiler/setup gaps without enabling new analyzers.
+
+- Attribute Rust missing-documentation and truncation diagnostics to their specific
+  rules. Preserve unmapped compiler/lint failures and keep lint defaults unchanged.
+
 - Install the thin WBC agent skill per project, with owned removal and no global copy.
 
 - Add MIT licensing, publication metadata, and source-distribution verification.
@@ -9,7 +15,13 @@
 - Add contributor guidance, test navigation, and a local documentation-link check.
 - Move completed development checkpoints into the historical archive.
 
-These changes do not alter the qualified runtime or language baselines.
+Go and Rust diagnostic attribution change provider/core runtime. Verification is
+recorded for [Go](docs/DEVELOPMENT-PLAN.md#go-diagnostic-attribution-implementation)
+and [Rust](docs/DEVELOPMENT-PLAN.md#rust-diagnostic-attribution-implementation).
+The project-skill change modifies installer runtime and has separate verification
+in the [development plan](docs/DEVELOPMENT-PLAN.md#project-local-agent-skill).
+Publication-only packaging and documentation changes retain runtime behavior.
+The language baselines remain unchanged.
 
 ## 0.1.0 — 2026-11-12
 

@@ -1,6 +1,6 @@
 # Product requirements
 
-Date: 2026-11-12
+Date: 2026-11-16
 
 Status: Current product requirements. The operating method is finalized.
 Implementation progress belongs to the [development plan](DEVELOPMENT-PLAN.md).
@@ -121,6 +121,13 @@ Use deterministic tools for decidable parts of a rule. For example, Rust's exist
 missing-docs lint can detect absent documentation. It cannot establish whether the
 text correctly describes ownership or error behavior. A mechanical subcheck does
 not replace the rest of a semantic obligation.
+
+Reuse existing lint capabilities before writing a custom analyzer. Improving
+lint selection and evidence attribution supports WBC's semantic review; it does
+not replace it. Preserve complete rules and exceptions. Reuse the provider,
+checker evidence, and review path rather than add another rule engine. The
+[coverage assessment](ARCHITECTURE.md#rule-coverage-assessment) separates current
+checks from candidate improvements and remaining semantic duties.
 
 An explicit semantic review receives the authoritative obligations, project
 contracts, exact change, necessary current source, and actual check evidence.
