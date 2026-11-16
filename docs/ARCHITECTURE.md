@@ -58,7 +58,7 @@ names and project schema; do not add competing public spellings.
 
 Installation selects a built-in pack. It is not a project launcher or an arbitrary
 remote plugin installer. Repeated installation must be idempotent. Record owned
-edits, preserve other hooks/instructions, and support rollback. Use the host's
+edits, preserve other hooks/instructions, and support owned removal and interrupted-operation recovery. Use the host's
 normal trust UI. Do not write trusted hashes, borrow another host's credentials,
 launch a model probe, or change existing WBG/WBR installations as a side effect.
 
@@ -330,8 +330,9 @@ files, evidence, usage, and native trust records are preserved.
 Compare the desired bytes only after verifying the existing publication identity,
 bytes, and permissions. A current file keeps its inode and witness. An outdated
 owned file returns `sync_status: update_available` from `doctor`, with exit 2 and
-readiness `update_required`. Doctor checks both skill and existing hook templates
-without publishing or changing journals. An edit, replacement, missing witness,
+readiness `update_required`. Doctor checks the skill and existing hook templates without publishing or changing
+journals. An ownership or readiness conflict can stop inspection before later
+components; it is not proof that those components are current. An edit, replacement, missing witness,
 or invalid directory produces an incomplete result with the specific conflict.
 `install` reports `sync_status: updated` after a completed refresh, or `current`
 when no refresh is needed. These statuses do not establish model receipt or trust.
@@ -1103,7 +1104,13 @@ The accepted D6 artifact retained the D5 runtime. The later project-skill change
 modified installer runtime; its verification is recorded in the
 [current plan](DEVELOPMENT-PLAN.md#project-local-agent-skill). The
 [D6 record](archive/DEVELOPMENT-HISTORY.md#d6-implementation-2026-11-12) remains
-historical artifact evidence. These records do not qualify new lint behavior.
+historical artifact evidence. Later runtime changes have separate records for
+[Go attribution](DEVELOPMENT-PLAN.md#go-diagnostic-attribution-implementation),
+[Rust attribution](DEVELOPMENT-PLAN.md#rust-diagnostic-attribution-implementation),
+[package updates](DEVELOPMENT-PLAN.md#hosted-package-update),
+[Codex 0.169.0](DEVELOPMENT-PLAN.md#codex-01690-compatibility), and
+[integration refresh](DEVELOPMENT-PLAN.md#owned-integration-refresh).
+Do not extend the original artifact's acceptance to these later changes.
 
 | Area | Qualified path or requirement | Boundary and fallback |
 | --- | --- | --- |

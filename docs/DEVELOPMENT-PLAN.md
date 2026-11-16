@@ -81,18 +81,25 @@ model request or public publication is part of this packaging verification.
 
 ## Maintenance and later work
 
-No new release milestone is active. The scoped
-[owned integration refresh](#owned-integration-refresh) below is the current
-follow-up. Maintain the qualified CLI and native path against the PRD and architecture. Fix concrete defects with fresh evidence. Public
+No new release milestone is active. Hosted package updates, Codex 0.169.0
+compatibility, and owned integration refresh are implemented and verified within
+the scopes recorded below. Maintain the CLI and native path against the PRD and
+architecture. Fix concrete defects with fresh evidence. Public
 publication, real-project opt-in, and later qualification tracks need explicit
 work scope. Do not add a new subsystem from a historical experiment.
 
 Potential later tracks are other native hosts, another language provider, and
 mixed-language interface qualification. None is part of the completed release.
-Uninterrupted compaction, other Codex versions, remote/subagent lifecycle, and
-mixed-language aggregate acceptance remain unqualified. The
+Uninterrupted compaction, Codex versions other than 0.167.2 and 0.169.0,
+remote/subagent lifecycle, and mixed-language aggregate acceptance remain
+unqualified. Real-model receipt and interpretation were not retested on 0.169.0. The
 [support matrix](ARCHITECTURE.md#release-support-matrix) is authoritative.
 
+
+The sections below retain their checkpoint results. Earlier restrictions describe
+those checkpoints; the PRD and architecture define current behavior. In
+particular, the old remove-and-reinstall requirement is superseded by
+[owned integration refresh](#owned-integration-refresh).
 
 ## Project-local agent skill
 
@@ -594,3 +601,21 @@ Final package smoke is retained at
 Its tested wheel SHA-256 is
 `7333d0d92823299bd2ba34432f0b4f964358bf9e79c37f0519739149c7634f13`.
 Later verification prose changes package metadata, not the tested runtime.
+
+## Documentation alignment after integration refresh
+
+Scanned all active Markdown guidance for package updates, repo refresh, ownership,
+recovery, and Codex support. The PRD already matches the implemented scope. Aligned
+the README, contributor guide, changelog, architecture, maintenance status, test
+navigation, and packaged skill. Package maintenance and scoped repo operations
+have separate command forms. Completed maintenance work is no longer described
+as pending. Historical checkpoint results and archive contents remain unchanged.
+
+This pass changes documentation only. It does not change Python runtime, baseline
+rules, hook definitions, or qualification scope. The packaged skill text changes;
+existing repo copies can receive it through the documented scoped install refresh.
+All 266 local links and anchors passed, including archive links. All 15 focused
+project-skill and integration-refresh tests passed. `git diff --check` passed.
+No full regression suite, language-tool trial, native-host trial, or model call
+was rerun for this documentation-only pass. Prior runtime evidence remains
+recorded in the implementation checkpoints above.

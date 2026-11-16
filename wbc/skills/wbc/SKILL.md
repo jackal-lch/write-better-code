@@ -21,7 +21,7 @@ state must stay outside the project. Never change state to escape usage limits.
 
 ## Choose the operation
 
-Use this command pattern. Replace `OPERATION` from the table and set the variables
+Use this pattern for project operations. Replace `OPERATION` from the table and set the variables
 from the actual root, language (`go` or `rust`), and external state:
 
 ```sh
@@ -64,9 +64,15 @@ Codex 0.167.2 and 0.169.0 hooks require normal trust and allow at most two WBC r
 continuations per originating turn. This skill neither activates hooks nor proves
 model receipt. Use explicit CLI operations when lifecycle delivery is unsupported
 or uncertain; skill discovery does not qualify another host.
+When package maintenance is requested, `wbc update --check` previews the hosted
+commit and `wbc update` updates the package. These commands take no project,
+language, state, or JSON options. They do not refresh repo files or upgrade Codex.
+
 After a package update, use `doctor` to inspect the selected repo. Repeat `install`
 with its original bindings to refresh outdated owned files. Preserve conflicts;
-changed hooks still require normal host trust review. Do not scan other repos.
+changed hooks still require normal host trust review. Existing owned hooks refresh
+without repeating `--host`; adding hooks for the first time needs `--host codex`.
+Do not scan other repos.
 
 The 0.169.0 trials verify deterministic lifecycle behavior. Real-model receipt
 and interpretation were not retested on that version.

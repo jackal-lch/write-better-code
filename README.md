@@ -17,7 +17,8 @@ and repair. WBC keeps passing tools separate from full policy acceptance.
 Version 0.1.0 passed the declared local release and adoption rehearsals. No package
 has been published to PyPI. See the [support matrix](docs/ARCHITECTURE.md#release-support-matrix)
 for qualified environments and the [release record](docs/archive/DEVELOPMENT-HISTORY.md#d6-planner-acceptance-2026-11-12)
-for evidence and limits.
+for evidence and limits. That record applies to the original release artifact.
+Current `main` also includes the maintenance changes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Install
 
@@ -86,6 +87,8 @@ python3 -m venv ~/.local/share/wbc/venv
 ~/.local/share/wbc/venv/bin/wbc --help
 ```
 
+### Refresh an existing repo
+
 `wbc update` replaces the package and its templates. It does not scan or modify
 repos. To refresh an existing repo, run these commands from that repo:
 
@@ -107,6 +110,9 @@ unchanged. If hook definitions or runtime paths change, review the exact hooks
 again through Codex `/hooks`. WBC does not grant that trust or run paid review.
 Finish active WBC work before refreshing. An interrupted refresh can briefly leave
 a skill or hook file absent; repeat `install` with the same bindings to recover.
+Skill and hook refreshes are separate. If one succeeds and the other conflicts,
+resolve the reported conflict and repeat `install`. Do not delete ownership
+witnesses or state. See the [recovery contract](docs/ARCHITECTURE.md#owned-integration-refresh).
 
 Changed runtime bytes make prior evidence stale. Run fresh checks and request
 semantic review explicitly when needed. Do not delete state to reset an allowance

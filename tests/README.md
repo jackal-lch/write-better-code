@@ -85,7 +85,8 @@ python3 tests/refresh_trial.py --old-cli /absolute/old-env/bin/wbc --new-cli /ab
 ```
 
 The helper creates separate Go/Rust repos and state outside the product tree.
-It verifies read-only update reporting, scoped refresh, repeated-install identity,
+It verifies read-only update reporting, scoped refresh of existing hooks without
+repeating `--host`, repeated-install identity,
 real language checks, and owned removal. User policy, a retained-state marker,
 and unrelated native configuration must remain unchanged. It queries the actual
 Codex version for setup but starts no host session and makes no model calls.

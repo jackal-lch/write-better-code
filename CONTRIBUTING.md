@@ -26,11 +26,14 @@ Without `WBC_NATIVE_TESTS=1`, real-language and installed-update controls are sk
 The update trial uses a disposable local Git repository and virtual environment.
 It needs Git and pip build dependencies, which can require package-index access.
 It does not change the user installation or contact the hosted WBC repository.
-Protocol tests
-use synthetic responses and cannot prove semantic accuracy or native model
+Protocol tests use synthetic responses and cannot prove semantic accuracy or native model
 receipt. The full regression and package commands make no paid model calls.
 
 See the [verification map](tests/README.md) for suite responsibilities.
+
+This development setup is editable. Update its checkout with Git and refresh the
+editable install when packaging changes. `wbc update` supports dedicated,
+non-editable pip installations; it does not update a development checkout.
 
 ## Verify a package
 
@@ -48,6 +51,12 @@ Run the full controls against that installed wheel:
 ```sh
 .venv/bin/python tests/d5_installed_regressions.py --smoke /absolute/smoke-root --evidence /absolute/new-evidence-root
 ```
+
+For changes to skill or hook templates or their installer, also use the
+[installed integration refresh trial](tests/README.md#installed-integration-refresh-trial).
+Supply an older installed CLI and the candidate smoke CLI in separate environments.
+This checks an existing repo upgrade; fresh package smoke alone does not cover it.
+The user-facing flow is [package update, then scoped repo refresh](README.md#refresh-an-existing-repo).
 
 Keep generated projects, build output, and model evidence outside this repository.
 Do not delete retained acceptance artifacts, ownership journals, or usage ledgers

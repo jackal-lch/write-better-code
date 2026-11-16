@@ -4,6 +4,7 @@
 
 - Refresh unchanged WBC-owned skills and existing hooks by repeating `install`.
   Report template updates in `doctor`; preserve user edits, policy, state, and trust.
+  Existing hooks refresh without repeating `--host`; first-time hooks still need it.
 
 - Support Codex 0.169.0 deterministic lifecycle on separate Go/Rust roots after
   actual native trials. Real-model receipt and interpretation were not retested.
@@ -30,7 +31,12 @@ and [Rust](docs/DEVELOPMENT-PLAN.md#rust-diagnostic-attribution-implementation).
 The project-skill change modifies installer runtime and has separate verification
 in the [development plan](docs/DEVELOPMENT-PLAN.md#project-local-agent-skill).
 Publication-only packaging and documentation changes retain runtime behavior.
-The language baselines remain unchanged.
+The language baselines remain unchanged. Later verification records cover
+[hosted package updates](docs/DEVELOPMENT-PLAN.md#hosted-package-update),
+[Codex 0.169.0 compatibility](docs/DEVELOPMENT-PLAN.md#codex-01690-compatibility), and
+[owned integration refresh](docs/DEVELOPMENT-PLAN.md#owned-integration-refresh).
+Package updates do not refresh repo files automatically. Follow the
+[scoped refresh instructions](README.md#refresh-an-existing-repo).
 
 ## 0.1.0 — 2026-11-12
 
