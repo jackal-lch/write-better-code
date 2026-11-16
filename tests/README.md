@@ -15,6 +15,7 @@ trial output. Fixtures and evidence are generated outside the product tree.
 | `test_native.py` | Real Go/Rust checks, failures, build scopes, and unavailable tools; opt in with `WBC_NATIVE_TESTS=1` |
 | `test_review.py`, `test_review_receipts.py` | Explicit review, schema/citation validation, admission, usage, and stale results |
 | `test_process_cleanup.py` | Cancellation and cleanup of owned processes |
+| `test_refresh.py` | Owned skill/hook refresh, interrupted recovery, publication collisions, and unchanged policy/state |
 | `test_installation.py`, `test_project_skill.py` | Installation, removal, user edits, publication witnesses, and cross-state ownership |
 | `test_codex_versions.py` | Exact inspected-version admission; unknown versions and prereleases stay blocked |
 | `test_codex.py`, `test_codex_worker.py` | Native protocol, continuation limits, delivery projection, parent lifetime, and cleanup |
@@ -30,6 +31,7 @@ are not disposable campaign output.
 | Entry point | Purpose |
 | --- | --- |
 | `check_docs.py` | Check local Markdown links and heading anchors offline |
+| `refresh_trial.py` | Rehearse two installed versions with real Go/Rust tools; verify skill/hook refresh and retained policy/state |
 | `package_smoke.py` | Build sdist and wheel; verify isolated installation, real tools, and synthetic review/native controls |
 | `d5_installed_regressions.py` | Run the durable suite against an installed smoke wheel |
 | `d6_adoption.py` | Rehearse reversible Go/Rust adoption with a supplied smoke installation and reference packs |
@@ -72,3 +74,18 @@ Each direct vet call has a 60-second deadline. It does not enable new analyzers,
 change product runtime, or call a model. JSON exit zero is not treated as proof of
 no findings. Results and limits belong to the
 [Go experiment record](../docs/DEVELOPMENT-PLAN.md#go-vet-output-experiment).
+
+## Installed integration refresh trial
+
+Use an older installed CLI and a candidate CLI in separate environments. The older
+skill template and hook runtime path must differ from the candidate. Run:
+
+```sh
+python3 tests/refresh_trial.py --old-cli /absolute/old-env/bin/wbc --new-cli /absolute/new-env/bin/wbc --evidence /absolute/new-refresh-evidence
+```
+
+The helper creates separate Go/Rust repos and state outside the product tree.
+It verifies read-only update reporting, scoped refresh, repeated-install identity,
+real language checks, and owned removal. User policy, a retained-state marker,
+and unrelated native configuration must remain unchanged. It queries the actual
+Codex version for setup but starts no host session and makes no model calls.

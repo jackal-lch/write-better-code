@@ -36,6 +36,13 @@ project policy, host trust, evidence, and usage. State which hosted channel is
 used. Do not equate a package update with project acceptance or host qualification.
 This responsibility does not include a registry service or release automation.
 
+Package updates do not scan repos. Repeating installation in an existing repo
+must refresh unchanged WBC-owned skills and existing owned hooks. New repos use
+the current templates. Preserve user edits, unowned files, policy, evidence,
+usage, and host trust. Report current templates, available updates, and conflicts.
+Readiness inspection must not apply a refresh. Use existing ownership records;
+do not add a global repo registry or silently approve changed hooks.
+
 A user can prepare guidance, check the current code, request explicit semantic
 review, and inspect current evidence and missing obligations. The agent owns
 repair and evidence-backed rebuttal. A user must be able to distinguish a scoped

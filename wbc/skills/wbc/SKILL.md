@@ -36,7 +36,7 @@ wbc OPERATION --project "$WBC_PROJECT_ROOT" --language "$WBC_LANGUAGE" --state "
 | `check --phase full` | Verify a source-changing task before it settles; reuse matching complete full checks from hooks or the CLI. |
 | `review` | Perform an explicit user/agent review request within authorized scope and configured allowances. An edit or Stop event alone does not authorize paid review. |
 | `doctor` | Diagnose installation and tool readiness; readiness is not conformance. |
-| `install` / `uninstall` | Set up or remove integration when requested, preserving user configuration, publication witnesses, and external evidence. |
+| `install` / `uninstall` | Set up, refresh unchanged owned integration, or remove it when requested. Preserve user configuration, ownership evidence, and external state. |
 
 For `check`, replace `OPERATION` with `check` and add the phase arguments as
 separate arguments. Do not run checks for unchanged discussion or duplicate them
@@ -64,5 +64,9 @@ Codex 0.167.2 and 0.169.0 hooks require normal trust and allow at most two WBC r
 continuations per originating turn. This skill neither activates hooks nor proves
 model receipt. Use explicit CLI operations when lifecycle delivery is unsupported
 or uncertain; skill discovery does not qualify another host.
+After a package update, use `doctor` to inspect the selected repo. Repeat `install`
+with its original bindings to refresh outdated owned files. Preserve conflicts;
+changed hooks still require normal host trust review. Do not scan other repos.
+
 The 0.169.0 trials verify deterministic lifecycle behavior. Real-model receipt
 and interpretation were not retested on that version.

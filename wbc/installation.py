@@ -38,7 +38,10 @@ def save_journal(path, record):
 def journal(path, root, language):
     if not path.exists():
         return None
-    value = read(path)
+    return validate_journal(read(path), root, language)
+
+
+def validate_journal(value, root, language):
     require(value.get("schema_version") == 1 and value.get("project") == str(root)
             and value.get("language") == language, "Invalid installation ownership record")
     require(value.get("status") in ("pending", "installed", "removed"), "Invalid installation status")
@@ -52,6 +55,14 @@ def journal(path, root, language):
             Path(temporary).name == temporary and temporary.startswith(".wbc-install-") and
             temporary.endswith(".tmp"), "Invalid installation temporary path")
     require(not value["created"] or temporary is not None, "Missing owned temporary path")
+    if "replacement" in value:
+        replacement = value["replacement"]
+        require(isinstance(replacement, dict) and "replacement" not in replacement,
+                "Invalid replacement ownership record")
+        validate_journal(replacement, root, language)
+        require(value["created"] and value["status"] == "installed"
+                and replacement["created"] and replacement["status"] == "pending"
+                and replacement["temporary"] != temporary, "Invalid replacement publication")
     return value
 
 
@@ -97,6 +108,78 @@ def publish(path, data, temporary):
     sync_directory(path.parent)
 
 
+def refresh_owned(operation, path, data, record_path, record):
+    """Refresh an unchanged owned publication. Keep both identities until commit."""
+    parent = path.parent
+
+    def cleanup(witness_record):
+        witness = parent / witness_record["temporary"]
+        if witness.exists() or witness.is_symlink():
+            require(matches(witness, witness_record["sha256"], witness_record["mode"]),
+                    f"Refresh witness changed; preserved: {witness}")
+            if witness_record.get("publication"):
+                publication_identity(witness, parent, witness_record)
+        cleanup_temporary(parent, witness_record)
+
+    replacement = record.get("replacement")
+    if replacement:
+        witness = parent / replacement["temporary"]
+        exists = path.exists() or path.is_symlink()
+        new_published = (exists and not path.is_symlink() and not witness.is_symlink()
+                         and witness.is_file() and os.path.samefile(path, witness))
+        selected = replacement if new_published else record
+        if exists:
+            publication_identity(path, parent, selected)
+            require(matches(path, selected["sha256"], selected["mode"]),
+                    f"Owned file changed during refresh; preserved: {path}")
+        else:
+            previous = parent / record["temporary"]
+            if operation != "uninstall" or previous.exists() or previous.is_symlink():
+                require(matches(previous, record["sha256"], record["mode"]),
+                        f"Previous refresh witness is missing or changed; preserved: {path}")
+                publication_identity(previous, parent, record)
+        require(operation != "doctor", f"Refresh is pending for {path}; repeat install with the original bindings")
+        if operation == "uninstall":
+            cleanup(record if new_published else replacement)
+            selected = {k: v for k, v in selected.items() if k != "replacement"}
+            selected["status"] = "installed"
+            save_journal(record_path, selected)
+            return selected, "current"
+        require(hashlib.sha256(data).hexdigest() == replacement["sha256"],
+                f"A different template refresh is pending for {path}; finish with that package or uninstall")
+        if not new_published:
+            # Exclusive publication preserves any file that appears in this gap.
+            # The previous witness retains the old bytes across an interruption.
+            cleanup(replacement)
+            if exists:
+                publication_identity(path, parent, record)
+                require(matches(path, record["sha256"], record["mode"]), f"Owned file changed; preserved: {path}")
+                path.unlink()
+                sync_directory(parent)
+            publish(path, data, witness)
+        replacement["publication"] = publication_identity(path, parent, replacement)
+        require(matches(path, replacement["sha256"], replacement["mode"]), f"Refreshed file changed; preserved: {path}")
+        cleanup(record)
+        replacement["status"] = "installed"
+        save_journal(record_path, replacement)
+        return replacement, "updated"
+    if operation == "uninstall" or record["status"] != "installed":
+        return record, "current"
+    record = {**record, "publication": publication_identity(path, parent, record)}
+    require(matches(path, record["sha256"], record["mode"]), f"Owned file changed; preserved: {path}")
+    expected = hashlib.sha256(data).hexdigest()
+    if expected == record["sha256"]:
+        return record, "current"
+    if operation == "doctor":
+        return record, "update_available"
+    replacement = {**record, "sha256": expected, "mode": 0o600, "status": "pending",
+                   "temporary": f".wbc-install-{uuid.uuid4().hex}.tmp"}
+    replacement.pop("publication", None)
+    record = {**record, "replacement": replacement}
+    save_journal(record_path, record)
+    return refresh_owned(operation, path, data, record_path, record)
+
+
 
 def project_skill(operation, root, language, location):
     """Publish only this project's skill, using the existing ownership protocol."""
@@ -113,6 +196,7 @@ def project_skill(operation, root, language, location):
         require(not directory.is_symlink() and (not directory.exists() or directory.is_dir()),
                 "Skill directory is a symlink or not a directory; preserved: " + str(directory))
     if operation == "uninstall":
+        record, _ = refresh_owned(operation, path, None, record_path, record)
         if path.exists() or path.is_symlink():
             publication_identity(path, parent, record)
             require(matches(path, record["sha256"], record["mode"]),
@@ -141,8 +225,12 @@ def project_skill(operation, root, language, location):
                   "temporary": f".wbc-install-{uuid.uuid4().hex}.tmp"}
         save_journal(record_path, record)
     require(record["created"], "Project skill ownership record is invalid; preserved")
+    record, sync_status = refresh_owned(operation, path, data, record_path, record)
+    if sync_status == "update_available":
+        return {**result, "status": "update_available", "sync_status": sync_status,
+                "reason": "Project skill template changed; repeat install with the original bindings"}
     require(record["sha256"] == expected,
-            "Packaged skill changed; uninstall the old project integration before reinstalling")
+            "Pending skill setup uses a different template; finish with that package or uninstall")
     if path.exists() or path.is_symlink():
         record["publication"] = publication_identity(path, parent, record)
         require(matches(path, record["sha256"], record["mode"]), "Project skill changed; preserved")
@@ -156,7 +244,7 @@ def project_skill(operation, root, language, location):
         record["status"] = "installed"
         save_journal(record_path, record)
     require(record["status"] == "installed", "Project skill setup is pending; repeat install")
-    return {**result, "status": "installed"}
+    return {**result, "status": "installed", "sync_status": sync_status}
 
 
 def inspect_scope(root, language, location):
@@ -278,8 +366,13 @@ def operate_installation(operation, project, language, state, *, host=None):
                 if host == "codex" or native_record and native_record["status"] != "removed":
                     from .codex_installation import native_installation
                     result["host"] = {"mode": "codex", "status": "incomplete", "qualification": "not_qualified"}
-                    result["host"] = native_installation(operation if host else "doctor", root, language, state, location)
-        result.update(verdict(["pass"]))
+                    result["host"] = native_installation(operation, root, language, state, location)
+                for name in ("agent_skill", "host"):
+                    if result.get(name, {}).get("sync_status") == "update_available":
+                        result["gaps"].append({"reason": result[name]["reason"]})
+        result.update(verdict(["unknown"] if result["gaps"] else ["pass"]))
+        if result["gaps"]:
+            result["readiness"] = {"tools_and_configuration": "update_required", "policy_conformance": "not_assessed"}
     except (Gap, OSError, ValueError, KeyError, TypeError, AttributeError, KeyboardInterrupt) as error:
         result.update(verdict(["unknown"]), full_policy_acceptance=verdict(["unknown"]))
         result["gaps"].append({"reason": str(error) or "Setup interrupted; ownership journal retained. Repeat install or uninstall"})

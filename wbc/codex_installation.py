@@ -1,4 +1,4 @@
-"""Additive Codex setup. Never edit an existing hook or native trust record."""
+"""Owned Codex setup and refresh. Never edit unowned hooks or native trust."""
 import json
 import os
 import hashlib
@@ -10,7 +10,7 @@ import uuid
 
 from .common import digest, executable, require
 from .installation import (cleanup_temporary, journal, matches, publication_identity,
-                           publish, save_journal, sync_directory)
+                           publish, refresh_owned, save_journal, sync_directory)
 
 EVENTS = ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "Interrupt")
 SUPPORTED_VERSIONS = ("0.167.2", "0.169.0")
@@ -59,6 +59,7 @@ def native_installation(operation, root, language, state, location):
     require(not parent.is_symlink() and (not parent.exists() or parent.is_dir()),
             "Codex configuration directory is a symlink or not a directory; preserved")
     if operation == "uninstall":
+        record, _ = refresh_owned(operation, path, None, record_path, record)
         if path.exists() or path.is_symlink():
             publication_identity(path, parent, record)
             require(matches(path, record["sha256"], record["mode"]),
@@ -73,9 +74,14 @@ def native_installation(operation, root, language, state, location):
     result["interface"] = native_interface()
     data = (json.dumps(hook_configuration(root, language, state), indent=2) + "\n").encode()
     expected = hashlib.sha256(data).hexdigest()
+    sync_status = "current"
     if record and record["status"] != "removed":
+        record, sync_status = refresh_owned(operation, path, data, record_path, record)
+        if sync_status == "update_available":
+            return {**result, "status": "update_available", "sync_status": sync_status,
+                    "reason": "Codex hook template or runtime path changed; repeat install with the original bindings, then review /hooks"}
         require(record["sha256"] == expected,
-                "Installed Codex command differs from this runtime; uninstall it before installing the new command")
+                "Pending Codex setup uses a different template; finish with that package or uninstall")
         if path.exists() or path.is_symlink():
             record["publication"] = publication_identity(path, parent, record)
             require(matches(path, record["sha256"], record["mode"]), "Codex hook file changed; preserved")
@@ -103,4 +109,5 @@ def native_installation(operation, root, language, state, location):
         record["status"] = "installed"
         save_journal(record_path, record)
     require(record["status"] == "installed", "Codex installation is pending; repeat install --host codex")
-    return {**result, "status": "configured_unqualified", "definition_hash": digest(hook_configuration(root, language, state))}
+    return {**result, "status": "configured_unqualified", "sync_status": sync_status,
+            "definition_hash": digest(hook_configuration(root, language, state))}

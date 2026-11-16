@@ -120,17 +120,26 @@ class ProjectSkillTests(unittest.TestCase):
             self.assertEqual(self.skill.read_bytes(), before)
             self.assertEqual(self.call('uninstall')["exit_code"], 0)
 
-    def test_changed_packaged_skill_requires_explicit_reinstall(self):
+    def test_changed_packaged_skill_refreshes_without_uninstall(self):
         with self.protocol(), self.scope():
             self.assertEqual(self.call()["exit_code"], 0)
             before = self.skill.read_bytes()
             with patch('importlib.resources.files') as resources:
                 resources.return_value.joinpath.return_value.read_bytes.return_value = b'new skill'
-                self.assertEqual(self.call()["exit_code"], 2)
+                journal = self.skill_record().read_bytes()
+                doctor = self.call('doctor')
+                self.assertEqual(doctor["exit_code"], 2)
+                self.assertEqual(doctor["agent_skill"]["sync_status"], "update_available")
                 self.assertEqual(self.skill.read_bytes(), before)
-                self.assertEqual(self.call('uninstall')["exit_code"], 0)
-                self.assertEqual(self.call()["exit_code"], 0)
+                self.assertEqual(self.skill_record().read_bytes(), journal)
+                refreshed = self.call()
+                self.assertEqual(refreshed["exit_code"], 0, refreshed)
+                self.assertEqual(refreshed["agent_skill"]["sync_status"], "updated")
                 self.assertTrue(self.skill.read_bytes().startswith(b'new skill'))
+                inode = self.skill.stat().st_ino
+                self.assertEqual(self.call()["agent_skill"]["sync_status"], "current")
+                self.assertEqual(self.skill.stat().st_ino, inode)
+                self.assertEqual(self.call('doctor')["exit_code"], 0)
                 self.assertEqual(self.call('uninstall')["exit_code"], 0)
 
     def test_legacy_install_can_add_skill_without_touching_neighbor_skill(self):

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Refresh unchanged WBC-owned skills and existing hooks by repeating `install`.
+  Report template updates in `doctor`; preserve user edits, policy, state, and trust.
+
 - Support Codex 0.169.0 deterministic lifecycle on separate Go/Rust roots after
   actual native trials. Real-model receipt and interpretation were not retested.
 

@@ -82,7 +82,7 @@ model request or public publication is part of this packaging verification.
 ## Maintenance and later work
 
 No new release milestone is active. The scoped
-[Codex 0.169.0 compatibility](#codex-01690-compatibility) below is the current
+[owned integration refresh](#owned-integration-refresh) below is the current
 follow-up. Maintain the qualified CLI and native path against the PRD and architecture. Fix concrete defects with fresh evidence. Public
 publication, real-project opt-in, and later qualification tracks need explicit
 work scope. Do not add a new subsystem from a historical experiment.
@@ -519,8 +519,8 @@ adapter change or a weaker native-result oracle.
 The implementation only expands exact version admission, returns the inspected
 version accurately, and updates support-limit text and packaged guidance. Unknown
 versions and prereleases remain blocked. Existing hook definitions and lifecycle
-logic stay unchanged. A changed packaged skill requires the existing owned removal
-and reinstall procedure for projects that already installed the earlier skill.
+logic stay unchanged. At that checkpoint, a changed packaged skill required owned
+removal and reinstall for projects that already installed the earlier skill.
 No project integration or host trust is silently migrated.
 
 Evidence and schemas are retained at
@@ -540,3 +540,57 @@ is retained at
 The tested wheel SHA-256 is
 `702a5270d122a6aeb1baa1da9d83f0cff75ab7d387f55a4890263a3a71805774`.
 Later verification prose changes package metadata, not tested runtime behavior.
+
+## Owned integration refresh
+
+The user approved scoped refresh for both existing and new repos. `wbc update`
+updates only the package. Repeating `install` refreshes unchanged owned skills and
+existing owned hooks using the original bindings. First-time hooks still require
+`--host codex`. Doctor reports available updates without applying them. Conflicts,
+project policy, evidence, usage, and native trust remain preserved.
+
+Before runtime edits, an external experiment reproduced the old skill-template
+rejection. It then tested the existing hard-link mechanism across journal-only,
+unlinked-target, and published-target interruptions. All three resumed with the
+old bytes retained by their witness. A fourth control placed a foreign target in
+the publication gap; it was preserved. Evidence is retained at
+`/var/folders/_m/x0xkrtx54zdf3c94cd1ml04w0000gn/T/wbc-refresh-experiment-wlz0_9h_`.
+
+The implementation reuses the ownership journal and publication operations. One
+shared refresh function handles skills and hooks. It retains old and proposed
+identities until commit. It does not add a repo registry or automatic migration.
+Refresh is recoverable, not atomic; active work must finish first. An interrupted
+operation can leave a path absent until install resumes. Skill and hook refreshes
+are separate, so a conflict can leave a partial but recoverable update.
+
+Source and installed-wheel suites each passed all 217 tests without skips,
+including real Go/Rust checks. The focused refresh controls exercise six crash
+points with both resume and uninstall, unchanged-file identity, user edits,
+permission changes, foreign replacements, lost or replaced witnesses, partial
+stages, and publication collisions. Final review added a control that rejects a
+replaced previous witness when the public path is absent. Both baseline files
+remain unchanged.
+
+The installed upgrade trial used the prior `fee7ede` package and the candidate
+wheel in separate environments. For both Go and Rust, doctor reported both
+outdated templates without mutation. Plain install refreshed skills and existing
+hooks, including their changed runtime paths. Repeated install retained both file
+identities. Full language checks and owned removal passed. Existing policy,
+retained state, and unrelated native configuration remained unchanged. No native
+trust was granted and no host session or model request was started.
+
+Package smoke passed with real language tools, actual Codex 0.169.0 version
+inspection, and synthetic reviewer/host protocols. This installer change does
+not expand native lifecycle or semantic qualification. All 253 local links and
+anchors passed, as did `git diff --check`.
+
+Evidence is retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/integration-refresh-20261116-01`.
+`old-runtime-provenance.json` binds the previous installed package to its commit.
+`upgrade-trial/verification.json` records the two-language trial, and
+`installed/verification.json` records the candidate runtime hashes and regressions.
+Final package smoke is retained at
+`/var/folders/_m/x0xkrtx54zdf3c94cd1ml04w0000gn/T/wbc-package-smoke-uzzm3462`.
+Its tested wheel SHA-256 is
+`7333d0d92823299bd2ba34432f0b4f964358bf9e79c37f0519739149c7634f13`.
+Later verification prose changes package metadata, not the tested runtime.

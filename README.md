@@ -86,12 +86,27 @@ python3 -m venv ~/.local/share/wbc/venv
 ~/.local/share/wbc/venv/bin/wbc --help
 ```
 
-The update preserves project policy, installed project skills, hooks, host trust,
-and external evidence and usage records. It does not upgrade Codex or run paid
-review. Run `doctor` for each configured project with its original language and
-state. If a later package changes the skill or hook contract, follow the owned
-[removal procedure](#remove-project-integration) and reinstall with the original
-bindings. Package updates do not silently migrate project integrations.
+`wbc update` replaces the package and its templates. It does not scan or modify
+repos. To refresh an existing repo, run these commands from that repo:
+
+```sh
+wbc doctor --project . --language go
+wbc install --project . --language go
+```
+
+Use `rust` for Cargo. Include the original `--state` if setup used a custom state
+location. `doctor` reports outdated templates with exit 2 and
+`sync_status: update_available`. Repeating `install` refreshes the owned skill and
+any existing owned Codex hooks. New repos receive the current templates on their
+first install. Adding Codex hooks for the first time still needs `--host codex`.
+
+Refresh only replaces files whose ownership, bytes, and permissions still match.
+User edits and unowned files stay untouched and produce a conflict. Current files
+are not republished. Project policy, external evidence, usage, and host trust stay
+unchanged. If hook definitions or runtime paths change, review the exact hooks
+again through Codex `/hooks`. WBC does not grant that trust or run paid review.
+Finish active WBC work before refreshing. An interrupted refresh can briefly leave
+a skill or hook file absent; repeat `install` with the same bindings to recover.
 
 Changed runtime bytes make prior evidence stale. Run fresh checks and request
 semantic review explicitly when needed. Do not delete state to reset an allowance
@@ -171,7 +186,7 @@ the host and does not establish automatic lifecycle support for other agents.
 `doctor` checks the owned project skill. `uninstall` removes it only when identity,
 bytes, and permissions match. Existing unowned skills, edits, replacements, and
 symlink directories are preserved and reported as incomplete. After a packaged
-skill change, remove the old owned integration and reinstall. Legacy CLI-only
+skill change, repeat `install` with the original bindings to refresh it. Legacy CLI-only
 installations can add the skill by repeating `install` with the original state.
 The installer leaves skill directories and unrelated files in place.
 

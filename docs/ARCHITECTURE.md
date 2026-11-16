@@ -46,7 +46,7 @@ plan for delivered capability.
 | `check` | Run early or full deterministic checks for an explicit project/scope | Never |
 | `review` | Explicit semantic checkpoint; obtain or reuse matching full checks, then assess the required rules | Only after admission |
 | `status` | Read current evidence, findings, missing duties, freshness, and usage | Never |
-| `install` | Select a built-in language pack for a project; optionally configure a qualified native host | Never |
+| `install` | Install or refresh scoped guidance and existing owned hooks; optionally add a qualified native host | Never |
 | `doctor` | Inspect installation, tools, declared facts, and host setup | Never by default |
 | `uninstall` | Remove only WBC-owned installation changes; retain user files and evidence | Never |
 | `update` | Update the package from official hosted source; no project assessment | Never |
@@ -226,8 +226,8 @@ or rollback after installation starts. Use pip's existing build and cache behavi
 do not add an update daemon, custom archive format, or package manager.
 
 Package updates leave project integrations and external state unchanged. Run
-`doctor` for existing bindings after an update. Changed skill or hook contracts
-still require the owned removal and installation procedure. Changed runtime bytes
+`doctor` for existing bindings after an update. Changed skill or hook templates
+are refreshed by repeating scoped `install` with the original bindings. Changed runtime bytes
 invalidate prior evidence through the existing freshness mechanism. No paid
 review, host upgrade, trust migration, or automatic project repair occurs.
 
@@ -243,8 +243,8 @@ wbc doctor --project /absolute/language-root --language go --json
 wbc uninstall --project /absolute/language-root --language go --json
 ```
 
-Installation selects CLI-only use by default. It needs no native coding agent, reviewer
-profile, credentials, or trust change. No existing instruction file or hook is edited. A project-local agent skill is
+First installation selects CLI-only use by default. It needs no native coding agent, reviewer
+profile, credentials, or trust change. Unowned instructions and hooks are preserved. A project-local agent skill is
 published as described in the [skill contract](#agent-skill-contract).
 The policy configuration path remains `.wbc.json`. A fresh installation
 creates schema version 1 with the selected language and mode `0600`. An existing
@@ -258,7 +258,8 @@ language, pending/installed/removed state, intended configuration creation,
 SHA-256, permissions, and a unique `.wbc-install-<id>.tmp` project path.
 Existing configuration has no WBC-owned edit. Installation uses a process lock
 and flushes the journal before publishing a complete file with an exclusive hard
-link. It never replaces an existing project file. Current support requires a
+link. Existing policy is never replaced. Owned skill and hook refresh uses the
+transaction below. Current support requires a
 POSIX filesystem with file locks, hard links, and directory synchronization.
 Failure of those operations returns incomplete setup.
 
@@ -318,6 +319,46 @@ and alternate build requirements still need project evidence. Full policy remain
 incomplete, semantic review remains `not_run`, and paid calls remain zero.
 Setup does not read host authentication profiles or write native trust records.
 
+### Owned integration refresh
+
+`install` reconciles the selected repo with current packaged skill and hook
+content. It refreshes existing owned hooks even without `--host`; that option is
+still required to add hooks for the first time. It never scans other repos.
+Use the original project, language, and external state. `.wbc.json`, unrelated
+files, evidence, usage, and native trust records are preserved.
+
+Compare the desired bytes only after verifying the existing publication identity,
+bytes, and permissions. A current file keeps its inode and witness. An outdated
+owned file returns `sync_status: update_available` from `doctor`, with exit 2 and
+readiness `update_required`. Doctor checks both skill and existing hook templates
+without publishing or changing journals. An edit, replacement, missing witness,
+or invalid directory produces an incomplete result with the specific conflict.
+`install` reports `sync_status: updated` after a completed refresh, or `current`
+when no refresh is needed. These statuses do not establish model receipt or trust.
+
+The existing per-state installation lock protects the refresh. The existing
+journal retains its old publication and adds one validated `replacement` record
+with a new hash and witness name. Flush this intent before unlinking the unchanged
+old path. Keep its old hard-link witness. Publish the new bytes with the existing
+exclusive-link operation; never overwrite a file that appears at the target.
+Verify the new identity, clean the old witness, then commit the new journal.
+No daemon, repo registry, policy migration, or new acceptance engine is added.
+
+A refresh is recoverable, not an atomic swap. Finish active checks and reviews
+first. A crash can leave the public path temporarily absent. Repeating install
+resumes from the old or new proven identity. Doctor reports pending refresh and
+does not repair it. Uninstall can resolve a pending refresh and remove only the
+proven owned publication, without needing the pending template or language tools.
+Partial, edited, or replaced witnesses and foreign collisions remain preserved
+for resolution. If the package changes again before a pending refresh is
+finished, use that earlier package to finish or use owned uninstall to resolve it.
+Skill and hook refreshes are separate transactions; an incomplete install may have
+refreshed one while preserving a conflict in the other. Repeat after resolution.
+
+Hook definition or runtime-path changes require the host's normal exact-hook trust
+review. WBC does not edit trusted hashes or infer activation from updated files.
+The hook lifecycle and policy acceptance contracts remain unchanged.
+
 ### D4 Codex adapter contract
 
 The adapter is implemented and qualified for the locally inspected Codex CLI
@@ -347,10 +388,10 @@ this installed WBC adapter activated or that a model received its output.
 
 Add `--host codex` to `install` to publish `.codex/hooks.json`. The command points
 to the packaged Python interpreter and absolute adapter module. Moving that
-runtime needs removal and reinstallation. Setup inspects `codex --version`; it
+runtime needs a scoped `install` refresh with the original bindings. Setup inspects `codex --version`; it
 does not launch a coding-agent session or model. Doctor also inspects a retained
 native installation. No native trust hash, project trust approval, host credential,
-user instruction, plugin, or existing hook is written. The user must trust the
+unowned user instruction, plugin, or unowned hook is written. The user must trust the
 project layer and exact hooks through the normal native UI. Managed policy may
 disable local hooks. Setup success means configuration exists, not activation.
 
@@ -1176,7 +1217,8 @@ host qualification. Hooks remain the native timing mechanism.
 The external `skill-installation.json` journal reuses the existing pending
 publication, permissions, hash, and retained hard-link witness protocol. Its
 witness stays beside the skill. Setup rejects an unowned skill, even with matching
-bytes, and symlink ancestors. Existing content is never merged or overwritten.
+bytes, and symlink ancestors. User content is never merged or overwritten.
+Unchanged owned content can be refreshed by explicit scoped installation.
 A partial installation can leave a valid policy; repeat setup with the original
 state or remove owned publications. `doctor` does not finish pending publication.
 It reports a missing, changed, or replaced skill as incomplete. Legacy policy-only
@@ -1185,8 +1227,9 @@ installs need an explicit repeat `install` to add their skill.
 `uninstall` removes only an unchanged owned skill, before removing CLI policy.
 It leaves directories, unrelated skills, and external evidence intact. Edited
 witness bytes also require manual resolution. A different state cannot adopt the
-skill. A new packaged skill hash requires explicit removal and reinstallation;
-package upgrades do not silently change project instructions. Setup success is
+skill. A new packaged skill hash is reported by `doctor` and refreshed by repeating
+`install` with the original bindings. Package upgrades alone do not change project
+instructions. Setup success is
 publication, not observed skill discovery, hook activation, or model receipt.
 
 Skill Markdown is outside the core runtime-identity inventory of Python/JSON
