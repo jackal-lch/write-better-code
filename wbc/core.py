@@ -120,6 +120,7 @@ def base_result(operation, root, language, pack):
             "delivery": {"status": "not_observed", "reason": "CLI output does not prove model receipt"},
             "usage": {"status": "not_applicable", "paid_calls": 0, "complete_total": None},
             "limits": ["Codex 0.167.2 delivery is qualified only for the separate Go and Rust roots in the D4 matrix.",
+                       "Codex 0.169.0 deterministic lifecycle is verified for separate Go and Rust roots; real-model receipt and interpretation were not retested.",
                        "Uninterrupted compaction, other Codex versions, and remote/subagent lifecycle are not qualified.",
                        "Mixed-language aggregate acceptance is unsupported."]}
 

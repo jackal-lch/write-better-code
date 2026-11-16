@@ -60,7 +60,9 @@ After a source change, obtain fresh verification; report the rule, location,
 trigger, consequence, evidence, and remaining gaps. Keep unresolved semantic work
 explicit rather than inferring a pass from successful tools.
 
-Codex 0.167.2 hooks require normal trust and allow at most two WBC repair
+Codex 0.167.2 and 0.169.0 hooks require normal trust and allow at most two WBC repair
 continuations per originating turn. This skill neither activates hooks nor proves
 model receipt. Use explicit CLI operations when lifecycle delivery is unsupported
 or uncertain; skill discovery does not qualify another host.
+The 0.169.0 trials verify deterministic lifecycle behavior. Real-model receipt
+and interpretation were not retested on that version.

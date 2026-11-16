@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Support Codex 0.169.0 deterministic lifecycle on separate Go/Rust roots after
+  actual native trials. Real-model receipt and interpretation were not retested.
+
 - Add `wbc update` and `wbc update --check` for the official hosted development
   branch, using the current dedicated pip environment. Preserve project state.
 

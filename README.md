@@ -12,7 +12,7 @@ and repair. WBC keeps passing tools separate from full policy acceptance.
 - Runs Go format, vet, tests, and race checks; or Rust format, Clippy, and tests.
 - Binds evidence to source, policy, tools, environment, and selected build scope.
 - Offers one fresh read-only reviewer when explicitly requested and admitted.
-- Installs reversible project configuration and optional Codex 0.167.2 hooks.
+- Installs reversible project configuration and optional Codex 0.167.2/0.169.0 hooks.
 
 Version 0.1.0 passed the declared local release and adoption rehearsals. No package
 has been published to PyPI. See the [support matrix](docs/ARCHITECTURE.md#release-support-matrix)
@@ -184,8 +184,10 @@ grant trust, or authorize paid review.
 wbc install --project /absolute/project --language go --state /absolute/wbc-state --host codex
 ```
 
-Codex **0.167.2** is qualified for separate Go and Rust roots. Review normal folder
-trust and exact hooks through `/hooks`. WBC does not approve trust or replace
+Codex **0.167.2** has D4 qualification for separate Go and Rust roots.
+Codex **0.169.0** has verified deterministic lifecycle support on those roots;
+real-model receipt and interpretation were not retested on this version.
+Review normal folder trust and exact hooks through `/hooks`. WBC does not approve trust or replace
 unowned hooks. The adapter delivers guidance, checks actual changes, and offers
 at most two actionable repair continuations per originating turn. It never
 triggers paid semantic review automatically.

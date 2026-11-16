@@ -48,11 +48,17 @@ continuation bounds, cancellation, owned cleanup, and stale suppression. Separat
 real-model observations establish guidance receipt, finding interpretation,
 same-agent repair, and fresh verification. Earlier failed campaign bounds and
 unknown usage remain unchanged. Explicit CLI fallback is exercised; uninterrupted
-compaction, other host versions, remote/subagent lifecycle, and mixed-language
+compaction, untested host versions, remote/subagent lifecycle, and mixed-language
 aggregate acceptance are not qualified. D4 completion is not release qualification
 or full semantic acceptance. The development plan's
 [final acceptance](archive/DEVELOPMENT-HISTORY.md#d4-final-acceptance-2026-11-12) records the
 evidence and limits.
+
+Codex 0.169.0 also supports the adapter's deterministic lifecycle for separate
+Go and Rust roots. Actual native scripted trials verify timing, the continuation
+limit, interruption, cleanup, and stale suppression. They do not establish
+real-model receipt or interpretation on 0.169.0. Preserve this distinction in
+readiness, user guidance, and support claims.
 
 D1–D6 passed planner acceptance within their declared scopes. D6 delivers the
 first versioned local release and controlled adoption rehearsals. Public

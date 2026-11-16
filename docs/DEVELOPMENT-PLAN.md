@@ -82,7 +82,7 @@ model request or public publication is part of this packaging verification.
 ## Maintenance and later work
 
 No new release milestone is active. The scoped
-[hosted package update](#hosted-package-update) below is the current
+[Codex 0.169.0 compatibility](#codex-01690-compatibility) below is the current
 follow-up. Maintain the qualified CLI and native path against the PRD and architecture. Fix concrete defects with fresh evidence. Public
 publication, real-project opt-in, and later qualification tracks need explicit
 work scope. Do not add a new subsystem from a historical experiment.
@@ -300,8 +300,8 @@ run passed all ten controls. The installed-wheel suite passed all 192 tests with
 no skips, including the new diagnostic controls. Both baseline files remain
 byte-identical, and all 51 coverage rows still match their baseline IDs.
 
-The first package smoke run stopped at the native setup version gate: this host
-has Codex 0.169.0, while the qualified interface is 0.167.2. The incomplete result
+The first package smoke run stopped at the native setup version gate: at that
+checkpoint, this host had Codex 0.169.0 and only 0.167.2 was qualified. The incomplete result
 and failed smoke artifacts are retained. A second package smoke passed with an
 explicit external version-only fixture; it rejected every call except `--version`.
 The existing smoke helper supplied synthetic review and hook events. This validates
@@ -433,7 +433,7 @@ original IDs and order. All 252 local links and anchors and `git diff --check` p
 
 Package smoke passed with real Go/Rust checks and synthetic reviewer/hook controls.
 Its external version-only fixture accepted only `--version`; native execution was
-unavailable. The installed Codex version is still 0.169.0 and remains outside the
+unavailable. At that checkpoint, installed Codex 0.169.0 remained outside the
 qualified 0.167.2 interface. This run does not qualify that host or relax its version
 gate. No actual model call or semantic calibration ran.
 
@@ -474,7 +474,7 @@ local Git remote; it does not publish code or alter the user environment.
 
 Package smoke passed with real Go/Rust tools and synthetic review/host protocols.
 Its external version-only stub returns Codex 0.167.2 solely for package protocol
-setup. Actual Codex 0.169.0 remains unsupported. No paid model request or actual
+setup. At that checkpoint, actual Codex 0.169.0 remained unsupported. No paid model request or actual
 native-host qualification occurred. Both baselines remain unchanged. All 254 local
 document links and anchors passed, as did `git diff --check`.
 
@@ -487,3 +487,56 @@ Its tested wheel SHA-256 is
 Later verification prose changes package metadata bytes, not the tested runtime.
 The updater uses the existing private GitHub host; no public publication,
 visibility change, release tag, or new hosting service is part of this change.
+
+## Codex 0.169.0 compatibility
+
+The user requested support for the installed 0.169.0 host. Before runtime changes,
+exported its experimental app-server schemas and exercised the installed adapter
+with the real host and a loopback scripted provider. The external native home
+contains no copied credentials. The normal native UI approved only the disposable
+projects and their exact hooks. No native trust hashes were written by scripts.
+The version gate was not bypassed in the product. Experimental hook definitions
+were staged directly in the disposable roots from the existing configuration
+function, then reviewed through the native UI.
+
+Nine native controls passed: one native shell/transport interruption trial, then
+Go and Rust trials for the two-continuation ceiling, unchanged-source handling,
+active checker interruption with child cleanup, and stale-result suppression.
+Real language checks established the failure fixtures. The existing native helper
+oracles confirmed results and unrelated sentinel survival. No paid model call ran.
+This qualifies deterministic lifecycle compatibility, not real-model receipt,
+interpretation, general semantic accuracy, or full policy acceptance on 0.169.0.
+The 0.167.2 D4 evidence remains separate and unchanged.
+
+Two unsuccessful preparation/control attempts remain in the evidence. A one-request
+transport limit interrupted before the first shell command; the planned three-request
+control passed. The original repair manifest also froze mutable evidence state;
+after the Go trial, Rust admission rejected that changed state before dispatch.
+An external corrected manifest freezes fixture inputs, excluding mutable state.
+The original manifest and rejection are retained. Neither issue required an
+adapter change or a weaker native-result oracle.
+
+The implementation only expands exact version admission, returns the inspected
+version accurately, and updates support-limit text and packaged guidance. Unknown
+versions and prereleases remain blocked. Existing hook definitions and lifecycle
+logic stay unchanged. A changed packaged skill requires the existing owned removal
+and reinstall procedure for projects that already installed the earlier skill.
+No project integration or host trust is silently migrated.
+
+Evidence and schemas are retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/codex-0169-20261116-01`.
+Source and installed-wheel suites each passed all 210 tests without skips,
+including real Go/Rust controls and exact-version admission regressions. Package
+smoke passed against the actual 0.169.0 version query, without a version stub.
+Its reviewer and injected hook checks remain synthetic protocol controls; the
+nine actual native trials above provide separate lifecycle evidence. Both language
+baselines remain byte-identical. All 254 local links and anchors passed, as did
+`git diff --check`.
+
+The native summary is `native-verification.json` under the evidence root. Installed
+runtime hashes and logs are in its `installed/verification.json`. Package smoke
+is retained at
+`/var/folders/_m/x0xkrtx54zdf3c94cd1ml04w0000gn/T/wbc-package-smoke-_22xuta5`.
+The tested wheel SHA-256 is
+`702a5270d122a6aeb1baa1da9d83f0cff75ab7d387f55a4890263a3a71805774`.
+Later verification prose changes package metadata, not tested runtime behavior.

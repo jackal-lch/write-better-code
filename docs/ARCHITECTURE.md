@@ -163,7 +163,8 @@ The D1 runtime is `wbc.core.operate`. The CLI only parses arguments and renders
 its result. Host adapters must use this function and its returned
 `exit_code`; it must not repeat the precedence table. Explicit review now uses
 the same core. CLI-only installation and the Codex adapter are implemented.
-Codex 0.167.2 is qualified within the [D4 contract](#d4-codex-adapter-contract).
+Codex 0.167.2 has D4 qualification. Codex 0.169.0 has deterministic lifecycle
+verification. See the [adapter contract](#d4-codex-adapter-contract).
 See the [verified D1 milestone](archive/DEVELOPMENT-HISTORY.md#d1-verification) for the initial
 callable slice and its language scope limits.
 
@@ -320,9 +321,13 @@ Setup does not read host authentication profiles or write native trust records.
 ### D4 Codex adapter contract
 
 The adapter is implemented and qualified for the locally inspected Codex CLI
-**0.167.2** interface within the development plan's D4 matrix. Other versions
-return an explicit interface gap during native setup. CLI-only use retains its
-existing support. Separate Go and Rust native paths have normal trust, complete
+**0.167.2** interface within the development plan's D4 matrix. The **0.169.0**
+interface also has actual native deterministic lifecycle verification for Go and
+Rust. Its scripted trials do not establish real-model receipt or interpretation.
+The exact version gate accepts these two versions; other versions return an
+explicit interface gap during native setup. CLI-only use retains its
+existing support. The D4 0.167.2 observations for separate Go and Rust native paths
+have normal trust, complete
 guidance delivery, actual model receipt, finding-driven same-agent repair, and
 fresh deterministic verification evidence. Actual native scripted controls qualify
 deterministic change cadence, continuation bounds, active checker interruption,
@@ -1068,7 +1073,7 @@ historical artifact evidence. These records do not qualify new lint behavior.
 | Rust tools | rustup-selected Cargo/rustc/rustdoc, rustfmt, Clippy; observed 1.99.1 aarch64-apple-darwin | Install required components and dependencies first; offline defaults need cached dependencies |
 | Rust roots | Cargo workspace root; members and path dependencies inside root; explicit members/features/target | No inherited member root, external Cargo paths, Cargo config or arbitrary wrappers; no alternate-matrix inference |
 | Reviewer | One fresh read-only `codex exec`; explicit model/reasoning/allowances; normal authentication and exact diagnostic-hook trust | Model availability is account-specific; unavailable tools, missing trust, limits, or unknown usage stay incomplete |
-| Codex lifecycle | 0.167.2, separate supported Go/Rust roots, normal folder/hook trust | Other versions, remote/subagent lifecycle, and uninterrupted compaction are unqualified; use explicit CLI operations |
+| Codex lifecycle | 0.167.2 D4 qualification; 0.169.0 actual native deterministic controls; separate Go/Rust roots and normal folder/hook trust | Real-model receipt and interpretation were not retested on 0.169.0. Other versions, remote/subagent lifecycle, and uninterrupted compaction remain unqualified |
 | Other agents | Explicit CLI operations | No qualified automatic lifecycle adapter |
 | Acceptance | Selected checks and source-backed semantic assessments with complete usage | No mixed-language aggregate/interface acceptance, protected merge gate, general semantic accuracy, quality gain, cost saving, or spending guarantee |
 
@@ -1110,7 +1115,7 @@ redirect `wbg` or `wbr`, migrate their reports, or remove their files.
    merely to declare a valid rehearsal complete.
 6. Only after reviewing unresolved differences, opt in to a selected integration.
    If old hooks overlap, the owner chooses and backs up the exact old hook change.
-   WBC does not disable them. For Codex 0.167.2, add `--host codex`, then inspect
+   WBC does not disable them. For Codex 0.167.2 or 0.169.0, add `--host codex`, then inspect
    normal folder trust and `/hooks`. Unowned hooks cause incomplete setup and
    remain untouched. CLI-only use remains available.
 7. Rehearse rollback with `uninstall` using the original state. Verify old tooling

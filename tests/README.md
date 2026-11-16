@@ -16,6 +16,7 @@ trial output. Fixtures and evidence are generated outside the product tree.
 | `test_review.py`, `test_review_receipts.py` | Explicit review, schema/citation validation, admission, usage, and stale results |
 | `test_process_cleanup.py` | Cancellation and cleanup of owned processes |
 | `test_installation.py`, `test_project_skill.py` | Installation, removal, user edits, publication witnesses, and cross-state ownership |
+| `test_codex_versions.py` | Exact inspected-version admission; unknown versions and prereleases stay blocked |
 | `test_codex.py`, `test_codex_worker.py` | Native protocol, continuation limits, delivery projection, parent lifetime, and cleanup |
 | `test_d4_*.py` | Qualification-helper admission, binding, receipt, provider, and failure-oracle controls |
 

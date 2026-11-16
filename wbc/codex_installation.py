@@ -13,6 +13,7 @@ from .installation import (cleanup_temporary, journal, matches, publication_iden
                            publish, save_journal, sync_directory)
 
 EVENTS = ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "Interrupt")
+SUPPORTED_VERSIONS = ("0.167.2", "0.169.0")
 
 
 def native_interface():
@@ -23,9 +24,9 @@ def native_interface():
     except subprocess.TimeoutExpired as error:
         raise ValueError("Codex version inspection timed out; use explicit WBC CLI") from error
     version = result.stdout.strip()
-    require(result.returncode == 0 and version == "codex-cli 0.167.2",
-            f"Unverified Codex lifecycle interface: {version or 'unavailable'}. Only 0.167.2 has inspected local schemas; use explicit WBC CLI")
-    return {"tool": tool, "version": version, "schema_inspection": "0.167.2", "native_delivery": "not_qualified"}
+    require(result.returncode == 0 and version in tuple("codex-cli " + value for value in SUPPORTED_VERSIONS),
+            f"Unverified Codex lifecycle interface: {version or 'unavailable'}. Supported interfaces: {', '.join(SUPPORTED_VERSIONS)}; use explicit WBC CLI")
+    return {"tool": tool, "version": version, "schema_inspection": version.removeprefix("codex-cli "), "native_delivery": "not_qualified"}
 
 
 def hook_configuration(root, language, state):
