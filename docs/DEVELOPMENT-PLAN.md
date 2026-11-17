@@ -117,8 +117,9 @@ benefit is established. The subsequent
 [transport assessment](#reviewer-transport-and-receipt-assessment) ran nine local
 synthetic controls through the actual host. It reproduced incomplete-stream
 behavior and a separate host-advisory parser issue, but did not identify the live
-stall's cause. A narrow parser/diagnostic fix is the next implementation candidate;
-no fix is selected or shipped by the assessment. Paid trials remain stopped.
+stall's cause. The user then approved the narrow
+[parser and diagnostic fix](#reviewer-host-advisory-and-diagnostic-fix).
+Paid trials remain stopped; this fix does not recover their missing usage.
 
 For project verification, reuse executable checks before adding a project-owned
 index. The library trial showed missing assertions and a stale selector, not a
@@ -975,3 +976,47 @@ Verification checked all nine captured outcomes, eleven local requests, unchange
 profile identities, and the prior blind-review evidence manifest. All 289 local
 links and anchors and `git diff --check` passed. Product runtime did not change;
 its full regression suite was not rerun for this probe-and-documentation change.
+
+## Reviewer host advisory and diagnostic fix
+
+The user approved the narrow fix identified by the transport assessment. It meets
+the PRD requirement to distinguish execution, semantics, and usage and to explain
+the actual limiting condition. The parser now recognizes only the exact observed
+Codex multi-agent deprecation advisory in its inspected event shape. Raw evidence
+is retained. Other errors and tool activity still reject semantic output.
+
+Diagnostics distinguish event-protocol rejection, nonzero exit, missing turn
+completion, and a stopped non-JSON response. JSON output after a cutoff still
+cannot supply a current semantic finding. The fix changes no host flags, trust,
+retry policy, deadline, allowance, receipt reconciliation, rules, or skills.
+Missing usage remains unknown. Historical results remain historical after the
+runtime hash changes.
+
+Three new regression methods cover the accepted advisory, altered and misplaced
+advisories, additional tool/error events, missing completion, and execution
+failure diagnostics. Running these controls against the previous parser produced
+nine assertion failures and no setup errors. This establishes that the new controls
+expose the confirmed defects.
+
+Fresh verification evidence is retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/reviewer-parser-fix-20261117-01`.
+The native loopback controls use synthetic responses without inference. They do
+not establish semantic accuracy, the cause of the live stalls, or full native
+lifecycle qualification. No paid campaign is resumed and no release is published.
+
+The nine fresh Codex 0.169.0 loopback cases made eleven local HTTP attempts. Raw
+parser results now match the research-adjudicated results in every case, without
+removing events. Successful completions yield JSON; failed streams and missing
+usage remain incomplete. All owned processes were cleaned up, profile identities
+were unchanged, and no authentication reference remained. No paid inference ran.
+
+The first regression run exposed an incorrect new test fixture: it supplied a
+valid Post receipt while expecting unknown usage. The fixture now omits that
+receipt. The original failure log is retained. Receipt reconciliation was not
+changed to satisfy the test.
+
+The final full suite passed all 220 tests without skips with `WBC_NATIVE_TESTS=1`,
+including real Go/Rust checks and the new regressions. All 290 local document links
+and anchors and `git diff --check` passed. The evidence manifest retains both
+failed and successful controls. This source fix does not replace the accepted
+release artifact or expand native lifecycle qualification.

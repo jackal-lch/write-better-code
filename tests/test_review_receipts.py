@@ -54,6 +54,63 @@ class ReceiptTests(unittest.TestCase):
         self.assertIsNotNone(report)
         self.assertEqual(len(self.measure()["artifacts"]), 2)
 
+    def add_event(self, execution, event):
+        with self.native.open("a") as stream:
+            stream.write(json.dumps(event) + "\n")
+        return reviewer.parse_events(execution)
+
+    def test_exact_host_advisory_preserves_report_and_raw_evidence(self):
+        self.pair()
+        execution = self.execution()
+        report, usage, issues = self.add_event(execution, {
+            "type": "item.completed", "item": {"id": "notice", "type": "error",
+                                                   "message": reviewer.HOST_ADVISORY}})
+        self.assertEqual(report, {"rules": []})
+        self.assertEqual(usage["status"], "complete")
+        self.assertFalse(issues)
+        self.assertIn(reviewer.HOST_ADVISORY, self.native.read_text())
+
+    def test_advisory_does_not_hide_other_events_or_missing_usage(self):
+        self.pair()
+        for event in (
+            {"type": "item.completed", "item": {"type": "error", "message": reviewer.HOST_ADVISORY + " altered"}},
+            {"type": "item.updated", "item": {"type": "error", "message": reviewer.HOST_ADVISORY}},
+            {"type": "error", "message": reviewer.HOST_ADVISORY},
+            {"type": "item.completed", "item": {"type": "command_execution", "message": reviewer.HOST_ADVISORY}},
+            {"type": "item.completed", "item": {"type": "error", "message": reviewer.HOST_ADVISORY, "command": "unexpected"}},
+        ):
+            with self.subTest(event=event):
+                execution = self.execution()
+                self.add_event(execution, {"type": "item.completed", "item": {
+                    "type": "error", "message": reviewer.HOST_ADVISORY}})
+                report, _, issues = self.add_event(execution, event)
+                self.assertIsNone(report)
+                self.assertIn("Reviewer semantic result rejected by the event protocol", issues)
+                self.assertNotIn("Late semantic result discarded after completed", issues)
+        self.folder = self.base / "missing-post"
+        self.capture("PreModelRequest")
+        execution = self.execution(terminal=False)
+        report, usage, _ = self.add_event(execution, {"type": "item.completed", "item": {
+            "type": "error", "message": reviewer.HOST_ADVISORY}})
+        self.assertIsNone(report)
+        self.assertEqual(usage["status"], "partial")
+
+    def test_incomplete_and_failed_execution_diagnostics(self):
+        self.pair()
+        for status, exit_code, text, expected in (
+            ("timeout", -9, "I will review", "Reviewer stopped before a JSON assessment: timeout"),
+            ("timeout", -9, '{"rules":[]}', "Late semantic result discarded after timeout"),
+            ("completed", 1, '{"rules":[]}', "Reviewer semantic result rejected after nonzero exit"),
+            ("completed", 0, '{"rules":[]}', "Reviewer semantic result lacks a single complete turn"),
+        ):
+            with self.subTest(expected=expected):
+                execution = self.execution(status=status, terminal=False)
+                execution["exit_code"] = exit_code
+                report, _, issues = self.add_event(execution, {"type": "item.completed", "item": {
+                    "type": "agent_message", "text": text}})
+                self.assertIsNone(report)
+                self.assertIn(expected, issues)
+
     def test_missing_duplicate_and_inconsistent_receipts_block_later_calls(self):
         for mode in ("missing_pre", "missing_post", "duplicate_pre", "duplicate_post", "hash", "binding", "session", "counter", "pending"):
             with self.subTest(mode=mode):

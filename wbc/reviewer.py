@@ -11,6 +11,12 @@ import tomllib
 from .common import executable, file_hash, require, run
 
 
+HOST_ADVISORY = (
+    "`[features].multi_agent` is deprecated. It still controls the V1 fallback. "
+    "`[agents].enabled = false` disables subagent tools even when the model selects "
+    "a subagent version, unless `[features].multi_agent_v2` is enabled."
+)
+
 def configuration(value):
     from .common import keys
     keys(value, ["model", "reasoning", "max_calls", "token_budget", "reservation_tokens",
@@ -217,7 +223,13 @@ def parse_events(receipt):
             usage_valid = False
         item = event.get("item", {})
         if kind in ("item.started", "item.updated", "item.completed"):
-            if not isinstance(item, dict) or item.get("type") not in ("reasoning", "agent_message"):
+            advisory = (kind == "item.completed" and isinstance(item, dict)
+                        and item.get("type") == "error" and item.get("message") == HOST_ADVISORY
+                        and set(item) <= {"id", "type", "message"})
+            if isinstance(item, dict) and item.get("type") == "error" and not advisory:
+                issues.append("Reviewer reported an unrecognized error item")
+                protocol_valid = False
+            elif not advisory and (not isinstance(item, dict) or item.get("type") not in ("reasoning", "agent_message")):
                 issues.append("Reviewer used a tool outside the read-only evidence protocol")
                 protocol_valid = False
             if kind == "item.completed" and isinstance(item, dict) and item.get("type") == "agent_message":
@@ -250,8 +262,19 @@ def parse_events(receipt):
             issues.append("Reviewer final message is not JSON")
     elif not final:
         issues.append("Reviewer final assessment is missing")
+    elif not protocol_valid:
+        issues.append("Reviewer semantic result rejected by the event protocol")
+    elif receipt["status"] != "completed":
+        try:
+            json.loads(final)
+        except (ValueError, TypeError):
+            issues.append("Reviewer stopped before a JSON assessment: " + receipt["status"])
+        else:
+            issues.append("Late semantic result discarded after " + receipt["status"])
+    elif receipt["exit_code"] != 0:
+        issues.append("Reviewer semantic result rejected after nonzero exit")
     else:
-        issues.append("Late semantic result discarded after " + receipt["status"])
+        issues.append("Reviewer semantic result lacks a single complete turn")
     native = {"status": "complete" if complete else "partial", "known_tokens": known, "stream_complete": stream_complete,
               "complete_total": known["total_tokens"] if complete else None}
     if "diagnostic_binding" in receipt:

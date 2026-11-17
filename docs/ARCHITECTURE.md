@@ -931,6 +931,14 @@ review and trust. WBC never writes or copies active trusted hashes. No coding-ag
 lifecycle hook is installed.
 The controller supplies all evidence. Any observed tool use invalidates semantic
 output. No resume, fork, delegation, or conversation inheritance is used.
+The event parser permits only the exact inspected multi-agent deprecation advisory
+as an `item.completed` error item with no fields beyond `id`, `type`, and `message`.
+Its raw event remains in the hashed execution output. Changed messages, other
+error events, and tool activity still invalidate semantic output. This exception
+does not supply a missing completion event or usage receipt. Diagnostics separate
+protocol rejection, nonzero exit, incomplete turns, and stopped non-JSON responses
+from discarded JSON output after a cutoff. No tool-disabling setting changes.
+
 The transport follows the [official non-interactive interface](https://learn.chatgpt.com/docs/non-interactive-mode)
 and the locally checked CLI options. This reviewer transport is separate from a
 native coding-agent lifecycle integration. Model availability is account-specific.
