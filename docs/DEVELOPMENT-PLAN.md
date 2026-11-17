@@ -142,6 +142,8 @@ not change its behavior or add a WBC CLI dependency.
 
 The [verification-guide pilot](../wbc-stack/evaluations/verification-guide-pilot.md)
 ran the same real CLI journey through existing resources and a temporary guide.
-Both sets of 12 operations and file assertions passed. This controller-led test
-found no missing executable check in that journey and did not measure agent
-performance. No verification or maintenance skill was added; WBC scope is unchanged.
+Both sets of 12 operations and file assertions passed. That did not evaluate skill
+value. The adoption recommendation based on it is withdrawn. The
+[replacement experiment protocol](../wbc-stack/evaluations/verification-skill-protocol.md)
+is prepared for review, not executed. Adoption remains unevaluated. No verification
+or maintenance skill was added; WBC scope is unchanged.

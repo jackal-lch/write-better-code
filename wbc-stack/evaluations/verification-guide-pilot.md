@@ -2,9 +2,10 @@
 
 Date: 2026-11-17
 
-Decision: Defer a new verification skill. The selected journey already has usable
-commands, an owning contract, a verification map, and executable controls. This
-pilot did not establish an unmet responsibility for WBC Stack.
+Correction: The original recommendation to defer a verification skill based on
+this pilot is withdrawn. The experiment tested CLI behavior, not the incremental
+value of a skill. Adoption remains unevaluated. The execution results below are
+retained as evidence of those operations only.
 
 ## Method and scope
 
@@ -62,15 +63,15 @@ installed-package trial, browser journey, or paid review ran. The real CLI used
 the development checkout. One mapped feature was driven; other WBC surfaces were
 not qualified. The original before/after tests in Launchpad remain separate evidence.
 
-Do not add `wbc-verify` or a maintenance skill from this result. Retain the useful
+This result cannot support adopting or rejecting a verification skill. Retain the useful
 criteria: real user entry points, observable side effects, owned cleanup, and an
 explicit distinction between instruction drift and product defects. Existing
 project tools can implement them without another skill.
 
-A further trial needs a project where an agent cannot reliably discover or drive
-a required journey with existing resources. Measure that concrete gap before
-building a generator or adopting a maintenance workflow. This result does not
-justify a blanket rejection of verification skills.
+A further trial must let independent agents choose and execute verification, with
+and without a candidate skill. A baseline that performs well is a valid result;
+do not select only tasks that favor the treatment. See the
+[replacement experiment protocol](verification-skill-protocol.md).
 
 ## Evidence
 

@@ -92,10 +92,10 @@ in current consumers and verified an authorized repair. It informed narrow check
 for related callers, verification boundaries, and test substitutes. It does not
 establish improvement over work without the skill or validate the revised wording.
 
-The [verification-guide pilot](evaluations/verification-guide-pilot.md) compared
-existing resources with a temporary guide for one WBC CLI journey. Both used the
-same execution driver and passed. No missing executable check or measured agent
-benefit was established, so a verification or maintenance skill remains deferred.
+The [verification-guide pilot](evaluations/verification-guide-pilot.md) tested a
+CLI journey through a shared driver. It did not evaluate skill value. Its adoption
+recommendation is withdrawn. The [replacement protocol](evaluations/verification-skill-protocol.md)
+defines the independent comparison; it has not been executed.
 
 ## Provenance
 
