@@ -1005,6 +1005,13 @@ add no review time, model allowance, retry, or native-host integration. Offline
 process controls do not establish why a model ran past 240 seconds or guarantee
 that a native program/provider will emit a usable Post receipt.
 
+The later [transport assessment](DEVELOPMENT-PLAN.md#reviewer-transport-and-receipt-assessment)
+used actual Codex 0.169.0 with loopback synthetic responses. It confirmed that
+output without a terminal event can leave usage unknown, and that a successful
+stream retry does not erase an earlier incomplete receipt. It also found a
+separate host-advisory parser issue. These observations do not identify the cause
+of the live stalls, change admission, or establish provider billing totals.
+
 ### Allowances and receipts
 
 External state stores `review-usage.json` with a digest and a process lock.

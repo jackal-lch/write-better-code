@@ -113,8 +113,12 @@ explicitly carries the one old unknown request without reopening or resetting
 its campaign. Any new incomplete usage stops the new trial. Product admission
 rules remain unchanged. Two current-review calls completed with supported findings. A new timeout stopped
 the trial before the remaining comparison and repairs. No incremental skill
-benefit is established. The next paid-work prerequisite is completion/receipt
-reliability; the partial result does not justify another silent admission reset.
+benefit is established. The subsequent
+[transport assessment](#reviewer-transport-and-receipt-assessment) ran nine local
+synthetic controls through the actual host. It reproduced incomplete-stream
+behavior and a separate host-advisory parser issue, but did not identify the live
+stall's cause. A narrow parser/diagnostic fix is the next implementation candidate;
+no fix is selected or shipped by the assessment. Paid trials remain stopped.
 
 For project verification, reuse executable checks before adding a project-owned
 index. The library trial showed missing assertions and a stale selector, not a
@@ -912,3 +916,62 @@ All 284 repository links and anchors, external report links, and
 `git diff --check` passed. The five real-language follow-up controls passed in
 the durable runner. Product runtime did not change; its full regression suite
 was not rerun for this research-and-documentation change.
+
+
+## Reviewer transport and receipt assessment
+
+The opt-in [transport probe](../tests/review_transport_probe.py) ran nine cases
+through actual Codex 0.169.0 and the existing reviewer receipt collector. A
+loopback-only provider returned synthetic Responses events. It rejected
+Authorization headers, forwarded no requests, and performed no inference. Normal
+hook trust was reused without copying or writing trust hashes. No authentication
+file or reference was present. Profile configuration remained unchanged.
+
+| Provider behavior | Observed result after exact-notice adjudication |
+| --- | --- |
+| Final completion with usage | One request, matching Pre/Post receipts, synthetic usage complete, JSON available. |
+| Commentary followed by final completion | Same complete result. |
+| Commentary-only completion | Complete synthetic usage, non-JSON result; no automatic next HTTP request. |
+| Commentary or final text without a terminal event | Timeout, one Pre and no Post, unknown usage. |
+| Connection closes without completion | Failed turn and unusable failure usage; unknown usage. |
+| Completed JSON without usage | JSON present but usage unknown. |
+| HTTP 503 then configured successful retry | Two HTTP attempts, one logical Pre/Post pair, complete synthetic usage. |
+| Incomplete stream then configured successful retry | Two Pre/Post pairs; the first missing usage keeps the whole call incomplete. |
+
+The nine cases made eleven local HTTP attempts. All owned processes and servers
+were cleaned up. Synthetic token values are fixture data, not paid usage. These
+controls do not establish live provider retry defaults or failed-request billing.
+Native hook counts do not necessarily equal HTTP attempt counts.
+
+The incomplete-stream cases reproduce the observable live-timeout pattern. They
+do not distinguish a live provider stall from network loss or a native-host
+failure. A longer deadline or cleanup grace does not reconstruct missing usage.
+No historical unknown request was recovered and no paid comparison was resumed.
+
+A separate compatibility issue is confirmed: the raw parser classifies the known
+Codex multi-agent deprecation notice as prohibited tool use, even when the fixture
+sent no tool call and the response completed correctly. It can then describe the
+response as a discarded late result despite normal completion. A preamble before
+a timeout is also not proof that a final assessment arrived late. The existing
+research adapter removes only that exact notice and retains raw evidence; the
+product parser remains unchanged.
+
+Candidate scope: recognize only a verified host advisory, preserve it in evidence,
+retain rejection of unrelated errors and tool activity, and distinguish protocol
+rejection from late final output. Removing the deprecated host setting is another
+option only after verifying supported-version tool disabling. Neither option is
+implemented or qualified here. Missing usage must remain unknown.
+
+Evidence roots are
+`/Users/jackal-work/Developer/.wbc-evaluations/review-transport-20261117-01`,
+`/Users/jackal-work/Developer/.wbc-evaluations/review-transport-20261117-02`, and
+`/Users/jackal-work/Developer/.wbc-evaluations/review-transport-20261117-03`.
+Earlier runner versions are retained with the first two roots. The external report
+is `/Users/jackal-work/Developer/research/video-study-2026-11-16/review-transport-assessment-20261117.md`.
+This assessment adds zero paid calls. Known paid usage remains 442,695 tokens plus
+two unresolved requests. Product runtime, rules, skills, and admission did not change.
+
+Verification checked all nine captured outcomes, eleven local requests, unchanged
+profile identities, and the prior blind-review evidence manifest. All 289 local
+links and anchors and `git diff --check` passed. Product runtime did not change;
+its full regression suite was not rerun for this probe-and-documentation change.

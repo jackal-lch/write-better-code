@@ -147,3 +147,25 @@ failures and preserve a plan, input hashes, receipts, and a manifest. These are
 opt-in calibration controls, not additional WBC product checks. The
 [blind-review record](../docs/DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial)
 separates completed judgments from the timeout and unrun repairs.
+
+
+## Reviewer transport probe
+
+The [transport probe](review_transport_probe.py) exercises actual Codex exec and
+receipt hooks against a loopback-only scripted provider. It performs no model
+inference, supplies no credentials, and cannot forward requests. Use an existing
+isolated diagnostic home whose exact hooks already have normal native trust. The
+home must contain no auth file or reference. Use the same Python executable that
+registered its trusted hooks:
+
+```sh
+.venv/bin/python tests/review_transport_probe.py --review-home /absolute/trusted-review-home --evidence /absolute/new-transport-evidence
+```
+
+The default nine cases include complete responses, commentary, missing terminal
+events, truncated streams, absent usage, and bounded HTTP/stream retries. Each
+case has a 12-second outer deadline and at most two local HTTP attempts. Select
+specific cases with `--cases` as shown by `--help`. Raw and exact-notice-adjudicated
+parser outcomes are both retained. Synthetic token counters must not be added
+to paid usage. The [assessment record](../docs/DEVELOPMENT-PLAN.md#reviewer-transport-and-receipt-assessment)
+separates measured host behavior from the unresolved live-stall cause.
