@@ -106,7 +106,7 @@ fresh verification before reuse under the existing freshness contract.
 
 The user chose one repository with separate installations. The personal skill
 source moved into `wbc-stack/`, while WBC remains a standalone package and CLI.
-The initial stack contains `correct-recurring-errors`, its task map, provenance,
+The initial stack contains `wbc-prevent`, its task map, provenance,
 and the read-only pilot. That migration kept the skill body and invocation metadata unchanged.
 This packaging decision does not establish additional skill effectiveness.
 
@@ -135,3 +135,7 @@ verification boundaries, and inspect test substitutes for contract bypass.
 Project-specific details remain in the evaluation record. The skill's scope,
 invocation metadata, and WBC product responsibilities remain unchanged. The pilot
 was controller-led; effectiveness of the revised wording remains unmeasured.
+
+The companion skill is now named `wbc-prevent`. Its directory, invocation metadata,
+installation examples, and local personal symlink use that name. The rename does
+not change its behavior or add a WBC CLI dependency.

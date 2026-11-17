@@ -8,7 +8,7 @@ Start with demonstrated task gaps; keep a skill only if actual use supports it.
 
 ## First skill
 
-[correct-recurring-errors](skills/correct-recurring-errors/SKILL.md) investigates
+[wbc-prevent](skills/wbc-prevent/SKILL.md) investigates
 recurring mistakes and selects a structural or executable prevention. It supports
 assessment-only work and bounded implementation when requested. It does not run
 a scheduler or authorize changes merely because it is installed.
@@ -16,7 +16,7 @@ a scheduler or authorize changes merely because it is installed.
 Example:
 
 ```text
-Use $correct-recurring-errors on this repository. Assess these two incidents first.
+Use $wbc-prevent on this repository. Assess these two incidents first.
 Explain their common cause, or why the evidence does not establish one. Do not edit
 product code during this assessment.
 ```
@@ -29,7 +29,7 @@ It is not an inventory or audit of every personal repository.
 | Recurring task | Existing tool or mechanism | Gap to establish | Stack decision |
 | --- | --- | --- | --- |
 | Apply Go/Rust engineering rules and inspect current evidence | WBC CLI and project-local skill | A concrete missing rule or evidence behavior | Keep in WBC; do not duplicate its rule list here. |
-| Prevent mistakes after repeated corrections | Repository history, review records, types, lint, tests | Independent incidents with a common cause | Start with `correct-recurring-errors`. Its effectiveness is still to be evaluated in use. |
+| Prevent mistakes after repeated corrections | Repository history, review records, types, lint, tests | Independent incidents with a common cause | Start with `wbc-prevent`. Its effectiveness is still to be evaluated in use. |
 | Drive a real product to verify a behavior | Existing project tests, CLI/API drivers, browser tools | The required journey cannot be found or reliably driven | Defer a verification skill until a selected project demonstrates this gap. |
 | Maintain a verification map | Source changes and existing executable checks | An actual map or driver has drifted | Defer; there is no selected verification skill to maintain. |
 | Review design consistency | Available EGM review/drift workflows | Requirements and implementation diverge | Reuse when requested; do not create another design-review skill. |
@@ -56,8 +56,8 @@ applies to. Installation does not prove a session selected or followed it.
 After the containing commit is pushed, ask Codex:
 
 ```text
-Use $skill-installer to install correct-recurring-errors from
-jackal-lch/write-better-code, path wbc-stack/skills/correct-recurring-errors.
+Use $skill-installer to install wbc-prevent from
+jackal-lch/write-better-code, path wbc-stack/skills/wbc-prevent.
 ```
 
 The repository is private, so access needs the user's existing GitHub credentials.

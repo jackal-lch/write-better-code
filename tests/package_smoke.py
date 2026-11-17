@@ -50,7 +50,7 @@ def main():
     python = base / "venv/bin/python"
     wheel = next((base / "wheels").glob("*.whl"))
     with zipfile.ZipFile(wheel) as archive:
-        assert not any("wbc-stack" in n or "correct-recurring-errors" in n for n in archive.namelist()), "Optional stack leaked into wheel"
+        assert not any("wbc-stack" in n or "wbc-prevent" in n for n in archive.namelist()), "Optional stack leaked into wheel"
     command([str(python), "-m", "pip", "install", "--no-deps", str(wheel)], "install")
     shutil.rmtree(source)
     shutil.rmtree(extracted)

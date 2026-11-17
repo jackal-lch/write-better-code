@@ -1,9 +1,9 @@
 ---
-name: correct-recurring-errors
+name: wbc-prevent
 description: Investigate repeated repository mistakes from concrete incidents and turn a supported common cause into a proven constraint. Use when asked to prevent recurring defects or repeated agent corrections, not for ordinary bug fixes or an unrestricted code review.
 ---
 
-# Correct recurring errors
+# WBC Prevent
 
 Find what lets a mistake recur. Prefer a change that makes the wrong path harder
 to take over another reminder. Do not promise to eliminate a whole error class
