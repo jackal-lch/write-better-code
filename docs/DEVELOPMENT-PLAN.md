@@ -109,11 +109,11 @@ confirmed that named-test completion cannot prove assertion quality. WBC correct
 invalidated edited evidence and retained incomplete full acceptance after fresh
 weak tests passed. No optional skill, rule change, or new CLI work is selected.
 
-The user has now approved proceeding with the recommended research-only
-admission revision. The [blind reviewer trial](#real-case-blind-reviewer-trial)
-explicitly carries the one old unknown request without reopening or resetting
-its campaign. Any new incomplete usage stops the new trial. Product admission
-rules remain unchanged. Two current-review calls completed with supported findings. A new timeout stopped
+The earlier [blind reviewer trial](#real-case-blind-reviewer-trial) used a specific
+research-only admission exception for one old unknown request without reopening
+or resetting its campaign. Its then-current plan stopped on any new incomplete
+usage. Product admission rules remained unchanged. Two review calls completed
+with supported findings. A new timeout stopped
 the trial before the remaining comparison and repairs. No incremental skill
 benefit is established. The subsequent
 [transport assessment](#reviewer-transport-and-receipt-assessment) ran nine local
@@ -122,7 +122,7 @@ behavior and a separate host-advisory parser issue, but did not identify the liv
 stall's cause. The user then approved the narrow
 [parser and diagnostic fix](#reviewer-host-advisory-and-diagnostic-fix).
 The parser fix did not recover missing usage. The later authorized research trial
-continues under its explicit exception; historical unknowns remain unchanged.
+completed under its explicit exception; historical unknowns remain unchanged.
 
 For project verification, reuse executable checks before adding a project-owned
 index. The library trial showed missing assertions and a stale selector, not a
@@ -131,14 +131,20 @@ adopting general verification guidance. History-led correction also needs concre
 recurring defects in the selected project.
 
 The [adoption assessment](#methodology-adoption-decision) separates current WBC
-behavior from the focused-packet limitations. Its remaining comparison protocol is
-prepared but not dispatched. The earlier recommendation to clarify the existing
-skill is withdrawn: its added value is unmeasured. Keep the current skill unchanged.
-The next experiment is the bounded [review-to-repair trial](#review-to-repair-preflight),
-not another wording proposal. No extra skill suite or CLI responsibility is recommended.
+behavior from the focused-packet limitations. The later
+[review-to-repair trial completed](#completed-result-and-product-decision): existing
+rules supported model-written repairs on the selected Go case, while identical
+reviews differed in whether they found the cleanup gap. Added guidance was not
+needed to obtain that finding on repeat, and its incremental benefit remains
+unmeasured. The earlier skill-clarification recommendation is withdrawn.
 
-These are proposed research steps, not a new delivery milestone. Any later product
-change needs an explicit scope decision and the relevant durable regressions.
+This assessment is closed with no new skill, baseline rule, reviewer prompt,
+automatic repeat-review loop, or CLI responsibility selected. Keep the confirmed
+parser fix and durable calibration controls. WBC owns rule delivery, checks,
+explicit semantic review, and evidence validity. The coding agent owns repairs;
+project tools own application verification. No further research is scheduled.
+Unrun comparisons remain unrun, not passed. A later product proposal needs a new
+concrete gap and evidence appropriate to that change.
 
 The sections below retain their checkpoint results. Earlier restrictions describe
 those checkpoints; the PRD and architecture define current behavior. In
@@ -1320,3 +1326,16 @@ Combined known usage is 711,016 tokens plus the two historical unresolved reques
 There is no aggregate research ceiling; a complete lifetime total remains unknown.
 All owned process cleanup completed, diagnostic profile identities were unchanged,
 and the temporary authentication reference was removed.
+
+### Assessment closure
+
+The user requested finalization. The assessment is closed with the product decision
+above. Prepared but unrun instruction comparisons and application-verification
+studies are deferred, not release blockers or approved work. The selected Go result
+does not complete the earlier Rust comparison. Preserve those limits and all failed
+or incomplete historical evidence.
+
+The finalization updates current status only. No product source or skill changed.
+Documentation links and anchors and `git diff --check` are checked before commit.
+The prior runtime verification remains 220 passing tests; it is not rerun or
+represented as a fresh suite result for this documentation-only closure.
