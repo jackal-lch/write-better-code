@@ -252,3 +252,11 @@ does not contain those artifacts. Historical records are not current instruction
 ## License
 
 [MIT](LICENSE). Copyright 2026 jackal-lch.
+
+## Optional WBC Stack
+
+[WBC Stack](https://github.com/jackal-lch/write-better-code/tree/main/wbc-stack)
+contains optional development skills in this same repository. It is installed
+separately through the host skill installer. WBC remains fully usable on its own;
+`wbc install`, `wbc update`, and `wbc uninstall` do not manage the stack.
+See `wbc-stack/README.md` in the checkout for the catalog and installation path.

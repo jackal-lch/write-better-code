@@ -33,3 +33,8 @@
   results; archives need only link repairs or clearly labeled factual corrections.
 - Keep generated trial projects, model outputs, and trial evidence outside product
   trees. Keep durable regression definitions in the repository.
+
+- `wbc-stack/` is a separately installed companion collection, not WBC runtime.
+  Keep its source in this repository, exclude it from WBC distributions, and do
+  not make WBC installation or operation depend on it. Its catalog is usage
+  documentation, not an additional WBC product plan.

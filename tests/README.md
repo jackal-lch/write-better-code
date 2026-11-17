@@ -32,7 +32,7 @@ are not disposable campaign output.
 | --- | --- |
 | `check_docs.py` | Check local Markdown links and heading anchors offline |
 | `refresh_trial.py` | Rehearse two installed versions with real Go/Rust tools; verify skill/hook refresh and retained policy/state |
-| `package_smoke.py` | Build sdist and wheel; verify isolated installation, real tools, and synthetic review/native controls |
+| `package_smoke.py` | Build sdist and wheel; exclude optional stack content; verify isolated installation, real tools, and synthetic review/native controls |
 | `d5_installed_regressions.py` | Run the durable suite against an installed smoke wheel |
 | `d6_adoption.py` | Rehearse reversible Go/Rust adoption with a supplied smoke installation and reference packs |
 | `go_lint_feasibility.py` | Offline Go vet plain/JSON, exit semantics, exact attribution, and mixed-output experiment; no model calls |

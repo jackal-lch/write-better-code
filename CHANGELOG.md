@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Host optional development skills under `wbc-stack/` with separate host-level
+  installation. Exclude them from WBC distributions and leave WBC's installer unchanged.
+
 - Recognize the exact inspected Codex host advisory without treating it as tool
   use. Keep raw evidence, reject unrelated errors and tool activity, and distinguish
   incomplete responses from protocol rejection and discarded late JSON output.

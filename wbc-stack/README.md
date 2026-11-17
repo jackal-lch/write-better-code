@@ -1,0 +1,102 @@
+# WBC Stack
+
+Optional development skills maintained in the WBC repository. WBC remains a
+standalone product. Installing, updating, or removing WBC does not install or
+manage these skills. Stack skills can be used without WBC.
+
+Start with demonstrated task gaps; keep a skill only if actual use supports it.
+
+## First skill
+
+[correct-recurring-errors](skills/correct-recurring-errors/SKILL.md) investigates
+recurring mistakes and selects a structural or executable prevention. It supports
+assessment-only work and bounded implementation when requested. It does not run
+a scheduler or authorize changes merely because it is installed.
+
+Example:
+
+```text
+Use $correct-recurring-errors on this repository. Assess these two incidents first.
+Explain their common cause, or why the evidence does not establish one. Do not edit
+product code during this assessment.
+```
+
+## Task and tool map
+
+This map uses the tasks and installed capabilities observed in the WBC study.
+It is not an inventory or audit of every personal repository.
+
+| Recurring task | Existing tool or mechanism | Gap to establish | Stack decision |
+| --- | --- | --- | --- |
+| Apply Go/Rust engineering rules and inspect current evidence | WBC CLI and project-local skill | A concrete missing rule or evidence behavior | Keep in WBC; do not duplicate its rule list here. |
+| Prevent mistakes after repeated corrections | Repository history, review records, types, lint, tests | Independent incidents with a common cause | Start with `correct-recurring-errors`. Its effectiveness is still to be evaluated in use. |
+| Drive a real product to verify a behavior | Existing project tests, CLI/API drivers, browser tools | The required journey cannot be found or reliably driven | Defer a verification skill until a selected project demonstrates this gap. |
+| Maintain a verification map | Source changes and existing executable checks | An actual map or driver has drifted | Defer; there is no selected verification skill to maintain. |
+| Review design consistency | Available EGM review/drift workflows | Requirements and implementation diverge | Reuse when requested; do not create another design-review skill. |
+| Improve interface design | Existing Impeccable/Unslop skills | A concrete interface problem | Keep separate from software-correctness workflows. |
+| Evaluate weak tests | WBC TEST-01/TEST-02 and native counterexamples | A supported miss in a real task | Do not add a generic test-quality skill based on the completed WBC experiments. |
+
+## Ownership
+
+The user defines the outcome and project scope. The coding agent performs the
+work. Project types, checks, and tests enforce supported invariants. WBC supplies
+its declared rules and evidence states. These personal skills help select and use
+those mechanisms; they do not become a parallel launcher or acceptance system.
+
+The source of truth is `wbc-stack/` in the WBC repository. WBC's packaged skill
+remains at `wbc/skills/wbc/`; its installer owns only that product integration.
+The stack is excluded from the WBC wheel and source distribution. A personal skill
+installation is managed separately by the host's skill mechanism.
+
+Normal skill discovery is retained; the narrow description limits the task it
+applies to. Installation does not prove a session selected or followed it.
+
+## Optional installation
+
+After the containing commit is pushed, ask Codex:
+
+```text
+Use $skill-installer to install correct-recurring-errors from
+jackal-lch/write-better-code, path wbc-stack/skills/correct-recurring-errors.
+```
+
+The repository is private, so access needs the user's existing GitHub credentials.
+The existing installer copies only the selected skill into the personal skills
+location. It refuses an existing destination; inspect that installation before
+replacing it. Updates are explicit through the skill installation mechanism,
+not `wbc update` or `wbc install`. No stack installer or CLI is added here.
+
+For this local checkout, the existing personal skill is a symlink to the source
+directory. Local edits are visible through that link. Removing a linked installation
+means removing only that link, not its source. A downloaded copy does not track
+checkout edits. Other host layouts and bulk stack installation are not configured.
+
+## Validation and lifecycle
+
+Check skill structure with the skill-creator validator after edits. For useful
+behavioral evidence, apply it to a real request and inspect its decisions and
+artifacts. A format check does not prove judgment quality. Record when a pilot is
+controller-led rather than an independent agent test.
+
+Change the skill for a demonstrated failure or changed interface, not on a calendar.
+Keep project-specific commands in the project. Add a second skill only when the
+existing workflow has a distinct unmet responsibility. Do not automatically add
+pstack's generators, parallel maintenance, or PR workflow.
+
+The [first read-only pilot](evaluations/first-pilot.md) applies the method to WBC's
+retained study. It establishes no new recurring cause needing a product change.
+It is a controller-led exercise, not independent behavioral validation.
+
+## Provenance
+
+The design is informed by pstack's `correct`, `create-verification-skill`, and
+`maintain-verification-skill` workflows in `cursor/plugins`, inspected at commit
+`bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`.
+The skill here is newly written for this workflow; no upstream scripts or skill
+files are bundled. This is not a pstack installation or an upstream compatibility
+promise. The source read was the locally retained pinned checkout, not a check of
+the latest upstream version.
+
+Key adaptations are evidence-based recurrence, a supported no-change result,
+separate symptom and cause, project-owned exceptions, and no mandatory AGENTS.md
+rule table. WBC's research did not establish that this new skill improves results.

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 import tarfile
 
 
@@ -21,6 +22,8 @@ def main():
     for name in ("docs", "tests"):
         shutil.copytree(repository / name, source / name, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(repository / "wbc", source / "wbc", ignore=shutil.ignore_patterns("__pycache__"))
+    if (repository / "wbc-stack").is_dir():
+        shutil.copytree(repository / "wbc-stack", source / "wbc-stack")
     env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONHOME")}
     def command(argv, label, expected=0):
         result = subprocess.run(argv, cwd=base, env=env, capture_output=True, text=True)
@@ -37,6 +40,7 @@ def main():
     (base / "sdist.json").write_text(json.dumps({"path": str(sdist), "sha256": hashlib.sha256(sdist.read_bytes()).hexdigest()}, indent=2) + "\n")
     extracted = base / "extracted"
     with tarfile.open(sdist) as archive:
+        assert not any("wbc-stack" in Path(n).parts for n in archive.getnames()), "Optional stack leaked into sdist"
         archive.extractall(extracted, filter="data")
     extracted_source = next(extracted.iterdir())
     for name in ("pyproject.toml", "README.md", "tests/package_smoke.py", "tests/d4_trial_control.py", "tests/README.md", "docs/ARCHITECTURE.md", "LICENSE", "wbc/skills/wbc/SKILL.md"):
@@ -45,6 +49,8 @@ def main():
     command([sys.executable, "-m", "venv", str(base / "venv")], "venv")
     python = base / "venv/bin/python"
     wheel = next((base / "wheels").glob("*.whl"))
+    with zipfile.ZipFile(wheel) as archive:
+        assert not any("wbc-stack" in n or "correct-recurring-errors" in n for n in archive.namelist()), "Optional stack leaked into wheel"
     command([str(python), "-m", "pip", "install", "--no-deps", str(wheel)], "install")
     shutil.rmtree(source)
     shutil.rmtree(extracted)

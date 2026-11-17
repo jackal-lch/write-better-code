@@ -29,6 +29,7 @@ def main():
     documents += sorted((root / "docs").rglob("*.md"))
     documents += sorted((root / "tests").rglob("*.md"))
     documents += sorted((root / "wbc/skills").rglob("*.md"))
+    documents += sorted((root / "wbc-stack").rglob("*.md"))
     for source in documents:
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", source.read_text()):
             target = target.strip("<>")

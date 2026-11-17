@@ -101,3 +101,30 @@ matches the original record except for link targets. Evidence is retained at
 This cleanup adds no product behavior or support qualification. Removing an unused
 runtime import changes runtime hashes, so prior evidence is historical and requires
 fresh verification before reuse under the existing freshness contract.
+
+## Optional WBC Stack
+
+The user chose one repository with separate installations. The personal skill
+source moved into `wbc-stack/`, while WBC remains a standalone package and CLI.
+The initial stack contains `correct-recurring-errors`, its task map, provenance,
+and the read-only pilot. The skill body and invocation metadata are unchanged.
+This packaging decision does not establish additional skill effectiveness.
+
+The personal Codex symlink is redirected to the new source. The old independent
+repository and its complete Git bundle are retained as migration evidence outside
+the active project. There is one active source of truth. WBC package discovery and
+source packaging explicitly exclude the stack. Optional remote installation uses
+the existing skill installer after this commit is pushed; no new installer is added.
+
+Verification results and migration identities are retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/stack-migration-20261117-01`.
+
+The skill structure check and all 314 local document links and anchors passed.
+Package smoke built the wheel from the source archive, confirmed stack exclusion
+from both distributions, and passed isolated installation, real Go/Rust checks,
+and synthetic review/native controls. The first build attempt lacked setuptools;
+the successful retry used an isolated build environment. Both logs are retained.
+The existing skill link resolves to the new source, with unchanged skill body and
+metadata. WBC runtime files are unchanged; the full product suite was not repeated
+for this repository-layout and packaging change. Remote installation was not run
+because the new path is not pushed yet. No paid model calls ran.

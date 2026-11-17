@@ -31,7 +31,7 @@ Issues = "https://github.com/jackal-lch/write-better-code/issues"
 wbc = "wbc.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["wbc*"]
+include = ["wbc", "wbc.*"]
 
 [tool.setuptools.package-data]
 "wbc" = ["skills/wbc/SKILL.md"]

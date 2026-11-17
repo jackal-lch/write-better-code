@@ -215,6 +215,12 @@ additional native-host support from the documented design.
 
 ## Product boundary
 
+The repository also hosts `wbc-stack/`, an optional collection of development
+skills requested separately by the user. It is not part of the WBC product or
+its Python distributions. WBC installation, update, removal, and acceptance do
+not depend on or manage the stack. Stack skills must remain usable without WBC;
+sharing a repository does not add CLI or workflow responsibilities.
+
 No launcher, workflow manager, mandatory TDD, general write interception, reviewer
 swarm, application QA platform, registry service, or merge/release service is added.
 Do not infer mixed-language interface correctness from separate language passes.
