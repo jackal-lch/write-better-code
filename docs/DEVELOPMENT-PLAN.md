@@ -129,9 +129,10 @@ recurring defects in the selected project.
 
 The [adoption assessment](#methodology-adoption-decision) separates current WBC
 behavior from the focused-packet limitations. Its remaining comparison protocol is
-prepared but not dispatched. A small clarification to the existing skill is ready
-for a user decision as a usability choice, not a measured test-quality improvement.
-No extra skill suite or CLI responsibility is recommended.
+prepared but not dispatched. The earlier recommendation to clarify the existing
+skill is withdrawn: its added value is unmeasured. Keep the current skill unchanged.
+The next experiment is the bounded [review-to-repair trial](#review-to-repair-preflight),
+not another wording proposal. No extra skill suite or CLI responsibility is recommended.
 
 These are proposed research steps, not a new delivery milestone. Any later product
 change needs an explicit scope decision and the relevant durable regressions.
@@ -1122,13 +1123,18 @@ This protocol is not permission to resume a stopped campaign. There is no aggreg
 research token ceiling, but both unknown usage records remain unknown. No new
 paid request, retry, ledger reset, or admission exception occurred here.
 
-### Decision ready for the user
+### Adoption proposal and later correction
+
+This section retains the proposal considered at that checkpoint. After the user
+asked which added values were actually proved, the recommendation was corrected:
+do not adopt the skill clarification without evidence of a useful gap. The text
+below describes the unimplemented candidate, not an approved or recommended change.
 
 Recommend no new WBC CLI command, baseline rule, skill suite, feature-map generator,
 or verification scheduler. Keep the confirmed parser fix and the existing
 calibration controls.
 
-The only proposed product edit is an optional short clarification in the existing
+The only product edit considered was an optional short clarification in the existing
 `wbc/skills/wbc/SKILL.md`, under acting on current evidence. Its scope would be:
 
 - On behavior or test changes, locate the confirmed intended behavior before
@@ -1144,10 +1150,10 @@ The only proposed product edit is an optional short clarification in the existin
   weaken expected behavior, or bypass review admission to make the task pass.
 
 This is a point-of-use explanation of existing duties, not a demonstrated quality
-gain or a necessary fix to the baseline. Recommend it only as a small usability
-choice. Keeping the current skill unchanged is also consistent with all measured
-results. The user should decide whether this explicit guidance is useful enough
-to include before the skill is edited.
+gain or a necessary fix to the baseline. Its usability benefit was not measured.
+Keep the current skill unchanged. A decision to adopt it should follow an observed
+discovery or usage gap and a suitable comparison, not a preference inferred from
+these deterministic controls.
 
 If approved, use the existing skill ownership and refresh path. Review the wording
 against both complete baselines, check owned-file refresh behavior, and preserve
@@ -1161,3 +1167,55 @@ ran. All 291 local links and anchors and `git diff --check` passed. The prior
 940-file blind-review manifest was unchanged. Product runtime and skill bytes did
 not change, so the 220-test product suite was not repeated for this assessment.
 Known paid usage remains 442,695 tokens plus two unresolved requests.
+
+## Review-to-repair preflight
+
+The user requested continued assessment before any decision to incorporate new
+behavior into WBC. The next useful question is whether existing WBC review can
+produce supported findings that a fresh repair writer turns into effective tests.
+A comparison of extra guidance is conditional on a confirmed failure in that path.
+
+A Go-only trial is prepared outside the product tree. It uses the pinned UUIDv6
+historical case and weak assertions from the earlier study. The fresh review input
+comes from WBC's normal full-root material builder after real deterministic checks.
+It contains the complete current source, declared independent contract, all 30 Go
+rules, and actual check evidence. The old focused review report is not supplied as
+a new model result. Historical faults and scoring controls stay outside the review
+input.
+
+The planned model work has two calls: a fresh review, then a fresh repair only if
+supported test findings survive citation and counterexample checks. Repair may
+change only the candidate test file. The controller runs the output on correct
+and historical faulty implementations, preserves production hashes, and inspects
+failure causes. Valid behavior must pass. The historical defect must fail through
+relevant assertions. A syntax error, environment failure, or unconditional failure
+cannot establish a successful repair. Additional findings remain separate.
+
+This is a bounded review-to-repair experiment. It does not measure native skill
+selection, the whole coding-agent lifecycle, or a general repair success rate.
+The controller-authored preflight variants are evaluator checks, not model outputs.
+
+The existing usage block is unchanged. A separate research exception was explicitly
+requested for this two-call trial: preserve both old unknowns, no aggregate token
+ceiling, 600 seconds per call, and stop at any new incomplete usage. No such new
+exception is assumed from a generic instruction to continue. Without receipt
+recovery or that explicit decision, paid work remains unrun. Product admission is
+not part of the proposed exception.
+
+Evidence is retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/review-repair-preflight-20261117-01`.
+No product runtime, baseline, or skill is changed by this preparation.
+
+Preflight verification completed eight native executions: weak tests passed both
+implementations; strong tests passed correct code and failed the historical defect
+through timestamp and encoding assertions; syntax-invalid tests failed to build
+on both; unconditional failures failed on both. Only the strong variant qualified
+for the intended assertion-based result. Production Go hashes remained unchanged
+within each scoring run. The separate full-project preparation passed format, vet,
+tests, and race checks and retained all 30 rules. No model call ran.
+
+The previous blind-review and context-assessment manifests remained unchanged.
+All 292 local links and anchors and `git diff --check` passed. Product code and skill
+bytes did not change, so the full product suite was not repeated. The new evidence
+manifest retains the controller inputs, native receipts, prepared review request,
+and repair-input template. Live review and model-generated repair remain unrun.
