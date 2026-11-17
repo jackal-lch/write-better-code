@@ -603,6 +603,13 @@ and [Go experiment](DEVELOPMENT-PLAN.md#go-vet-output-experiment) exercised sele
 cases before the attribution implementations below. These controls do not
 establish calibration of all 51 rules.
 
+The later [test-quality assessment](DEVELOPMENT-PLAN.md#test-quality-assessment-2026-11-17)
+exercised existing `TEST-01` guidance on weak and strong synthetic suites. Native
+fault checks measured selected assertion strength separately from compilation.
+These were prompt experiments without full WBC check prerequisites, not accepted
+product reviews or native lifecycle qualification. No reviewer, provider, skill,
+or evidence contract changed.
+
 ### Current checks and attribution
 
 The current [Rust provider](../wbc/providers/rust/__init__.py) runs formatting

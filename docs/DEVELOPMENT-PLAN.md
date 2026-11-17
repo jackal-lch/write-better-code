@@ -1,6 +1,6 @@
 # Product development plan
 
-Date: 2026-11-16
+Date: 2026-11-17
 
 D0–D6 are complete within their declared acceptance scopes. Version 0.1.0 is a
 qualified local release. Go and Rust adoption rehearsals passed; no real project
@@ -92,9 +92,31 @@ Potential later tracks are other native hosts, another language provider, and
 mixed-language interface qualification. None is part of the completed release.
 Uninterrupted compaction, Codex versions other than 0.167.2 and 0.169.0,
 remote/subagent lifecycle, and mixed-language aggregate acceptance remain
-unqualified. Real-model receipt and interpretation were not retested on 0.169.0. The
+unqualified. Full native lifecycle receipt and interpretation were not requalified
+on 0.169.0. Later isolated prompt experiments do not expand that qualification. The
 [support matrix](ARCHITECTURE.md#release-support-matrix) is authoritative.
 
+
+The [test-quality assessment](#test-quality-assessment-2026-11-17) is complete as
+an assessment with partial experimental results. No optional skill, rule change,
+or new CLI work is selected. The proposed next research steps are:
+
+1. Inspect the retained timeout and receipt evidence before planning more paid
+   work. Keep its usage unknown unless a matching completion receipt is recovered.
+   Do not silently reset the blocked campaign or treat missing usage as zero.
+2. Select a small set of observed weak tests from real changes. Confirm each
+   intended contract independently. Prefer historical defects and valid behavior
+   variants to a larger synthetic test count. Record cases before interventions.
+3. Compare the current review path with a narrowly defined addition only where
+   a concrete gap remains. Measure supported findings, repair outcomes, false
+   positives, and complete usage. Repeating the simple Go case is low priority.
+4. Assess project verification guidance separately on a real missing verification
+   path. Reuse existing commands first. Add a small project-owned index only if
+   discovery is the demonstrated gap. History-led correction needs concrete
+   recurring defects; neither optional skill is justified by this test pilot.
+
+These are proposed research steps, not a new delivery milestone. Any later product
+change needs an explicit scope decision and the relevant durable regressions.
 
 The sections below retain their checkpoint results. Earlier restrictions describe
 those checkpoints; the PRD and architecture define current behavior. In
@@ -619,3 +641,80 @@ project-skill and integration-refresh tests passed. `git diff --check` passed.
 No full regression suite, language-tool trial, native-host trial, or model call
 was rerun for this documentation-only pass. Prior runtime evidence remains
 recorded in the implementation checkpoints above.
+
+
+## Test-quality assessment 2026-11-17
+
+Assessed pstack-inspired guidance against the existing WBC responsibilities and
+language baselines. `TEST-01` already requires independent expectations and
+meaningful defect detection. `TEST-02` covers isolation, representative boundaries,
+and execution evidence. The concrete question was whether added instructions
+improve weak-test detection and repair beyond that existing guidance.
+
+Two external experiments used `gpt-6.1-sol` with medium reasoning, the complete
+language baselines, a Go port parser, and a Rust transfer ledger. Each task had
+seven seeded defects and an allowed error-wording variant. Writers and reviewers
+had no tools. The controller ran Go and Rust checks on disposable projects.
+Repairs used fresh contexts, not a resumed coding-agent session. Review prompts
+had no full WBC checker receipts; they were not full-policy product reviews.
+
+The first pilot retained an unsuccessful Rust artifact that omitted the `fn`
+keyword. The follow-up supplied its actual compiler output to a writer. The repair
+changed only that syntax, passed the reference and allowed variant, and detected
+all seven defects. The initial failure remains recorded. It was an executability
+failure, not evidence of shallow assertions.
+
+| Follow-up comparison | Observed result |
+| --- | --- |
+| Weak Go, current review and repair | Supported boundary findings; detection improved from 3/7 to 7/7. |
+| Weak Go, added reviewer instructions and repair | Same measured improvement; no incremental benefit observed. |
+| Strong Go, both reviewer prompts | Both passed source-level assertion quality. |
+| Weak Rust, current review and repair | Found missing unchanged-state assertions after errors and boundary gaps; detection improved from 3/7 to 7/7. |
+| Weak Rust, added reviewer instructions | Timed out without an assessment; no repair dispatched. |
+| Strong Rust, both reviewer prompts | Not dispatched after the incomplete receipt. |
+
+All repaired suites passed the reference and allowed variant. Every measured
+fault rejection was an assertion failure, not a compiler error. All five completed
+reviews retained `TEST-02` as unknown because they received no execution receipts.
+Required rule rows, response identities, and citation ranges passed structural
+checks. This does not prove all semantic judgments correct. The follow-up ran
+72 native checks. The controller selected faults and judged findings; there was
+no independent human adjudication or repeated sampling.
+
+The first campaign stopped at its declared token admission limit. The user then
+removed the aggregate token ceiling for the follow-up. This experiment choice
+did not change WBC's product admission controls. Nine follow-up model calls
+completed. A tenth reached its 240-second deadline with one start receipt and no
+completion receipt. Process cleanup completed. The receipt-integrity rule stopped
+later calls; no automatic retry occurred. The remaining three planned calls were
+not dispatched. This stop was not caused by a token ceiling.
+
+Known usage is 201,394 tokens for the first pilot and 189,179 for the follow-up:
+390,573 combined, plus the unknown timed-out request. This is a lower bound, not
+a complete total. The follow-up had no configured aggregate budget ceiling;
+account credit balance was unavailable. Missing token counters do not mean free
+execution. The temporary authentication reference was removed.
+
+Decision: retain the current baseline and thin usage skill. The completed cases
+support the usefulness of existing review on these fixtures. They do not justify
+an extra test-quality skill, reviewer change, CLI operation, or mandatory mutation
+step. The matched Go comparison shows no measured gain; the Rust comparison is
+incomplete. Project verification and history-led correction skills remain untested
+candidates. Small synthetic tasks and correct explicit contracts do not establish
+general quality gains or model reliability on real projects.
+
+Evidence remains outside the product tree:
+
+- `/Users/jackal-work/Developer/.wbc-evaluations/test-quality-20261117-01`
+- `/Users/jackal-work/Developer/.wbc-evaluations/test-quality-20261117-02`
+- `/Users/jackal-work/Developer/research/video-study-2026-11-16/test-quality-followup-20261117.md`
+
+The follow-up verified all 246 original evidence hashes and its frozen inputs.
+Its 203-entry evidence manifest includes the report and retained follow-up
+receipts. These local paths are evidence locations, not portable clone contents.
+No product runtime, baseline, packaged skill, or support qualification changed.
+
+Documentation synchronization passed all 269 local links and anchors and
+`git diff --check`. This pass changes only the three current product references.
+No runtime tests, language checks, or paid model calls were rerun for this
+documentation-only change.

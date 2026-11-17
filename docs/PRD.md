@@ -192,6 +192,13 @@ It established bounded component feasibility, not general quality improvement or
 cost savings. The proposed explicit-review default was not a separate matched arm.
 The archive retains the measurements, failed controls, and qualification limits.
 
+The [test-quality experiments](DEVELOPMENT-PLAN.md#test-quality-assessment-2026-11-17)
+found useful repairs from existing guidance on selected synthetic cases. They did
+not establish an incremental benefit from extra reviewer instructions. The Rust
+comparison remains incomplete. They do not authorize a new skill suite, mandatory
+mutation testing, or a broader verification service. Existing scope and usage
+controls remain unchanged.
+
 An experiment is not a product release qualification. Use the development plan
 for delivered and verified capability. Do not infer installer, compaction, or
 additional native-host support from the documented design.
