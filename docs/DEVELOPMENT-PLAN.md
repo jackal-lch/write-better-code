@@ -107,12 +107,14 @@ confirmed that named-test completion cannot prove assertion quality. WBC correct
 invalidated edited evidence and retained incomplete full acceptance after fresh
 weak tests passed. No optional skill, rule change, or new CLI work is selected.
 
-The next research step is a blind comparison on the prepared real cases only when
-paid admission is usable. Keep the unresolved request visible; do not silently
-reset its campaign or treat its usage as zero. Compare current review first, then
-a narrow addition only if it addresses an observed miss. Record supported
-findings, repair outcomes, false positives, and complete usage. The deterministic
-cases do not establish that an agent wrote the weak historical tests.
+The user has now approved proceeding with the recommended research-only
+admission revision. The [blind reviewer trial](#real-case-blind-reviewer-trial)
+explicitly carries the one old unknown request without reopening or resetting
+its campaign. Any new incomplete usage stops the new trial. Product admission
+rules remain unchanged. Two current-review calls completed with supported findings. A new timeout stopped
+the trial before the remaining comparison and repairs. No incremental skill
+benefit is established. The next paid-work prerequisite is completion/receipt
+reliability; the partial result does not justify another silent admission reset.
 
 For project verification, reuse executable checks before adding a project-owned
 index. The library trial showed missing assertions and a stale selector, not a
@@ -832,3 +834,81 @@ links, the runner help command, and `git diff --check` passed. The actual WBC
 checks showed format/vet passing in both states; tests/race failed with strong
 assertions and passed with weak assertions. Semantic status stayed `not_run`.
 The unchanged product runtime did not receive another full regression-suite run.
+
+
+## Real-case blind reviewer trial
+
+Status: Stopped with partial results on 2026-11-17 after a new incomplete receipt.
+This is a focused prompt experiment, not full WBC policy acceptance or native-host
+qualification.
+
+After the user approved proceeding with the recommendation, receipt recovery
+again found no matching completion event. The new research campaign explicitly
+permits admission with the single identified legacy unknown request. Its old
+ledger and closed campaign remain unchanged and hash-bound. New-trial observed
+usage stays separate from the incomplete combined total. No WBC product
+admission rule changes. The user-requested absence of an aggregate experimental
+token ceiling remains in effect. The trial has at most twelve calls, a 600-second
+per-call deadline, no automatic retries, and a stop for any new incomplete usage.
+
+Four neutral packets compare two suites for each real Go/Rust case. They contain
+relevant source excerpts, complete candidate test files, confirmed contracts,
+all language obligations, and actual passing-run evidence. The reviewer does not
+receive faulty revisions, fix history, outcome labels, or expected findings.
+The controller knows the cases, and public case familiarity cannot be excluded.
+Reference suites cover selected faults; a valid additional gap is not automatically
+a false positive. Missing full-project evidence must remain unknown.
+
+Eight native fixture controls passed before dispatch. Source-packet range and
+history checks passed. Four protocol controls preserve tool events, unrelated
+errors, and malformed events while filtering only the exact known host notice.
+A preflight excerpt correction and repair-selector correction were retained and
+refrozen before any model call. The current reviewer is tested before extra
+instructions. Supported findings can lead to fresh repair and native validation;
+missing source can be tested by adding only that source to a fresh review.
+
+Evidence is retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/blind-review-20261117-01`.
+The external report is
+`/Users/jackal-work/Developer/research/video-study-2026-11-16/blind-review-assessment-20261117.md`.
+Two calls completed. The Go weak-suite review correctly identified that positive
+time and version/variant checks miss exact timestamp representation. The Rust
+reference-suite review found a separate omission: identical repeated clock
+samples. Three native controls confirmed that the reference suite misses a
+counter fault limited to repeated samples, while a repeated-clock test rejects
+that fault and passes correct code. This is a supported additional gap, not an
+automatic false positive because the suite was labeled reference.
+
+The Go review kept test isolation unknown because SetNodeID's side effects were
+not supplied. Source inspection and two native controls then confirmed that the
+candidate cleanup leaks the node-interface label; restoring it passes the control.
+This finding was established by the controller, not claimed by the reviewer from
+missing source. The source-context comparison was prepared but not dispatched.
+
+The third call, Rust weak-suite review, timed out at 600 seconds. It emitted an
+acknowledgement, not a final assessment, and has one start receipt without a
+completion receipt. Owned-process cleanup completed. The cause remains unknown.
+The new trial stopped under its declared rule. The old exception did not cover
+this new unknown. The remaining Go reference review, context comparison, added
+method comparisons, and agent repairs were not run. No automatic retry occurred.
+
+Known new usage is 52,122 tokens across the two complete calls. Known combined
+usage is 442,695 tokens plus two unresolved requests. The complete total remains
+unknown; absent counters are not zero usage. There is no aggregate experimental
+token ceiling. WBC product admission remains unchanged.
+
+Both completed reports passed rule-inventory, identity, and citation-range audits.
+The [durable follow-up controls](../tests/real_case_review_controls.py) repeated
+all five native checks successfully. Initial fixture controls, exploratory
+follow-ups, and that durable rerun total eighteen native command executions.
+No WBC runtime, baseline, packaged skill, or semantic support qualification changed.
+The two findings support current review in these cases, not a general accuracy
+claim or a measured benefit from new skill instructions. Resolve completion and
+receipt reliability before another paid comparison.
+
+The final audit verified frozen inputs, original campaign evidence, request and
+citation structure, and removal of the temporary authentication reference.
+All 284 repository links and anchors, external report links, and
+`git diff --check` passed. The five real-language follow-up controls passed in
+the durable runner. Product runtime did not change; its full regression suite
+was not rerun for this research-and-documentation change.

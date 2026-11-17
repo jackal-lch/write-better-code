@@ -129,3 +129,21 @@ and the distinction between deterministic success and full policy acceptance.
 Only the test file changes during the WBC sequence; the known production defect
 stays present. The project and WBC state remain external. No model call runs.
 See the [assessment record](../docs/DEVELOPMENT-PLAN.md#assertion-drift-and-wbc-acceptance-controls).
+
+
+## Native controls for reviewer findings
+
+The [review-finding runner](real_case_review_controls.py) reproduces a repeated-clock
+assertion gap and a node-label cleanup gap in the pinned upstream cases. It has no
+model calls. Supply the retained Cargo lock file from the historical-case run:
+
+```sh
+python3 tests/real_case_review_controls.py --go-source /absolute/google-uuid --rust-source /absolute/rust-uuid --rust-lock /absolute/retained/Cargo.lock --evidence /absolute/new-review-controls
+```
+
+The five native controls run offline with separate Cargo target directories and
+180-second command deadlines. They distinguish assertion failures from setup
+failures and preserve a plan, input hashes, receipts, and a manifest. These are
+opt-in calibration controls, not additional WBC product checks. The
+[blind-review record](../docs/DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial)
+separates completed judgments from the timeout and unrun repairs.

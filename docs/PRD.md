@@ -197,7 +197,10 @@ found useful repairs from existing guidance on selected synthetic cases. They di
 not establish an incremental benefit from extra reviewer instructions. The Rust
 comparison remains incomplete. They do not authorize a new skill suite, mandatory
 mutation testing, or a broader verification service. Existing scope and usage
-controls remain unchanged.
+controls remain unchanged. The later
+[real-case review trial](DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial) produced
+two supported findings but stopped at a new incomplete receipt. Its research-only
+legacy-usage exception does not change product admission or qualify new behavior.
 
 An experiment is not a product release qualification. Use the development plan
 for delivered and verified capability. Do not infer installer, compaction, or

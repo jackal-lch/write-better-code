@@ -618,6 +618,9 @@ qualify a verification-skill generator. The
 confirmed that current evidence and named-test completion can coexist with weak
 assertions. The actual CLI retained incomplete full acceptance in that case;
 no new acceptance state or automatic test-quality verdict is introduced.
+The subsequent [blind-review trial](DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial)
+retains two supported findings and an incomplete comparison. It does not change
+review transport, usage admission, or semantic support qualification.
 
 ### Current checks and attribution
 
