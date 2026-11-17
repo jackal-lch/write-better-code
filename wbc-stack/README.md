@@ -87,6 +87,11 @@ The [first read-only pilot](evaluations/first-pilot.md) applies the method to WB
 retained study. It establishes no new recurring cause needing a product change.
 It is a controller-led exercise, not independent behavioral validation.
 
+The [Launchpad pilot](evaluations/launchpad-pilot.md) found a recurring mechanism
+in current consumers and verified an authorized repair. It informed narrow checks
+for related callers, verification boundaries, and test substitutes. It does not
+establish improvement over work without the skill or validate the revised wording.
+
 ## Provenance
 
 The design is informed by pstack's `correct`, `create-verification-skill`, and

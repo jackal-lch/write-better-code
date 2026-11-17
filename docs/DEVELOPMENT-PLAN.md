@@ -107,7 +107,7 @@ fresh verification before reuse under the existing freshness contract.
 The user chose one repository with separate installations. The personal skill
 source moved into `wbc-stack/`, while WBC remains a standalone package and CLI.
 The initial stack contains `correct-recurring-errors`, its task map, provenance,
-and the read-only pilot. The skill body and invocation metadata are unchanged.
+and the read-only pilot. That migration kept the skill body and invocation metadata unchanged.
 This packaging decision does not establish additional skill effectiveness.
 
 The personal Codex symlink is redirected to the new source. The old independent
@@ -124,7 +124,14 @@ Package smoke built the wheel from the source archive, confirmed stack exclusion
 from both distributions, and passed isolated installation, real Go/Rust checks,
 and synthetic review/native controls. The first build attempt lacked setuptools;
 the successful retry used an isolated build environment. Both logs are retained.
-The existing skill link resolves to the new source, with unchanged skill body and
-metadata. WBC runtime files are unchanged; the full product suite was not repeated
+The migration check confirmed that the existing skill link resolved to the new
+source with unchanged body and metadata. WBC runtime files were unchanged; the full product suite was not repeated
 for this repository-layout and packaging change. Remote installation was not run
 because the new path is not pushed yet. No paid model calls ran.
+
+The subsequent [Launchpad pilot](../wbc-stack/evaluations/launchpad-pilot.md)
+supported three narrow skill clarifications: trace related current paths, state
+verification boundaries, and inspect test substitutes for contract bypass.
+Project-specific details remain in the evaluation record. The skill's scope,
+invocation metadata, and WBC product responsibilities remain unchanged. The pilot
+was controller-led; effectiveness of the revised wording remains unmeasured.

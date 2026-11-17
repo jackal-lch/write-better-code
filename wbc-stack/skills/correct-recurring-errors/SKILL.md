@@ -42,6 +42,11 @@ A user correction is useful evidence, but establish the intended contract rather
 than treating every preference as a universal rule. Missing PR access or history
 is a stated limit. Do not fabricate incidents to complete the table.
 
+When history shows a repair, trace the demonstrated mechanism to related current
+callers or equivalent paths within scope. Distinguish repaired, still affected,
+and unexamined paths. Similar code alone does not prove the same defect or justify
+a repository-wide migration.
+
 ## Choose the smallest effective prevention
 
 First look for an existing enforcement point. Consider removing an obsolete API,
@@ -72,6 +77,16 @@ it is not proof that a behavioral assertion detects the defect.
 Run relevant regressions. Explain any remaining forms of the mistake that the
 check cannot detect. If historical execution is unavailable, distinguish source
 analysis from executed proof. Do not call an unexecuted proposal verified.
+
+State what each check exercises: source analysis, isolated logic, an integrated
+consumer, or a live system. For implementation changes, verify the affected
+behavior at the relevant consumer boundary where feasible; a helper passing does
+not establish that callers use it correctly. State any boundary left untested.
+
+Inspect test substitutes and fixtures on that path. Do they bypass the contract
+being checked or assume preconditions that the real path must establish? Keep useful
+isolation, but exercise the relevant enforcement and observable result. Do not
+turn this check into an unrelated test-suite audit.
 
 Update existing owning docs when behavior or a supported path changes. Preserve
 historical evidence, remove only superseded guidance, and avoid introducing a new
