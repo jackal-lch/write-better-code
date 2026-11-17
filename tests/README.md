@@ -60,7 +60,7 @@ It runs 30 direct Clippy checks and five WBC checks. Source formatting and tool
 scope probes also run. Each direct Clippy command has a 90-second deadline; WBC
 uses its existing bounded command runner. Evidence directories cannot be reused.
 The first run and its limits are recorded in the
-[development plan](../docs/DEVELOPMENT-PLAN.md#rust-lint-experiment).
+[maintenance history](../docs/archive/MAINTENANCE-HISTORY.md#rust-lint-experiment).
 This is an explicit feasibility control, not a default test-suite requirement or
 a measurement of semantic-review accuracy.
 
@@ -74,7 +74,7 @@ It runs 34 vet calls and five WBC checks, then nine synthetic stream controls.
 Each direct vet call has a 60-second deadline. It does not enable new analyzers,
 change product runtime, or call a model. JSON exit zero is not treated as proof of
 no findings. Results and limits belong to the
-[Go experiment record](../docs/DEVELOPMENT-PLAN.md#go-vet-output-experiment).
+[Go experiment record](../docs/archive/MAINTENANCE-HISTORY.md#go-vet-output-experiment).
 
 ## Installed integration refresh trial
 
@@ -113,7 +113,7 @@ It makes no model calls and changes no product configuration or skills.
 
 The 13 controls compare historical tests with independent contract checks, reject
 partial Go fixes, and distinguish a stale selector's exit zero from completion of
-the intended tests. The [development record](../docs/DEVELOPMENT-PLAN.md#real-case-and-verification-guidance-assessment)
+the intended tests. The [development record](../docs/archive/MAINTENANCE-HISTORY.md#real-case-and-verification-guidance-assessment)
 retains the initial build-isolation failure, corrected results, and limits.
 
 
@@ -128,7 +128,7 @@ test names unchanged while weakening assertions, then checks evidence invalidati
 and the distinction between deterministic success and full policy acceptance.
 Only the test file changes during the WBC sequence; the known production defect
 stays present. The project and WBC state remain external. No model call runs.
-See the [assessment record](../docs/DEVELOPMENT-PLAN.md#assertion-drift-and-wbc-acceptance-controls).
+See the [assessment record](../docs/archive/MAINTENANCE-HISTORY.md#assertion-drift-and-wbc-acceptance-controls).
 
 
 ## Native controls for reviewer findings
@@ -145,7 +145,7 @@ The five native controls run offline with separate Cargo target directories and
 180-second command deadlines. They distinguish assertion failures from setup
 failures and preserve a plan, input hashes, receipts, and a manifest. These are
 opt-in calibration controls, not additional WBC product checks. The
-[blind-review record](../docs/DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial)
+[blind-review record](../docs/archive/MAINTENANCE-HISTORY.md#real-case-blind-reviewer-trial)
 separates completed judgments from the timeout and unrun repairs.
 
 
@@ -165,7 +165,8 @@ registered its trusted hooks:
 The default nine cases include complete responses, commentary, missing terminal
 events, truncated streams, absent usage, and bounded HTTP/stream retries. Each
 case has a 12-second outer deadline and at most two local HTTP attempts. Select
-specific cases with `--cases` as shown by `--help`. Raw and exact-notice-adjudicated
-parser outcomes are both retained. Synthetic token counters must not be added
-to paid usage. The [assessment record](../docs/DEVELOPMENT-PLAN.md#reviewer-transport-and-receipt-assessment)
+specific cases with `--cases` as shown by `--help`. The product parser reads the
+unaltered stream; raw outputs and parser outcomes are retained without a research
+notice filter. Synthetic token counters must not be added
+to paid usage. The [assessment record](../docs/archive/MAINTENANCE-HISTORY.md#reviewer-transport-and-receipt-assessment)
 separates measured host behavior from the unresolved live-stall cause.

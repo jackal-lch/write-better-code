@@ -1,6 +1,5 @@
 """Bounded review material and per-rule evidence validation. Never repair source."""
 from copy import deepcopy
-import json
 from pathlib import Path
 
 from .common import digest, file_hash, require

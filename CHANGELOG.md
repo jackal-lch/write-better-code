@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Recognize the exact inspected Codex host advisory without treating it as tool
+  use. Keep raw evidence, reject unrelated errors and tool activity, and distinguish
+  incomplete responses from protocol rejection and discarded late JSON output.
+- Remove the superseded notice-filter workaround from the transport probe.
+  Consolidate completed maintenance and research records in the archive.
+
 - Refresh unchanged WBC-owned skills and existing hooks by repeating `install`.
   Report template updates in `doctor`; preserve user edits, policy, state, and trust.
   Existing hooks refresh without repeating `--host`; first-time hooks still need it.
@@ -26,15 +32,15 @@
 - Move completed development checkpoints into the historical archive.
 
 Go and Rust diagnostic attribution change provider/core runtime. Verification is
-recorded for [Go](docs/DEVELOPMENT-PLAN.md#go-diagnostic-attribution-implementation)
-and [Rust](docs/DEVELOPMENT-PLAN.md#rust-diagnostic-attribution-implementation).
+recorded for [Go](docs/archive/MAINTENANCE-HISTORY.md#go-diagnostic-attribution-implementation)
+and [Rust](docs/archive/MAINTENANCE-HISTORY.md#rust-diagnostic-attribution-implementation).
 The project-skill change modifies installer runtime and has separate verification
-in the [development plan](docs/DEVELOPMENT-PLAN.md#project-local-agent-skill).
+in the [maintenance history](docs/archive/MAINTENANCE-HISTORY.md#project-local-agent-skill).
 Publication-only packaging and documentation changes retain runtime behavior.
 The language baselines remain unchanged. Later verification records cover
-[hosted package updates](docs/DEVELOPMENT-PLAN.md#hosted-package-update),
-[Codex 0.169.0 compatibility](docs/DEVELOPMENT-PLAN.md#codex-01690-compatibility), and
-[owned integration refresh](docs/DEVELOPMENT-PLAN.md#owned-integration-refresh).
+[hosted package updates](docs/archive/MAINTENANCE-HISTORY.md#hosted-package-update),
+[Codex 0.169.0 compatibility](docs/archive/MAINTENANCE-HISTORY.md#codex-01690-compatibility), and
+[owned integration refresh](docs/archive/MAINTENANCE-HISTORY.md#owned-integration-refresh).
 Package updates do not refresh repo files automatically. Follow the
 [scoped refresh instructions](README.md#refresh-an-existing-repo).
 

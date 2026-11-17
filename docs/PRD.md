@@ -192,17 +192,17 @@ It established bounded component feasibility, not general quality improvement or
 cost savings. The proposed explicit-review default was not a separate matched arm.
 The archive retains the measurements, failed controls, and qualification limits.
 
-The [test-quality experiments](DEVELOPMENT-PLAN.md#test-quality-assessment-2026-11-17)
+The [test-quality experiments](archive/MAINTENANCE-HISTORY.md#test-quality-assessment-2026-11-17)
 found useful repairs from existing guidance on selected synthetic cases. They did
 not establish an incremental benefit from extra reviewer instructions. The Rust
 comparison remains incomplete. They do not authorize a new skill suite, mandatory
 mutation testing, or a broader verification service. Existing scope and usage
 controls remain unchanged. The later
-[real-case review trial](DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial) produced
+[real-case review trial](archive/MAINTENANCE-HISTORY.md#real-case-blind-reviewer-trial) produced
 two supported findings but stopped at a new incomplete receipt. Its research-only
 legacy-usage exception does not change product admission or qualify new behavior.
 
-The subsequent [authorized review-to-repair trial](DEVELOPMENT-PLAN.md#authorized-live-review-to-repair-trial)
+The subsequent [authorized review-to-repair trial](archive/MAINTENANCE-HISTORY.md#authorized-live-review-to-repair-trial)
 used complete source and existing rules on one Go case. Model-written repairs
 rejected the historical defect while accepting correct code. A cleanup gap was
 missed on the first review and found on an identical repeat. This supports narrow

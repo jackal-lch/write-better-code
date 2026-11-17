@@ -15,6 +15,10 @@ Do not turn an archived recommendation into a new feature or acceptance duty.
 qualification trials, failures, usage, and planner acceptance. The
 [current plan](../DEVELOPMENT-PLAN.md) summarizes delivered status and maintenance.
 
+[Maintenance and assessment history](MAINTENANCE-HISTORY.md) preserves later
+implementation checks, failed experiments, research usage exceptions, and the
+closed methodology assessment. The active plan contains only current status.
+
 ## Prior requirements and design
 
 | Record | Why retained |

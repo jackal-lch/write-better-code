@@ -12,28 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from wbc import reviewer
 from wbc.common import digest, file_hash, run, save
 
-NOTICE = '`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled.'
 CASES = ('complete', 'commentary-final', 'commentary-next-request', 'commentary-stall',
          'final-stall', 'truncated', 'missing-usage', 'retry-http', 'retry-truncated')
-
-
-def adjudicate(receipt, folder):
-    kept, removed = [], []
-    for line in Path(receipt['stdout']).read_bytes().splitlines():
-        try:
-            event = json.loads(line)
-        except ValueError:
-            kept.append(line)
-            continue
-        item = event.get('item', {})
-        if event.get('type') == 'item.completed' and item.get('type') == 'error' and item.get('message') == NOTICE:
-            removed.append(event)
-        else:
-            kept.append(line)
-    path = folder/'known-notices-removed.jsonl'
-    path.write_bytes(b'\n'.join(kept) + b'\n')
-    save(folder/'notice-adjudication.json', {'removed': removed, 'raw_sha256': file_hash(receipt['stdout'])})
-    return {**receipt, 'stdout': str(path), 'artifacts': {**receipt['artifacts'], str(path): file_hash(path)}}
 
 
 def probe(root, home, tool, mode):
@@ -155,11 +135,9 @@ def probe(root, home, tool, mode):
     receipt.update(request_receipts=str(receipts), diagnostic_binding={'review_id': mode, 'binding_hash': binding, 'model': 'gpt-6.1-sol'})
     save(folder/'raw-receipt.json', receipt)
     raw_report, raw_usage, raw_issues = reviewer.parse_events(receipt)
-    report, usage, issues = reviewer.parse_events(adjudicate(receipt, folder))
     result = {'synthetic_only': True, 'requests': len(requests), 'execution_status': receipt['status'],
               'exit_code': receipt['exit_code'], 'raw_report': raw_report, 'raw_usage': raw_usage,
-              'raw_issues': raw_issues, 'adjudicated_report': report, 'adjudicated_usage': usage,
-              'adjudicated_issues': issues, 'provider_errors': errors, 'cleanup': receipt.get('cleanup')}
+              'raw_issues': raw_issues, 'provider_errors': errors, 'cleanup': receipt.get('cleanup')}
     save(folder/'result.json', result)
     return result
 
@@ -189,8 +167,8 @@ def main():
         save(root/'summary.json', results)
         row = results[mode]
         print(mode, 'execution', row['execution_status'], 'requests', row['requests'],
-              'usage', row['adjudicated_usage']['status'], row['adjudicated_usage']['complete_total'],
-              'report', row['adjudicated_report'], flush=True)
+              'usage', row['raw_usage']['status'], row['raw_usage']['complete_total'],
+              'report', row['raw_report'], flush=True)
     assert all(file_hash(p) == h for p, h in diagnostics['identity'].items()), 'Diagnostic profile changed'
     return 0
 

@@ -598,27 +598,27 @@ Assessment date: 2026-11-16. This section applies the PRD's
 It inventories all 21 Rust and 30 Go rules without changing their definitions,
 exceptions, or acceptance requirements. It is a source and tool-document review,
 not a measured defect-detection rate. Candidate checks and case pairs below are
-proposals. The later [Rust experiment](DEVELOPMENT-PLAN.md#rust-lint-experiment)
-and [Go experiment](DEVELOPMENT-PLAN.md#go-vet-output-experiment) exercised selected
+proposals. The later [Rust experiment](archive/MAINTENANCE-HISTORY.md#rust-lint-experiment)
+and [Go experiment](archive/MAINTENANCE-HISTORY.md#go-vet-output-experiment) exercised selected
 cases before the attribution implementations below. These controls do not
 establish calibration of all 51 rules.
 
-The later [test-quality assessment](DEVELOPMENT-PLAN.md#test-quality-assessment-2026-11-17)
+The later [test-quality assessment](archive/MAINTENANCE-HISTORY.md#test-quality-assessment-2026-11-17)
 exercised existing `TEST-01` guidance on weak and strong synthetic suites. Native
 fault checks measured selected assertion strength separately from compilation.
 These were prompt experiments without full WBC check prerequisites, not accepted
 product reviews or native lifecycle qualification. No reviewer, provider, skill,
 or evidence contract changed. The subsequent
-[real-case controls](DEVELOPMENT-PLAN.md#real-case-and-verification-guidance-assessment)
+[real-case controls](archive/MAINTENANCE-HISTORY.md#real-case-and-verification-guidance-assessment)
 reproduced historical assertion gaps and a stale test selector. Their shared-build
 failure was confined to the experiment helper; native Rust actions already use
 separate target directories. These controls do not measure reviewer accuracy or
 qualify a verification-skill generator. The
-[assertion-drift controls](DEVELOPMENT-PLAN.md#assertion-drift-and-wbc-acceptance-controls)
+[assertion-drift controls](archive/MAINTENANCE-HISTORY.md#assertion-drift-and-wbc-acceptance-controls)
 confirmed that current evidence and named-test completion can coexist with weak
 assertions. The actual CLI retained incomplete full acceptance in that case;
 no new acceptance state or automatic test-quality verdict is introduced.
-The subsequent [blind-review trial](DEVELOPMENT-PLAN.md#real-case-blind-reviewer-trial)
+The subsequent [blind-review trial](archive/MAINTENANCE-HISTORY.md#real-case-blind-reviewer-trial)
 retains two supported findings and an incomplete comparison. It does not change
 review transport, usage admission, or semantic support qualification.
 
@@ -648,7 +648,7 @@ attribution; command labels do not establish per-rule coverage.
 
 The initial Go path labeled every vet finding `FMT-01`; the initial Rust path
 labeled every Clippy failure `TYPE-02`. Both now use exact diagnostic attribution
-for the selected IDs below. The [Go output experiment](DEVELOPMENT-PLAN.md#go-vet-output-experiment)
+for the selected IDs below. The [Go output experiment](archive/MAINTENANCE-HISTORY.md#go-vet-output-experiment)
 established that analyzer findings can exit zero, while compiler/setup failures
 can coexist with JSON on nonzero exit. The Go provider handles both evidence types.
 Command labels still do not establish full-rule coverage.
@@ -766,7 +766,7 @@ project-check path rather than add a second analysis engine to the core.
 For each selected check, record the tool version, lint ID or command, effective
 configuration, source/build scope, evidence limits, and residual semantic duty.
 Do not weaken baseline acceptance to make this mapping easier. The
-[development plan](DEVELOPMENT-PLAN.md#lint-evidence-improvement) owns delivery order.
+[development plan](archive/MAINTENANCE-HISTORY.md#lint-evidence-improvement) owns delivery order.
 
 ### Minimal integration design
 
@@ -1013,7 +1013,7 @@ add no review time, model allowance, retry, or native-host integration. Offline
 process controls do not establish why a model ran past 240 seconds or guarantee
 that a native program/provider will emit a usable Post receipt.
 
-The later [transport assessment](DEVELOPMENT-PLAN.md#reviewer-transport-and-receipt-assessment)
+The later [transport assessment](archive/MAINTENANCE-HISTORY.md#reviewer-transport-and-receipt-assessment)
 used actual Codex 0.169.0 with loopback synthetic responses. It confirmed that
 output without a terminal event can leave usage unknown, and that a successful
 stream retry does not erase an earlier incomplete receipt. It also found a
@@ -1136,14 +1136,14 @@ It owns milestone state, dependencies, and completion evidence.
 This matrix separates the package requirement from observed qualification.
 The accepted D6 artifact retained the D5 runtime. The later project-skill change
 modified installer runtime; its verification is recorded in the
-[current plan](DEVELOPMENT-PLAN.md#project-local-agent-skill). The
+[current plan](archive/MAINTENANCE-HISTORY.md#project-local-agent-skill). The
 [D6 record](archive/DEVELOPMENT-HISTORY.md#d6-implementation-2026-11-12) remains
 historical artifact evidence. Later runtime changes have separate records for
-[Go attribution](DEVELOPMENT-PLAN.md#go-diagnostic-attribution-implementation),
-[Rust attribution](DEVELOPMENT-PLAN.md#rust-diagnostic-attribution-implementation),
-[package updates](DEVELOPMENT-PLAN.md#hosted-package-update),
-[Codex 0.169.0](DEVELOPMENT-PLAN.md#codex-01690-compatibility), and
-[integration refresh](DEVELOPMENT-PLAN.md#owned-integration-refresh).
+[Go attribution](archive/MAINTENANCE-HISTORY.md#go-diagnostic-attribution-implementation),
+[Rust attribution](archive/MAINTENANCE-HISTORY.md#rust-diagnostic-attribution-implementation),
+[package updates](archive/MAINTENANCE-HISTORY.md#hosted-package-update),
+[Codex 0.169.0](archive/MAINTENANCE-HISTORY.md#codex-01690-compatibility), and
+[integration refresh](archive/MAINTENANCE-HISTORY.md#owned-integration-refresh).
 Do not extend the original artifact's acceptance to these later changes.
 
 | Area | Qualified path or requirement | Boundary and fallback |

@@ -7,7 +7,7 @@ import shutil
 import subprocess
 import tempfile
 
-from wbc.common import digest, file_hash, inventory, read, save
+from wbc.common import digest, inventory, read, save
 from wbc.core import operate, runtime_identity
 
 GO_SOURCE = '''// Package port parses bounded decimal port values.
