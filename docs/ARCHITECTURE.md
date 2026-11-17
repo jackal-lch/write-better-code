@@ -613,7 +613,11 @@ or evidence contract changed. The subsequent
 reproduced historical assertion gaps and a stale test selector. Their shared-build
 failure was confined to the experiment helper; native Rust actions already use
 separate target directories. These controls do not measure reviewer accuracy or
-qualify a verification-skill generator.
+qualify a verification-skill generator. The
+[assertion-drift controls](DEVELOPMENT-PLAN.md#assertion-drift-and-wbc-acceptance-controls)
+confirmed that current evidence and named-test completion can coexist with weak
+assertions. The actual CLI retained incomplete full acceptance in that case;
+no new acceptance state or automatic test-quality verdict is introduced.
 
 ### Current checks and attribution
 

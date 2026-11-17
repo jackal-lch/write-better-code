@@ -102,7 +102,10 @@ The [test-quality assessment](#test-quality-assessment-2026-11-17) and later
 below. Receipt recovery inspection found no matching completion evidence. The
 paid campaign remains stopped with unknown usage. Two historical cases now have
 working faulty/fixed controls. A stale verification selector was also reproduced.
-No optional skill, rule change, or new CLI work is selected.
+The later [assertion-drift controls](#assertion-drift-and-wbc-acceptance-controls)
+confirmed that named-test completion cannot prove assertion quality. WBC correctly
+invalidated edited evidence and retained incomplete full acceptance after fresh
+weak tests passed. No optional skill, rule change, or new CLI work is selected.
 
 The next research step is a blind comparison on the prepared real cases only when
 paid admission is usable. Keep the unresolved request visible; do not silently
@@ -780,3 +783,52 @@ The durable runner was verified by the 13 real-language controls above. All 274
 local links and anchors and `git diff --check` passed after documentation updates.
 No WBC runtime or packaged skill changed, so the full product regression suite
 was not rerun. The experiment records do not replace prior product qualification.
+
+
+## Assertion drift and WBC acceptance controls
+
+Extended the [historical-case runner](../tests/real_case_assessment.py) with an
+opt-in `--assertion-drift-only` mode. Four Go controls retain the same test names
+while replacing the independent timestamp assertions with positive-time and
+version/variant checks. Both weak tests run and pass on the faulty and fixed
+implementations. Strong assertions fail the faulty implementation and pass the
+fix. All four outcomes match the plan. This is authored weakening, not observed
+agent behavior or a measured reviewer result.
+
+Four actual WBC CLI controls then use one scratch project and one external state:
+
+| Control | Exit | Freshness | Full policy acceptance |
+| --- | --- | --- | --- |
+| Full check with strong assertions and faulty source | 1 | Current | Failed; other obligations remain incomplete. |
+| Status after changing only test assertions | 2 | Stale | Incomplete. |
+| Full check with weak assertions and the same faulty source | 0 | Current | Incomplete. |
+| Status after the new full check | 2 | Current | Incomplete. |
+
+The scratch source was formatted before the first check. Input hashes confirm
+that only the test file changed during the sequence. All eight expanded controls
+matched expectations. The old four-control run remains unchanged. No reviewer or
+native coding-host trial ran. No product runtime, baseline, or packaged skill
+changed. Successful execution and freshness remain distinct from assertion
+quality; this trial does not establish that the reviewer will detect the gap.
+
+Decision: keep existing rules and acceptance semantics. A named-test guard is a
+project-specific aid for selector drift, not a universal quality check. Reuse
+existing project contract inputs where relevant. An extra skill or reviewer
+instruction needs measured benefit against current review; no such benefit was
+measured in this study. Verification-skill generation and maintenance remain
+separate, unmeasured capabilities.
+
+Evidence roots are
+`/Users/jackal-work/Developer/.wbc-evaluations/assertion-drift-20261117-01` and
+`/Users/jackal-work/Developer/.wbc-evaluations/assertion-drift-20261117-02`.
+The external decision report is
+`/Users/jackal-work/Developer/research/video-study-2026-11-16/wbc-assessment-decision-20261117.md`.
+Both runs made zero model calls. Prior known usage remains 390,573 tokens plus the
+unresolved request. The paid campaign was not reopened or reset.
+
+Verified all 143 first-run and 607 expanded-run manifest entries and both runner
+identities. All 278 repository links and anchors, the external report's local
+links, the runner help command, and `git diff --check` passed. The actual WBC
+checks showed format/vet passing in both states; tests/race failed with strong
+assertions and passed with weak assertions. Semantic status stayed `not_run`.
+The unchanged product runtime did not receive another full regression-suite run.

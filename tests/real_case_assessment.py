@@ -80,17 +80,109 @@ def fingerprint(root):
             for p in sorted(root.rglob('*')) if p.is_file() and not {'target', 'cargo-targets'}.intersection(p.parts)}
 
 
+def assess_wbc_freshness(root):
+    """Keep the defect and project binding fixed while weakening assertions."""
+    repo = Path(__file__).resolve().parents[1]
+    project = root/'wbc-project'
+    state = root/'wbc-state'
+    shutil.copytree(root/'projects/strong-before', project)
+    subprocess.run(['gofmt', '-w', *map(str, project.rglob('*.go'))], check=True, timeout=30)
+    rows = {}
+    for label, operation, expected in [('strong-check', 'check', 1),
+                                       ('changed-status', 'status', 2),
+                                       ('weak-check', 'check', 0),
+                                       ('weak-status', 'status', 2)]:
+        if label == 'changed-status':
+            shutil.copyfile(root/'projects/weak-before/wbc_reference_test.go', project/'wbc_reference_test.go')
+        argv = [sys.executable, '-m', 'wbc', operation, '--project', str(project),
+                '--language', 'go', '--state', str(state), '--json']
+        if operation == 'check':
+            argv += ['--phase', 'full']
+        save(root/'inputs'/f'wbc-{label}.json', fingerprint(project))
+        receipt = run(argv, repo, dict(os.environ), root/'runs'/f'wbc-{label}', 180, capture_interrupt=True)
+        result = json.loads(Path(receipt['stdout']).read_text())
+        valid = receipt['exit_code'] == expected and result['exit_code'] == expected
+        if label == 'changed-status':
+            valid = valid and result['freshness'] == 'stale'
+        if label.startswith('weak-'):
+            valid = valid and result['freshness'] == 'current' and result['full_policy_acceptance']['exit_code'] == 2
+        rows[label] = {'receipt': receipt, 'result': result, 'matches_expected': valid}
+        save(root/'wbc-results.json', rows)
+        print('wbc-'+label, 'exit', receipt['exit_code'], 'freshness', result.get('freshness'),
+              'full policy', result.get('full_policy_acceptance'), 'matches', valid, flush=True)
+    before = json.loads((root/'inputs/wbc-strong-check.json').read_text())
+    after = json.loads((root/'inputs/wbc-weak-check.json').read_text())
+    changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
+    if changed != ['wbc_reference_test.go']:
+        raise ValueError('Freshness control changed more than the test assertions: '+str(changed))
+    return rows
+
+
+def assess_assertion_drift(source, root):
+    """Challenge the named-test guard without changing names or build scope."""
+    revisions = {'before': git(source, 'rev-parse', GO_FIX+'^').decode().strip(), 'fixed': GO_FIX}
+    weak = GO_TEST.replace('got != Time(138648505420000000)', 'got <= 0')
+    weak = weak.replace('got != "1ec9414c-232a-6b00-b3c8-9f6bdeced846"',
+                        'u.Version() != 6 || u.Variant() != RFC4122')
+    expected_names = {'TestWBCV6ReferenceDecode', 'TestWBCV6ReferenceEncode'}
+    save(root/'plan.json', {
+        'scope': 'Assertion drift under unchanged test names; no product change.',
+        'model_calls': 0, 'revisions': revisions,
+        'wbc_controls': ['strong assertions fail', 'assertion edit stales evidence',
+                         'weak assertions pass tools', 'fresh tools do not grant full acceptance'],
+        'wbc_normalization': 'gofmt on the scratch project before the first check; only tests change later.',
+        'runner_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        'expected': {'strong-before': False, 'strong-fixed': True,
+                     'weak-before': True, 'weak-fixed': True},
+        'limit': 'Authored test weakening, not an observed agent behavior or reviewer comparison.'})
+    rows = {}
+    for strength, tests in [('strong', GO_TEST), ('weak', weak)]:
+        for version, revision in revisions.items():
+            label = strength+'-'+version
+            work = root/'projects'/label
+            snapshot(source, revision, work)
+            path = work/'wbc_reference_test.go'
+            path.write_text(tests)
+            subprocess.run(['gofmt', '-w', str(path)], check=True, timeout=30)
+            save(root/'inputs'/f'{label}.json', fingerprint(work))
+            env = {**os.environ, 'GOWORK': 'off', 'GOTOOLCHAIN': 'local', 'GOPROXY': 'off'}
+            receipt = run(['go', 'test', '-count=1', '-json', '-run', '^TestWBCV6Reference', './...'],
+                          work, env, root/'runs'/label, 180, capture_interrupt=True)
+            events = [json.loads(line) for line in Path(receipt['stdout']).read_text().splitlines() if line.strip()]
+            passed = {e['Test'] for e in events if e.get('Action') == 'pass' and 'Test' in e}
+            failed = {e['Test'] for e in events if e.get('Action') == 'fail' and 'Test' in e}
+            guarded = receipt['exit_code'] == 0 and expected_names <= passed
+            expected = strength == 'weak' or version == 'fixed'
+            valid = guarded == expected and (expected or expected_names <= failed)
+            rows[label] = {'receipt': receipt, 'guarded_pass': guarded, 'expected_guarded_pass': expected,
+                           'passed_tests': sorted(passed), 'failed_tests': sorted(failed),
+                           'test_sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'matches_expected': valid}
+            save(root/'results.json', rows)
+            print(label, 'exit', receipt['exit_code'], 'named-test guard', guarded, 'matches', valid, flush=True)
+    wbc_rows = assess_wbc_freshness(root)
+    rows.update({'wbc-'+k: v for k, v in wbc_rows.items()})
+    save(root/'summary.json', {'runs': len(rows), 'all_expected': all(r['matches_expected'] for r in rows.values()),
+                              'model_calls': 0, 'results': rows})
+    save(root/'manifest.json', fingerprint(root))
+    return 0 if all(r['matches_expected'] for r in rows.values()) else 1
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--go-source', required=True, type=Path)
-    parser.add_argument('--rust-source', required=True, type=Path)
+    parser.add_argument('--rust-source', type=Path)
+    parser.add_argument('--assertion-drift-only', action='store_true')
     parser.add_argument('--evidence', required=True, type=Path)
     args = parser.parse_args()
     root = args.evidence.resolve()
     repo = Path(__file__).resolve().parents[1]
     if root.exists() or root.is_relative_to(repo):
         parser.error('Use a new evidence directory outside the WBC checkout.')
+    if not args.assertion_drift_only and args.rust_source is None:
+        parser.error('--rust-source is required for historical-case controls.')
     root.mkdir(parents=True)
+    if args.assertion_drift_only:
+        return assess_assertion_drift(args.go_source.resolve(), root)
     sources = {'go': args.go_source.resolve(), 'rust': args.rust_source.resolve()}
     fixes = {'go': GO_FIX, 'rust': RUST_FIX}
     revisions = {lang: {'fixed': fix, 'before': git(sources[lang], 'rev-parse', fix+'^').decode().strip()}

@@ -115,3 +115,17 @@ The 13 controls compare historical tests with independent contract checks, rejec
 partial Go fixes, and distinguish a stale selector's exit zero from completion of
 the intended tests. The [development record](../docs/DEVELOPMENT-PLAN.md#real-case-and-verification-guidance-assessment)
 retains the initial build-isolation failure, corrected results, and limits.
+
+
+For the assertion-drift follow-up, only the pinned Go clone is needed:
+
+```sh
+python3 tests/real_case_assessment.py --assertion-drift-only --go-source /absolute/google-uuid --evidence /absolute/new-assertion-evidence
+```
+
+This mode runs four native Go controls and four actual WBC CLI controls. It keeps
+test names unchanged while weakening assertions, then checks evidence invalidation
+and the distinction between deterministic success and full policy acceptance.
+Only the test file changes during the WBC sequence; the known production defect
+stays present. The project and WBC state remain external. No model call runs.
+See the [assessment record](../docs/DEVELOPMENT-PLAN.md#assertion-drift-and-wbc-acceptance-controls).
