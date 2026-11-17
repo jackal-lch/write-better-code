@@ -608,7 +608,12 @@ exercised existing `TEST-01` guidance on weak and strong synthetic suites. Nativ
 fault checks measured selected assertion strength separately from compilation.
 These were prompt experiments without full WBC check prerequisites, not accepted
 product reviews or native lifecycle qualification. No reviewer, provider, skill,
-or evidence contract changed.
+or evidence contract changed. The subsequent
+[real-case controls](DEVELOPMENT-PLAN.md#real-case-and-verification-guidance-assessment)
+reproduced historical assertion gaps and a stale test selector. Their shared-build
+failure was confined to the experiment helper; native Rust actions already use
+separate target directories. These controls do not measure reviewer accuracy or
+qualify a verification-skill generator.
 
 ### Current checks and attribution
 

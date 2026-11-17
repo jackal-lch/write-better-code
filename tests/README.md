@@ -37,6 +37,7 @@ are not disposable campaign output.
 | `d6_adoption.py` | Rehearse reversible Go/Rust adoption with a supplied smoke installation and reference packs |
 | `go_lint_feasibility.py` | Offline Go vet plain/JSON, exit semantics, exact attribution, and mixed-output experiment; no model calls |
 | `lint_feasibility.py` | Offline Rust lint selection and attribution experiment; compares real tools with unchanged WBC; no model calls |
+| `real_case_assessment.py` | Reproduce pinned upstream assertion gaps and verification-selector drift; explicit external checkouts, no model calls |
 | `review_calibration.py` | Opt-in live semantic calibration; requires explicit bounds and usable usage evidence |
 | `d4_native_stop_probe.py`, `d4_native_checker_probe.py` | Actual native scripted lifecycle controls with explicit fixture transport |
 
@@ -90,3 +91,27 @@ repeating `--host`, repeated-install identity,
 real language checks, and owned removal. User policy, a retained-state marker,
 and unrelated native configuration must remain unchanged. It queries the actual
 Codex version for setup but starts no host session and makes no model calls.
+
+
+## Historical test-quality controls
+
+The [historical-case runner](real_case_assessment.py) uses local clones of
+[google/uuid](https://github.com/google/uuid) and
+[uuid-rs/uuid](https://github.com/uuid-rs/uuid). Both clones must contain the fixed
+commits and parents pinned in the script. It reads Git objects without changing
+the clones. It creates disposable source snapshots in a new external directory:
+
+```sh
+python3 tests/real_case_assessment.py --go-source /absolute/google-uuid --rust-source /absolute/rust-uuid --evidence /absolute/new-case-evidence
+```
+
+Python 3.12+, Go, and Rust/Cargo are required. Cargo may download dependencies;
+the resulting lock file is retained and reused for the fixed snapshot. Each
+native command has a 180-second deadline. Rust snapshots use separate build
+directories. This is an opt-in experiment, not a default regression-suite step.
+It makes no model calls and changes no product configuration or skills.
+
+The 13 controls compare historical tests with independent contract checks, reject
+partial Go fixes, and distinguish a stale selector's exit zero from completion of
+the intended tests. The [development record](../docs/DEVELOPMENT-PLAN.md#real-case-and-verification-guidance-assessment)
+retains the initial build-isolation failure, corrected results, and limits.

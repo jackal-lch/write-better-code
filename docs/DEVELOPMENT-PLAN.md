@@ -97,23 +97,25 @@ on 0.169.0. Later isolated prompt experiments do not expand that qualification. 
 [support matrix](ARCHITECTURE.md#release-support-matrix) is authoritative.
 
 
-The [test-quality assessment](#test-quality-assessment-2026-11-17) is complete as
-an assessment with partial experimental results. No optional skill, rule change,
-or new CLI work is selected. The proposed next research steps are:
+The [test-quality assessment](#test-quality-assessment-2026-11-17) and later
+[real-case controls](#real-case-and-verification-guidance-assessment) are recorded
+below. Receipt recovery inspection found no matching completion evidence. The
+paid campaign remains stopped with unknown usage. Two historical cases now have
+working faulty/fixed controls. A stale verification selector was also reproduced.
+No optional skill, rule change, or new CLI work is selected.
 
-1. Inspect the retained timeout and receipt evidence before planning more paid
-   work. Keep its usage unknown unless a matching completion receipt is recovered.
-   Do not silently reset the blocked campaign or treat missing usage as zero.
-2. Select a small set of observed weak tests from real changes. Confirm each
-   intended contract independently. Prefer historical defects and valid behavior
-   variants to a larger synthetic test count. Record cases before interventions.
-3. Compare the current review path with a narrowly defined addition only where
-   a concrete gap remains. Measure supported findings, repair outcomes, false
-   positives, and complete usage. Repeating the simple Go case is low priority.
-4. Assess project verification guidance separately on a real missing verification
-   path. Reuse existing commands first. Add a small project-owned index only if
-   discovery is the demonstrated gap. History-led correction needs concrete
-   recurring defects; neither optional skill is justified by this test pilot.
+The next research step is a blind comparison on the prepared real cases only when
+paid admission is usable. Keep the unresolved request visible; do not silently
+reset its campaign or treat its usage as zero. Compare current review first, then
+a narrow addition only if it addresses an observed miss. Record supported
+findings, repair outcomes, false positives, and complete usage. The deterministic
+cases do not establish that an agent wrote the weak historical tests.
+
+For project verification, reuse executable checks before adding a project-owned
+index. The library trial showed missing assertions and a stale selector, not a
+need for a skill generator. A separate application study is still needed before
+adopting general verification guidance. History-led correction also needs concrete
+recurring defects in the selected project.
 
 These are proposed research steps, not a new delivery milestone. Any later product
 change needs an explicit scope decision and the relevant durable regressions.
@@ -718,3 +720,63 @@ Documentation synchronization passed all 269 local links and anchors and
 `git diff --check`. This pass changes only the three current product references.
 No runtime tests, language checks, or paid model calls were rerun for this
 documentation-only change.
+
+
+## Real-case and verification-guidance assessment
+
+The durable [historical-case runner](../tests/real_case_assessment.py) exercises
+existing `TEST-01` and `TEST-02` duties without model calls or runtime changes.
+It pins public upstream fixes, preserves their faulty parents, and records the
+plan and inputs before execution. Generated checkouts and evidence stay outside
+WBC. Historical test authorship is not established as AI-generated.
+
+| Case | Historical tests | Focused contract checks |
+| --- | --- | --- |
+| Go UUIDv6 timestamp encoding and decoding, google/uuid fix `53dda83` | Passed before and after the fix. | Independent RFC 9562 vector checks failed before and passed after. Partial encoder-only and decoder-only fixes were also rejected. |
+| Rust UUIDv7 ordering, uuid-rs/uuid fix `4639d67` | The selected library/v7 scope passed: 77 tests before, 78 after. | Public API ordering regression failed before and passed after. |
+
+A researcher-authored verification recipe then selected the Go checks by name.
+After a test rename, its command still exited zero but ran no intended tests.
+A guard requiring the expected test-pass events rejected that stale recipe.
+Updating the selector and expected names restored successful execution. This
+checks selector drift only; it cannot prove that unchanged test names retain
+meaningful assertions. No generated skill, browser journey, or persistence driver
+was evaluated.
+
+The first attempt shared a Cargo target directory across archived snapshots. Its
+fixed-version run reused the old artifact and ran only 77 tests. That contaminated
+attempt is retained. Separate target directories resolved the problem; all 13
+controls were rerun and matched expectations. WBC's existing native Rust action
+path already isolates target directories. This was an experiment-helper defect,
+not a demonstrated WBC runtime defect. The source inspection does not requalify
+WBC's native host support.
+
+The selected commands ran with Go 1.27.3, Rust/Cargo 1.99.1, and Python 3.12.16 on
+macOS arm64. Expected failures were assertion failures, not compilation failures.
+Cargo dependencies and its generated lock file are retained. These checks do not
+reproduce every historical toolchain, feature, or platform. Cases were chosen with
+knowledge of the upstream fixes; no blind reviewer comparison or incremental
+skill benefit was measured.
+
+Exact-session receipt inspection recovered no completion event, thread record,
+or matching isolated log row for the previous timeout. Usage remains unknown.
+The earlier known total remains 390,573 tokens plus the unknown request. This
+assessment made zero new model calls and did not reopen the blocked campaign.
+
+Evidence is retained under
+`/Users/jackal-work/Developer/.wbc-evaluations/real-case-assessment-20261117-01`.
+`trial/` preserves the contaminated attempt; `trial-isolated/` holds the corrected
+plan, inputs, receipts, guide controls, and results. All 1,374 original-attempt and
+323 isolated-run manifest entries were verified. The isolated runner hash matches
+the durable definition. The external research report is
+`/Users/jackal-work/Developer/research/video-study-2026-11-16/real-case-assessment-20261117.md`.
+
+Decision: retain current rules, the thin usage skill, and normal project test
+runners. Use these real defects as future calibration cases. Do not add a new
+skill, generic mutation service, or verification platform from these results.
+The next product decision needs measured benefit beyond the current review path.
+
+The durable runner was verified by the 13 real-language controls above. All 274
+local links and anchors and `git diff --check` passed after documentation updates.
+No WBC runtime or packaged skill changed, so the full product regression suite
+was not rerun. The experiment records do not replace prior product qualification.
