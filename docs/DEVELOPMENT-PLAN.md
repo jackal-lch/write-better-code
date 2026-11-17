@@ -100,7 +100,9 @@ on 0.169.0. Later isolated prompt experiments do not expand that qualification. 
 The [test-quality assessment](#test-quality-assessment-2026-11-17) and later
 [real-case controls](#real-case-and-verification-guidance-assessment) are recorded
 below. Receipt recovery inspection found no matching completion evidence. The
-paid campaign remains stopped with unknown usage. Two historical cases now have
+earlier paid campaigns retain their stopped records and unknown usage. The later
+[authorized live trial](#authorized-live-review-to-repair-trial) has an explicit
+research-only exception. Two historical cases now have
 working faulty/fixed controls. A stale verification selector was also reproduced.
 The later [assertion-drift controls](#assertion-drift-and-wbc-acceptance-controls)
 confirmed that named-test completion cannot prove assertion quality. WBC correctly
@@ -119,7 +121,8 @@ synthetic controls through the actual host. It reproduced incomplete-stream
 behavior and a separate host-advisory parser issue, but did not identify the live
 stall's cause. The user then approved the narrow
 [parser and diagnostic fix](#reviewer-host-advisory-and-diagnostic-fix).
-Paid trials remain stopped; this fix does not recover their missing usage.
+The parser fix did not recover missing usage. The later authorized research trial
+continues under its explicit exception; historical unknowns remain unchanged.
 
 For project verification, reuse executable checks before adding a project-owned
 index. The library trial showed missing assertions and a stale selector, not a
@@ -1219,3 +1222,101 @@ All 292 local links and anchors and `git diff --check` passed. Product code and 
 bytes did not change, so the full product suite was not repeated. The new evidence
 manifest retains the controller inputs, native receipts, prepared review request,
 and repair-input template. Live review and model-generated repair remain unrun.
+
+## Authorized live review-to-repair trial
+
+The user explicitly approved research usage and instructed the assessment not to
+stop because usage is unknown. This supersedes the preflight's pending research
+exception and its proposed stop on a new unknown. The exception applies to this
+assessment only. Preserve every historical and new receipt, retain nullable complete
+usage, and report known counters separately. Product admission rules remain unchanged.
+No aggregate research token ceiling applies. The trial uses a 600-second process
+limit per call; unusable responses cannot supply findings or a repair result.
+
+The new trial starts with the prepared full-source Go review, then a fresh test
+repair using only adjudicated supported findings. Native scoring runs the repaired
+tests on correct and historical faulty implementations. Failed setup, invalid
+reports, and unsupported findings remain separate from semantic success.
+
+Evidence and the explicit authorization are retained at
+`/Users/jackal-work/Developer/.wbc-evaluations/review-repair-live-20261117-01`.
+This trial does not install a skill, modify a baseline, or change product behavior.
+
+The first full-source review completed with all 30 rows structurally valid and
+complete usage. It found the intended TEST-01 weakness: positive time and correct
+version/variant do not prove the independent timestamp vector. The controller
+adjudicated that finding against retained faulty/fixed native controls. Other
+whole-root findings were retained but were not counted as validated test-repair
+benefits or repaired outside the selected file.
+
+The fresh writer received that supported finding, the unchanged full source,
+contract, and complete language baseline. It did not receive the expected patch
+or historical faulty implementation. Its generated tests passed current code and
+failed both decoding and encoding assertions on the historical defect. Production
+hashes stayed unchanged. This supports a narrow existing review-to-repair path;
+it does not establish a general repair rate or added-skill benefit.
+
+A separate known gap remained: the initial full-source reviewer did not report the
+candidate test's node-label cleanup leak. The generated repair retained that leak.
+A native child-test probe failed with the model repair and passed after a separate
+controller-authored restoration. That restoration is not credited to the model.
+The complete TEST-02 duty and full policy acceptance remain unproved.
+
+This supported miss triggered a follow-up under the user's research authorization:
+repeat the current prompt on identical inputs first. Only if the miss persists,
+compare a narrow instruction to trace test-helper side effects and cleanup. Do not
+supply the leaked field, target filename, expected finding, or repair patch. Keep
+model, reasoning, full rule inventory, source, and schema fixed. This is a targeted
+post-hoc comparison, not an unbiased benchmark or proof of general superiority.
+
+The repeated current review used the exact same prompt bytes, model, reasoning,
+schema, and request. It again found the timestamp assertion gap and now identified
+the candidate's omitted node-label restoration with correct source citations.
+Both reports were structurally valid. The independently reproduced cleanup control
+supports this additional finding. The initial miss and successful repeat show
+variation on this case; they do not measure an error rate or justify an automatic
+second review in WBC.
+
+The conditional added-instruction arm was not dispatched because the unchanged
+repeat found the gap. No extra skill, reviewer wording, or baseline rule is credited
+for that result. A second fresh repair writer receives both supported findings
+against the original candidate source. It may repair only that file; findings
+about other test files remain outside its scope.
+
+### Completed result and product decision
+
+| Stage | Observed outcome |
+| --- | --- |
+| Current review, first call | Supported timestamp assertion finding; candidate node-label cleanup gap missed. |
+| First fresh repair | Correct implementation passed; historical decoding and encoding defects failed through assertions. Cleanup probe still failed. |
+| Identical current review, second call | Both timestamp and candidate cleanup gaps found with valid citations. |
+| Second fresh repair | Correct implementation and cleanup probe passed; historical decoding and encoding defects still failed through assertions. |
+| Added isolation instruction | Not dispatched; the unchanged reviewer found the gap on repeat. |
+
+Seven native scoring executions ran in the live trial: two for the first model
+repair, two for its cleanup comparison, and three for the second model repair.
+All matched their recorded expectations. The controller-only restoration remains
+separate from both model outputs. The second generated file restored the node label
+without receiving that controller patch. Production source hashes stayed unchanged.
+
+The new evidence supports existing review and supported-finding repair on this
+selected Go case. It also shows a specific omission on the first review despite
+adequate source, followed by detection on an identical repeat. No statistical error
+rate, Rust repair result, full policy acceptance, native skill selection, general
+quality improvement, or benefit from automatic repeat reviews is established.
+The full-root reports include other findings outside the selected repair scope;
+structural validation is not independent confirmation of all those findings.
+
+Decision: keep the current skill, rule set, reviewer prompt, and CLI responsibilities.
+Do not adopt the proposed skill clarification or a pstack-style suite from these
+results. No new product change is ready for approval. Further research should
+start from another concrete failure and a controlled comparison, not from a desire
+to add a mechanism. The confirmed earlier parser fix remains valid and separate.
+
+All four model calls completed with reconciled receipts: 83,367 tokens for the first
+review, 49,825 for its repair, 84,143 for the identical review repeat, and 50,986 for
+the second repair. New known usage is 268,321 tokens with no new unknown request.
+Combined known usage is 711,016 tokens plus the two historical unresolved requests.
+There is no aggregate research ceiling; a complete lifetime total remains unknown.
+All owned process cleanup completed, diagnostic profile identities were unchanged,
+and the temporary authentication reference was removed.

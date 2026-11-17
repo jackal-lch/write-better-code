@@ -202,6 +202,13 @@ controls remain unchanged. The later
 two supported findings but stopped at a new incomplete receipt. Its research-only
 legacy-usage exception does not change product admission or qualify new behavior.
 
+The subsequent [authorized review-to-repair trial](DEVELOPMENT-PLAN.md#authorized-live-review-to-repair-trial)
+used complete source and existing rules on one Go case. Model-written repairs
+rejected the historical defect while accepting correct code. A cleanup gap was
+missed on the first review and found on an identical repeat. This supports narrow
+feasibility, not a general accuracy rate, added-skill benefit, or automatic repeat
+review. Its research-only usage exception does not change product admission.
+
 An experiment is not a product release qualification. Use the development plan
 for delivered and verified capability. Do not infer installer, compaction, or
 additional native-host support from the documented design.
