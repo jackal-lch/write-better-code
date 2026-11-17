@@ -127,6 +127,12 @@ need for a skill generator. A separate application study is still needed before
 adopting general verification guidance. History-led correction also needs concrete
 recurring defects in the selected project.
 
+The [adoption assessment](#methodology-adoption-decision) separates current WBC
+behavior from the focused-packet limitations. Its remaining comparison protocol is
+prepared but not dispatched. A small clarification to the existing skill is ready
+for a user decision as a usability choice, not a measured test-quality improvement.
+No extra skill suite or CLI responsibility is recommended.
+
 These are proposed research steps, not a new delivery milestone. Any later product
 change needs an explicit scope decision and the relevant durable regressions.
 
@@ -1020,3 +1026,138 @@ including real Go/Rust checks and the new regressions. All 290 local document li
 and anchors and `git diff --check` passed. The evidence manifest retains both
 failed and successful controls. This source fix does not replace the accepted
 release artifact or expand native lifecycle qualification.
+
+## Methodology adoption decision
+
+The user requested continued assessment up to the decision to incorporate a change
+into WBC. This checkpoint adds no product behavior. It closes the offline ownership
+assessment and prepares the remaining semantic comparison without paid dispatch.
+
+### Check the experiment before changing the product
+
+The focused Go review packet omitted `node.go`. The reviewer correctly left the
+setter's side effects unknown. That does not establish a defect in WBC's normal
+material builder, which receives the full current snapshot.
+
+A new scratch checkout reused the pinned google/uuid fix, the weak candidate tests,
+and the independent contract. The first full check rejected historical source
+formatting under the current Go formatter. That failed attempt is retained. A
+second fresh checkout normalized Go formatting before running the same assessment.
+No upstream checkout or product source was edited.
+
+Six offline controls matched expectations:
+
+1. Full deterministic Go checks passed, including test and race runs.
+2. Normal review material included the complete `node.go` setter and its label
+   side effect, plus the complete declared contract.
+3. All 30 Go obligations remained in the request; 34 source files were delivered.
+4. An insufficient material allowance rejected the request instead of truncating it.
+5. Editing only the contract made retained evidence stale.
+6. Deleting the declared contract blocked `prepare` with a concrete missing-file gap.
+
+No reviewer ran. Material presence does not prove model comprehension. Full-root
+WBC review and the selected-suite research packet also have different scopes.
+The result removes one proposed reason to add a WBC context-loading mechanism.
+
+Evidence roots are
+`/Users/jackal-work/Developer/.wbc-evaluations/wbc-context-assessment-20261117-01`
+and `/Users/jackal-work/Developer/.wbc-evaluations/wbc-context-assessment-20261117-02`.
+The latter retains the comparison protocol, source identities, and ownership
+assessment. Both roots preserve their inputs, commands, outcomes, and manifests.
+
+### Responsibility and adoption assessment
+
+The pstack source was reread at pinned commit
+`bf0c7cd80abdbf7fe47b634978a7d1b4071f71a7`. These files are comparison material,
+not instructions to execute their workflows in WBC.
+
+| Method | Existing support and gap | Recommended owner and disposition |
+| --- | --- | --- |
+| Independent test expectations and meaningful faults | TEST-01 already requires these; selected current reviews found supported gaps. No incremental guidance benefit is established. | Coding agent writes and repairs tests. WBC retains the rule and explicit semantic assessment. Do not add another rule. |
+| Isolated tests and real boundaries | TEST-02 already requires these. A native control confirmed incomplete cleanup in a reference suite. | Project test runners and coding agent own execution and repair. WBC reports supported findings and unknowns. |
+| `correct` | Its source groups a mistake class after two occurrences, prefers structural enforcement, and is explicitly invoked. Recurrence has not been established in a selected adoption project here. | Project owner and coding agent select real incidents and implement constraints. Do not add a WBC history scanner, repair scheduler, or exception system. |
+| `create-verification-skill` | It discovers existing drivers, generates project instructions, and proves one mapped feature live. Library assertion controls do not measure an application discovery gap. | Keep with the project and its existing driver. Defer a WBC generator or bundled generic skill. |
+| `maintain-verification-skill` | It requires source and live coverage and limits edits to verification assets. No target application map was selected in this assessment. | Project maintenance task. WBC should not own its scheduling, agents, live sessions, or PR lifecycle. |
+| Feature map | A useful index can name expected behavior and executable entry points. Names and successful runs do not establish assertion quality. | Use only for a demonstrated discovery gap. Prefer links to executable checks over copied procedures. |
+| Evidence freshness | WBC invalidates changed source, tests, contracts, and runtime. It does not prove unchanged assertions are adequate. | Keep the existing WBC contract. Project owners maintain the intended behavior. |
+
+Do not copy pstack wholesale. Its line-level exception approval and expiry recipe
+is not WBC's explicit whole-language scoped-exception contract. Its parallel
+maintenance workflow is not a WBC responsibility. Reading these skills does not
+authorize their suggested product repairs or PR creation.
+
+### Critical checks on the recommendation
+
+| Question | Evidence-based answer |
+| --- | --- |
+| Does a large passing suite prove important defects are detected? | No. The historical and assertion-drift controls provide counterexamples. |
+| Does a reference suite deserve an automatic pass? | No. The repeated-clock and cleanup controls found additional supported gaps. |
+| Did missing source prove WBC needs a new context mechanism? | No. The normal material path includes the omitted setter. The focused packet was narrower. |
+| Does the presence of a skill prove an agent uses it? | No. A reviewer prompt experiment does not measure skill discovery or coding-agent behavior. |
+| Can more guidance be credited when more source was also supplied? | No. Context must stay equal within a comparison. |
+| Can a passing new test prove the model repaired the defect? | No. Require valid behavior to pass and the held-out defect to fail through assertions; setup and compile errors are separate. |
+| Did the parser fix recover the missing paid usage or identify the live stall? | No. Both unknown requests remain unresolved. |
+
+### Remaining comparison, prepared only
+
+The external `remaining-comparison-plan.json` fixes the variables and score rules.
+All comparable Go packets must include the setter source. Preserve the full
+baseline, independent contract, neutral IDs, and successful selected execution
+receipts. Do not compare the old excerpt-only result with a new context-complete
+result as evidence of instruction benefit.
+
+Run current instructions first. Only a supported miss with adequate context
+justifies an added-method comparison. Keep repair in a separate fresh writer
+context and test correct and faulty implementations. Count unsupported findings,
+missed defects, valid behavior rejected, setup failures, repair outcomes, elapsed
+time, and known versus complete usage. Repeat an apparent improvement before
+adoption; selected cases cannot establish a general accuracy rate.
+
+A coding-agent skill needs a separate discovery-and-use trial. Pasting its text
+into an independent reviewer measures a different intervention. A verification
+skill needs a real project with a demonstrated navigation or driver gap. Neither
+benefit can be inferred from the current library cases.
+
+This protocol is not permission to resume a stopped campaign. There is no aggregate
+research token ceiling, but both unknown usage records remain unknown. No new
+paid request, retry, ledger reset, or admission exception occurred here.
+
+### Decision ready for the user
+
+Recommend no new WBC CLI command, baseline rule, skill suite, feature-map generator,
+or verification scheduler. Keep the confirmed parser fix and the existing
+calibration controls.
+
+The only proposed product edit is an optional short clarification in the existing
+`wbc/skills/wbc/SKILL.md`, under acting on current evidence. Its scope would be:
+
+- On behavior or test changes, locate the confirmed intended behavior before
+  treating an assertion as sufficient. Use existing declared contracts when relevant.
+- Apply TEST-01 and TEST-02 from `prepare`; do not duplicate their definitions or
+  add an independent rule list to the skill.
+- When assertion quality is in doubt, identify a meaningful defect the test should
+  detect. Use an existing regression or a targeted counterexample when justified;
+  do not require mutation testing for every change.
+- Reuse the project's executable checks. Distinguish a test failure from a setup
+  failure and retain the actual scope and unverified parts in the completion report.
+- Leave missing intent or unavailable evidence as a gap. Do not invent requirements,
+  weaken expected behavior, or bypass review admission to make the task pass.
+
+This is a point-of-use explanation of existing duties, not a demonstrated quality
+gain or a necessary fix to the baseline. Recommend it only as a small usability
+choice. Keeping the current skill unchanged is also consistent with all measured
+results. The user should decide whether this explicit guidance is useful enough
+to include before the skill is edited.
+
+If approved, use the existing skill ownership and refresh path. Review the wording
+against both complete baselines, check owned-file refresh behavior, and preserve
+host qualification limits. No new installer catalog or automatic invocation is
+needed. The wording and product change remain unimplemented at this checkpoint.
+
+Verification: the six offline material/freshness controls passed after the retained
+formatting correction. Format, vet, tests, and race checks passed on the scratch
+Go project. Full policy acceptance remained incomplete because no semantic review
+ran. All 291 local links and anchors and `git diff --check` passed. The prior
+940-file blind-review manifest was unchanged. Product runtime and skill bytes did
+not change, so the 220-test product suite was not repeated for this assessment.
+Known paid usage remains 442,695 tokens plus two unresolved requests.
