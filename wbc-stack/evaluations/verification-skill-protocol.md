@@ -1,7 +1,9 @@
 # Verification skill evaluation protocol
 
-Status: Prepared for review. No candidate generation, independent agent trial,
-oracle qualification, or value assessment has run under this protocol.
+Status: Executed on 2026-11-17. All 24 independent runs and their scoring are
+complete. See [results and limits](verification-skill-results.md). The protocol
+below preserves the criteria defined before execution; recorded execution settings
+and case edits are retained in the external frozen manifest.
 
 ## Decision and question
 

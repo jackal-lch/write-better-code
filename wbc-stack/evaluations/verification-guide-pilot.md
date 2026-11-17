@@ -4,8 +4,9 @@ Date: 2026-11-17
 
 Correction: The original recommendation to defer a verification skill based on
 this pilot is withdrawn. The experiment tested CLI behavior, not the incremental
-value of a skill. Adoption remains unevaluated. The execution results below are
-retained as evidence of those operations only.
+value of a skill. It did not evaluate adoption. The execution results below are
+retained as evidence of those operations only. The later
+[independent experiment](verification-skill-results.md) records separate results.
 
 ## Method and scope
 

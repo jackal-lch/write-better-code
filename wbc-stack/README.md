@@ -94,8 +94,11 @@ establish improvement over work without the skill or validate the revised wordin
 
 The [verification-guide pilot](evaluations/verification-guide-pilot.md) tested a
 CLI journey through a shared driver. It did not evaluate skill value. Its adoption
-recommendation is withdrawn. The [replacement protocol](evaluations/verification-skill-protocol.md)
-defines the independent comparison; it has not been executed.
+recommendation is withdrawn. The [replacement experiment](evaluations/verification-skill-results.md)
+completed 24 independent runs. Both arms detected all assigned defects, with no
+false alarms or unsupported completion claims. No measured quality gain supported
+adding a general verification skill. Timing differed, but coverage and preparation
+cost prevent a net-efficiency claim. No new skill was installed.
 
 ## Provenance
 

@@ -144,6 +144,9 @@ The [verification-guide pilot](../wbc-stack/evaluations/verification-guide-pilot
 ran the same real CLI journey through existing resources and a temporary guide.
 Both sets of 12 operations and file assertions passed. That did not evaluate skill
 value. The adoption recommendation based on it is withdrawn. The
-[replacement experiment protocol](../wbc-stack/evaluations/verification-skill-protocol.md)
-is prepared for review, not executed. Adoption remains unevaluated. No verification
-or maintenance skill was added; WBC scope is unchanged.
+[replacement experiment](../wbc-stack/evaluations/verification-skill-results.md)
+completed 24 independent runs with qualified oracles and separate scoring. Both
+arms detected all four assigned defects, with no false alarms or unsupported
+completion claims. No repeated quality gain met the general-skill adoption
+criterion. Guide runs were shorter but often narrower; net cost remains unproven.
+No verification or maintenance skill was added. WBC product scope is unchanged.
