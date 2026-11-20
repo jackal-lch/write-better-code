@@ -1,10 +1,21 @@
 # WBC Stack
 
-Optional development skills maintained in the WBC repository. WBC remains a
-standalone product. Installing, updating, or removing WBC does not install or
-manage these skills. Stack skills can be used without WBC.
+Optional development guidance and skills maintained in the WBC repository.
+WBC remains a standalone product. Installing, updating, or removing WBC does
+not install or manage Stack guidance. You can use the guidance and skills
+without WBC.
 
 Start with demonstrated task gaps; keep a skill only if actual use supports it.
+
+## Copyable repository guidance
+
+Use [AGENTS.example.md](AGENTS.example.md) as a source for your repository's
+`AGENTS.md`. Copy the sections that fit the project into its existing
+instructions. Keep project-specific commands and requirements in the project.
+
+Get the example from the WBC Stack source. Installing an individual skill
+copies only that skill. Each repository owns its adopted instructions and can
+review Stack updates before applying them.
 
 ## First skill
 
