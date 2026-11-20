@@ -64,7 +64,8 @@ class NativeTests(unittest.TestCase):
     def test_rust_integration_target_dependency_feature(self):
         selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
                      "scope": {"resources": "src/endpoints"}}
-        save(self.rust / ".wbc.json", {"schema_version": 2, "rust": {"members": ["wbc-test"]}, "rulesets": [selection]})
+        options = {"members": ["wbc-test"], "features": ["local"]}
+        save(self.rust / ".wbc.json", {"schema_version": 2, "rust": options, "rulesets": [selection]})
         entry = self.rust / "src/endpoints/credits/api.rs"
         entry.parent.mkdir(parents=True)
         entry.write_text("pub const VALUE: usize = 1;\n")
@@ -77,11 +78,12 @@ class NativeTests(unittest.TestCase):
         target.parent.mkdir()
         target.write_text("".join(f"#[test]\nfn {name}() {{}}\n" for name in ("first", "second", "third")))
         manifest = self.rust / "Cargo.toml"
-        config = (manifest.read_text() + '\n[[test]]\nname="credits_api"\nrequired-features=["flags/http"]\n'
+        config = (manifest.read_text() + '\n[[test]]\nname="credits_api"\nrequired-features=["flags/http", "local"]\n'
+                  + '\n[features]\nlocal=[]\n'
                   + '\n[dependencies]\nflags={ path="flags", features=["http"] }\n')
         manifest.write_text(config)
         subprocess.run(["cargo", "fmt", "--all"], cwd=self.rust, check=True)
-        listed = subprocess.check_output(["cargo", "test", "--offline", "-p", "wbc-test", "--test", "credits_api",
+        listed = subprocess.check_output(["cargo", "test", "--offline", "-p", "wbc-test", "--features", "local", "--test", "credits_api",
                                           "--", "--list"], cwd=self.rust, text=True)
         self.assertIn("3 tests, 0 benchmarks", listed)
         enabled = self.call("rust")
@@ -90,20 +92,26 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(duty["deterministic_status"], "pass")
         self.assertIn("first, second, third", duty["reason"])
 
-        manifest.write_text(config.replace(', features=["http"]', ''))
-        disabled = self.call("rust")
-        self.assertEqual(disabled["exit_code"], 1)
-        duty = disabled["obligations"][-2]
-        self.assertEqual(duty["deterministic_status"], "violation")
-        self.assertIn("inactive", duty["reason"])
-        self.assertIn("flags/http", duty["reason"])
+        def assert_discovery_failure(status, reason):
+            checked = self.call("rust")
+            retained = self.call("rust", "status")
+            self.assertEqual(checked["evidence_path"], retained["evidence_path"])
+            for result in (checked, retained):
+                self.assertEqual(result["exit_code"], 1)
+                duty = next(row for row in result["obligations"] if row["id"] == "STRUCT-02")
+                self.assertEqual(duty["deterministic_status"], status)
+                self.assertIn(reason, duty["reason"])
+                findings = [f for f in result["findings"] if "STRUCT-02" in f["rule_ids"]]
+                self.assertEqual(bool(findings), status == "violation")
 
+        manifest.write_text(config.replace(', features=["http"]', ''))
+        assert_discovery_failure("violation", "Cargo requires `flags/http`, `local`")
         manifest.write_text(config)
-        target.write_text('compile_error!("inventory unavailable");\n')
-        failed = self.call("rust")
-        duty = failed["obligations"][-2]
-        self.assertEqual(duty["deterministic_status"], "unknown")
-        self.assertIn("inventory unavailable", duty["reason"])
+        for message in ("inventory unavailable",
+                        "target `credits_api` in package `wbc-test` requires the features: `flags/http`, `local`"):
+            with self.subTest(compiler_message=message):
+                target.write_text(f'compile_error!("{message}");\n')
+                assert_discovery_failure("unknown", f"Compiler error while building tests/credits_api.rs: {message}")
 
     def test_rust_layout_descriptor_selects_the_entry_module(self):
         from wbc import __file__ as runtime

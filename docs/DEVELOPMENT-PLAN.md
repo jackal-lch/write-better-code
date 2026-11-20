@@ -509,7 +509,9 @@ the remaining baseline.
 ### Post-structure audit follow-up
 
 The Rust profile now asks Cargo to list tests for the selected target when it
-requires a dependency feature. The early duty summary uses the placement
+requires a dependency feature. Cargo build events distinguish compiler errors
+from target selection failures in both check and retained status.
+The early duty summary uses the placement
 diagnostics for both languages. Go resolves direct generic handlers. Rust uses
 the profile entry filename for module resolution. The installed-package
 controls cover the Go inspector and the project skill. The Stage 6 agent

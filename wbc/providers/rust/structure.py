@@ -88,6 +88,24 @@ def library_modules(root, resources, library, command, flags, env, folder, timeo
     return entries(root, library, resources, cfg, inputs, LAYOUT["entry"])
 
 
+def libtest_lines(stdout, receipt, companion):
+    """Read Cargo build events before the selected harness prints its inventory."""
+    lines = iter(stdout.splitlines())
+    for line in lines:
+        event = json.loads(line)
+        require(isinstance(event, dict), f"Invalid Cargo build event for {companion}")
+        if event.get("reason") == "compiler-message":
+            message = event.get("message")
+            require(isinstance(message, dict) and isinstance(message.get("message"), str),
+                    f"Invalid Cargo compiler message for {companion}")
+            if message.get("level") == "error":
+                raise Gap(f"Compiler error while building {companion}: {message['message'][:1500]}")
+        if event.get("reason") == "build-finished":
+            require(event.get("success") is True and receipt["exit_code"] == 0, execution_reason(receipt))
+            return [line for line in lines if line]
+    raise Gap(f"Missing Cargo build completion for {companion}. {execution_reason(receipt)}")
+
+
 def discover(root, package, workspace, companion, command, flags, env, folder, timeout, receipts):
     targets = [t for t in package["targets"] if t["kind"] == ["test"]
                and Path(t["src_path"]).relative_to(workspace) == companion]
@@ -98,19 +116,22 @@ def discover(root, package, workspace, companion, command, flags, env, folder, t
     manifest = root / Path(package["manifest_path"]).relative_to(workspace)
     spec = next((t for t in tomllib.loads(manifest.read_text()).get("test", []) if t["name"] == target["name"]), {})
     require(spec.get("harness", True), f"Custom test harness for {companion} has no supported test inventory")
-    argv = [command[0], "test", *command[1:], *flags, "--test", target["name"], "--", "--list"]
+    from ...rulesets.evidence import verified_output, verified_stdout
+    argv = [command[0], "test", *command[1:], *flags, "--test", target["name"], "--message-format=json", "--", "--list"]
     lists = []
     for mode in ("all", "ignored"):
         receipt = run(argv + (["--ignored"] if mode == "ignored" else []), root, env, folder / mode, timeout)
         receipts.append(receipt)
-        if mode == "all" and receipt["status"] == "completed" and receipt["exit_code"] == 101:
-            from ...rulesets.evidence import verified_output
+        require(receipt["status"] == "completed", execution_reason(receipt))
+        stdout = verified_stdout(receipt).decode()
+        # Cargo rejects an inactive target before emitting any build events.
+        if mode == "all" and receipt["exit_code"] == 101 and not stdout:
             required = ", ".join(f"`{f}`" for f in target.get("required-features", []))
             diagnostic = f"error: target `{target['name']}` in package `{package['name']}` requires the features: {required}"
-            if required and diagnostic in verified_output(receipt, "stderr").decode().splitlines():
+            errors = [line for line in verified_output(receipt, "stderr").decode().splitlines() if line.startswith("error:")]
+            if required and errors == [diagnostic]:
                 return "violation", f"Integration target {companion} is inactive. Cargo requires {required}."
-        stdout = cargo_output(receipt)
-        lines = [line for line in stdout.splitlines() if line]
+        lines = libtest_lines(stdout, receipt, companion)
         summary = re.fullmatch(r"(\d+) tests?, (\d+) benchmarks?", lines.pop()) if lines else None
         tests = {line.removesuffix(": test") for line in lines if line.endswith(": test")}
         benches = [line for line in lines if line.endswith(": benchmark")]

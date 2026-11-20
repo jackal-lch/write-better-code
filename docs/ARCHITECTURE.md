@@ -878,7 +878,10 @@ in the same member. The provider selects that package and test target explicitly
 It compares the complete and ignored libtest listings under the active options.
 A required feature can belong to a dependency. Cargo can reject the selected
 test target with a diagnostic naming the package, target and required features.
-That diagnostic establishes inactivity. Other inventory failures leave a gap.
+The provider requests Cargo JSON build events. It accepts the feature diagnostic
+from Cargo stderr only when Cargo exits 101 before emitting any build events.
+A compiler error leaves discovery unknown. After a successful build and command,
+the provider reads the libtest inventory that follows the build events.
 At least one non-ignored test must remain. A zero-test target fails. Custom
 harnesses and unreadable inventories leave a discovery gap. Each check retains
 the command receipts, compiler outputs and a digest-bound observation report.
