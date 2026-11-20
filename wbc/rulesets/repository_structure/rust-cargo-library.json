@@ -6,7 +6,7 @@
   "rules": [
     {
       "id": "STRUCT-01", "duty": "deterministic", "title": "Locate the resource entry",
-      "requirement": "Place the entry of each endpoint resource in its canonical api.rs.",
+      "requirement": "Place each endpoint resource entry at the path specified by the selected layout.",
       "applicability": "Immediate resource directories and active children of the selected endpoint module.",
       "exceptions": "An exact scoped project exception can exclude this duty.",
       "evidence": "Expected entry, observed files and resolved module location when available."

@@ -228,7 +228,7 @@ class Module:
         return found, " ".join(dict.fromkeys(gaps)) or None
 
 
-def entries(root, library, resources, cfg, inputs):
+def entries(root, library, resources, cfg, inputs, entry_filename):
     require(resources.is_relative_to(library.parent) and resources != library.parent,
             f"Cannot map {resources} to an endpoint module below {library.parent}")
     require(library in inputs, f"Library root {library} missing from compiler inputs")
@@ -241,14 +241,14 @@ def entries(root, library, resources, cfg, inputs):
     result = {}
     children, gap = node.children(root, cfg, inputs)
     for name, resource in children.items():
-        canonical = resources / name / "api.rs"
+        canonical = resources / name / entry_filename
         try:
             if resource.file == canonical and resource.body is None:
                 entry = resource
             else:
                 modules, missing = resource.children(root, cfg, inputs)
-                entry = modules.get("api") or next((m for m in modules.values()
-                                                    if m.body is None and m.file == canonical), None)
+                entry = modules.get(canonical.stem) or next((m for m in modules.values()
+                                                            if m.body is None and m.file == canonical), None)
                 if entry is None and missing:
                     raise Gap(missing)
             if entry is not None:

@@ -85,7 +85,7 @@ def library_modules(root, resources, library, command, flags, env, folder, timeo
             source = (root / name).resolve()
             require(source.is_relative_to(root), f"Library compiler input is outside the snapshot: {name}")
             inputs.add(source.relative_to(root))
-    return entries(root, library, resources, cfg, inputs)
+    return entries(root, library, resources, cfg, inputs, LAYOUT["entry"])
 
 
 def discover(root, package, workspace, companion, command, flags, env, folder, timeout, receipts):

@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import shutil
 import signal
 import subprocess
 import sys
@@ -103,6 +104,38 @@ class NativeTests(unittest.TestCase):
         duty = failed["obligations"][-2]
         self.assertEqual(duty["deterministic_status"], "unknown")
         self.assertIn("inventory unavailable", duty["reason"])
+
+    def test_rust_layout_descriptor_selects_the_entry_module(self):
+        from wbc import __file__ as runtime
+        variant = self.base / "runtime"
+        package = variant / "wbc"
+        shutil.copytree(Path(runtime).parent, package, ignore=shutil.ignore_patterns("__pycache__"))
+        descriptor = package / "rulesets/repository_structure/rust-cargo-library.json"
+        layout = json.loads(descriptor.read_text())
+        self.assertEqual(layout["entry"], "api.rs")
+        layout["entry"] = "endpoint.rs"
+        save(descriptor, layout)
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
+                     "scope": {"resources": "src/endpoints"}}
+        save(self.rust / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        entry = Path("src/endpoints/credits/endpoint.rs")
+        (self.rust / entry.parent).mkdir(parents=True)
+        (self.rust / entry).write_text("pub const VALUE: usize = 1;\n")
+        (self.rust / "src/lib.rs").write_text("pub mod endpoints;\n")
+        (self.rust / "src/endpoints/mod.rs").write_text('#[path = "credits/endpoint.rs"]\npub mod credits;\n')
+        (self.rust / "tests").mkdir()
+        (self.rust / "tests/credits_api.rs").write_text(
+            "#[test]\nfn credits() {\n    assert_eq!(wbc_test::endpoints::credits::VALUE, 1);\n}\n")
+        subprocess.run(["cargo", "test", "--offline"], cwd=self.rust, check=True, capture_output=True)
+        args = ["--language", "rust", "--project", str(self.rust), "--state", str(self.state), "--json"]
+        cli = [sys.executable, "-m", "wbc"]
+        prepared = json.loads(subprocess.check_output([*cli, "prepare", *args], cwd=variant))
+        guidance = prepared["structure_guidance"]
+        self.assertEqual(guidance["entry"], "src/endpoints/<resource>/endpoint.rs")
+        self.assertEqual((guidance["example"]["source"], guidance["example"]["entry"]), ("local", str(entry)))
+        checked = json.loads(subprocess.check_output([*cli, "check", *args], cwd=variant))
+        self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]], ["pass"] * 3)
+        self.assertIn(str(entry), checked["obligations"][-1]["observation"]["locations"])
 
     def test_rust_item_macro_cfg_and_sibling_order(self):
         selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
