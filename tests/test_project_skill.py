@@ -2,7 +2,6 @@
 import json
 import unittest
 from importlib.resources import files
-from pathlib import Path
 from unittest.mock import patch
 
 import test_installation

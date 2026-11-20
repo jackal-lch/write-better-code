@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from wbc.common import inventory
 from pathlib import Path
-from d4_native_campaign import verify_native, NativeClient, verify_frozen_files, verify_setup, provider_command, verify_native_executable
+from d4_native_campaign import verify_native, NativeClient, verify_frozen_files, verify_setup, provider_command
 from d4_trial_control import TrialControl
 
 

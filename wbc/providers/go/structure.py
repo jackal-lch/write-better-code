@@ -39,13 +39,32 @@ def placement(root, directories, folder, *, scope=None, selection=None):
                "input_scope": evidence, "diagnostics": diagnostics, "rule_ids": [rule["id"]]}
 
 
+def unselected_resources(root, selection, receipt):
+    from ...rulesets.evidence import verified_stdout
+    pending = {root / d for d in directories(root, selection)
+               if any((root / p).is_file() for p in paths(d))}
+    if not pending:
+        return []
+    data = verified_stdout(receipt).decode()
+    decoder = json.JSONDecoder()
+    pos = 0
+    while pos < len(data):
+        if data[pos].isspace():
+            pos += 1
+            continue
+        package, pos = decoder.raw_decode(data, pos)
+        if "./..." in package.get("Match", []):
+            pending.discard(Path(package["Dir"]))
+    return sorted(p.relative_to(root) for p in pending)
+
+
 def evaluate(root, selection, env, tools, options, folder, timeout, *, scope=None):
     go = tools.get("go", {})
     if not go.get("available"):
         return {"status": "unknown", "reason": "Go is unavailable for router and test discovery"}
-    fields = "Dir,ImportPath,Name,Export,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,ForTest,DepOnly"
-    selected = run([go["path"], "list", *build_flags(options), "-test", "-export", "-deps",
-                    "-json=" + fields, "./..."], root, env, folder / "selection", timeout, output_limit=32 * 1024 * 1024)
+    fields = "Dir,ImportPath,Name,Export,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,ForTest,DepOnly,Match"
+    listing = [go["path"], "list", *build_flags(options), "-test", "-export", "-json=" + fields]
+    selected = run([*listing, "-deps", "./..."], root, env, folder / "selection", timeout, output_limit=32 * 1024 * 1024)
     if selected["status"] != "completed" or selected["exit_code"] != 0:
         return {"status": "unknown", "reason": "Cannot resolve active Go build: " + execution_reason(selected),
                 "selection_receipt": selected}
@@ -55,13 +74,23 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope=Non
     checker = Path(__file__).with_name("servemux.go")
     # Run the inspector for the host. Its inputs describe the selected target.
     host = {**env, "GOOS": "", "GOARCH": "", "CGO_ENABLED": "0", "GO111MODULE": "off"}
-    argv = [go["path"], "run", str(checker), selected["stdout"], str(DESCRIPTOR),
-            selection["scope"]["resources"], selection["scope"]["router"], checksum, tools["environment"]["GOARCH"]]
+    argv = [go["path"], "run", str(checker), str(DESCRIPTOR), selection["scope"]["resources"],
+            selection["scope"]["router"], tools["environment"]["GOARCH"], selected["stdout"], checksum]
+    try:
+        missing = unselected_resources(root, selection, selected)
+    except (ValueError, OSError, KeyError) as error:
+        return {"status": "unknown", "reason": f"Cannot read Go package selection: {error}", "selection_receipt": selected}
+    resource_receipts = []
+    for index, directory in enumerate(missing):
+        receipt = run([*listing, "./" + directory.as_posix()], root, env, folder / f"resource-{index}", timeout)
+        resource_receipts.append(receipt)
+        if receipt["status"] == "completed" and receipt["exit_code"] == 0 and receipt["stdout"] in receipt["artifacts"]:
+            argv.extend([receipt["stdout"], receipt["artifacts"][receipt["stdout"]]])
     receipt = run(argv, root, host, folder / "inspection", timeout)
     passed = receipt["status"] == "completed" and receipt["exit_code"] == 0
     return {"status": "pass" if passed else "unknown",
             "reason": "Read Go build, route and test observations." if passed else execution_reason(receipt),
-            "selection_receipt": selected, "receipt": receipt}
+            "selection_receipt": selected, "resource_receipts": resource_receipts, "receipt": receipt}
 
 
 def guidance(root, selection, env, binding, options, timeout):

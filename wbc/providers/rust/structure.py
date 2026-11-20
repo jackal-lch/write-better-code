@@ -8,7 +8,7 @@ import tomllib
 from ...common import Gap, copy_inputs, execution_reason, file_hash, inventory, require, run, save
 from ..structure import directories, restore_directories
 from . import build_flags, scope as cargo_scope
-from .modules import entries
+from .modules import entries, nfc_path_if_alias
 
 LAYOUT = json.loads((Path(__file__).parents[2] / "rulesets/repository_structure/rust-cargo-library.json").read_text())
 CHECK = "rust-cargo-library"
@@ -24,8 +24,9 @@ def member(scope, resources):
     require(len(packages) == 1, "The structure profile needs one selected Cargo member. Select it with rust.members.")
     package = packages[0]
     workspace = Path(metadata["workspace_root"])
-    directory = Path(package["manifest_path"]).parent.relative_to(workspace)
-    owners = [Path(p["manifest_path"]).parent.relative_to(workspace) for p in metadata["packages"]
+    resources = nfc_path_if_alias(workspace, resources)
+    directory = nfc_path_if_alias(workspace, Path(package["manifest_path"]).parent.relative_to(workspace))
+    owners = [nfc_path_if_alias(workspace, Path(p["manifest_path"]).parent.relative_to(workspace)) for p in metadata["packages"]
               if p["id"] in metadata["workspace_members"]]
     require(resources.is_relative_to(directory) and
             not any(d != directory and d.is_relative_to(directory) and resources.is_relative_to(d) for d in owners),
@@ -47,7 +48,7 @@ def placement(root, directories, folder, *, scope, selection):
     for index, (check, rule) in enumerate(zip(FILE_CHECKS, LAYOUT["rules"])):
         inspected, diagnostics = {}, []
         for directory in map(Path, directories):
-            expected = paths(directory, member_dir)[index]
+            expected = paths(nfc_path_if_alias(root, directory), member_dir)[index]
             siblings = sorted(str(p.relative_to(root)) for p in (root / expected.parent).glob("*.rs"))
             inspected[str(expected)] = siblings
             if not (root / expected).is_file():
@@ -84,7 +85,7 @@ def library_modules(root, resources, library, command, flags, env, folder, timeo
             require(not any(c in name for c in "\\$\n\r"), "Unsupported escaped path in library dep-info")
             source = (root / name).resolve()
             require(source.is_relative_to(root), f"Library compiler input is outside the snapshot: {name}")
-            inputs.add(source.relative_to(root))
+            inputs.add(nfc_path_if_alias(root, source.relative_to(root)))
     return entries(root, library, resources, cfg, inputs, LAYOUT["entry"])
 
 
@@ -108,7 +109,7 @@ def libtest_lines(stdout, receipt, companion):
 
 def discover(root, package, workspace, companion, command, flags, env, folder, timeout, receipts):
     targets = [t for t in package["targets"] if t["kind"] == ["test"]
-               and Path(t["src_path"]).relative_to(workspace) == companion]
+               and nfc_path_if_alias(root, Path(t["src_path"]).relative_to(workspace)) == companion]
     if not targets:
         return "violation", f"Declare an integration test target at {companion} in {package['name']}."
     require(len(targets) == 1, f"Multiple Cargo test targets use {companion}")
@@ -151,12 +152,12 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope):
     def row(rule, status, reason, *locations):
         rows.append({"rule": rule, "status": status, "reason": reason, "locations": [str(p) for p in locations]})
 
-    resources = Path(selection["scope"]["resources"])
+    resources = nfc_path_if_alias(root, Path(selection["scope"]["resources"]))
     try:
         package, member_dir, workspace = member(scope, resources)
         libs = [t for t in package["targets"] if set(t["kind"]) & {"lib", "rlib", "dylib", "staticlib", "cdylib"}]
         require(len(libs) == 1, f"Cannot identify one library target in {package['name']}")
-        library = Path(libs[0]["src_path"]).relative_to(workspace)
+        library = nfc_path_if_alias(root, Path(libs[0]["src_path"]).relative_to(workspace))
         require(tools.get("cargo", {}).get("available"), "Cargo is unavailable")
     except (KeyError, ValueError) as error:
         return {"status": "unknown", "reason": str(error)}
@@ -172,9 +173,10 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope):
     if gap:
         for rule in LAYOUT["rules"]:
             row(rule["id"], "unknown", gap, library)
-    names = sorted({Path(d).name for d in directories(root, selection)} | active.keys())
+    names = sorted({nfc_path_if_alias(root, Path(d)).name for d in directories(root, selection)} | active.keys())
     for name in names:
         entry, companion = paths(resources / name, member_dir)
+        companion = nfc_path_if_alias(root, companion)
         source, container, module_gap = active.get(name, (None, None, None))
         observed = source or container
         misplaced = source is not None and source != entry

@@ -1,7 +1,5 @@
 """Durability and reconciliation controls. No model requests or native trust bypass."""
-from copy import deepcopy
 import json
-import os
 from pathlib import Path
 import tempfile
 import threading

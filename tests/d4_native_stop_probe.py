@@ -1,5 +1,5 @@
 """Actual Codex host protocol with a loopback scripted provider. No paid model."""
-import argparse, datetime, hashlib, json, os, pathlib, queue, re, signal, subprocess, sys, threading, time, tomllib, urllib.parse
+import argparse, json, os, pathlib, queue, re, signal, subprocess, threading, time, tomllib, urllib.parse
 from d4_stop_protocol import is_response
 from d4_preparation import observe
 parser = argparse.ArgumentParser(description=__doc__)

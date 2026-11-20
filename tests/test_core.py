@@ -4,15 +4,14 @@ import io
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from wbc.cli import human, main
-from wbc.common import Gap, inventory, run, save
-from wbc.core import digest, operate, read_pack, verdict
+from wbc.common import run, save
+from wbc.core import operate, read_pack, verdict
 from wbc.providers import go
 from wbc.review_protocol import material
 from wbc.rulesets import CATALOG, Profile

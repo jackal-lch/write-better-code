@@ -1,5 +1,5 @@
 """Loopback-only scripted transport. No forwarding and no model inference."""
-import argparse, http.server, json, pathlib, sys, time, threading
+import argparse, http.server, json, pathlib, time, threading
 from d4_stop_protocol import scripted_step
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--base', type=pathlib.Path, required=True)

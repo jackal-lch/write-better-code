@@ -57,6 +57,85 @@ class NativeTests(unittest.TestCase):
         from go_structure_trial import trial
         trial(self.profile_cli(), self.base)
 
+    def test_go_resource_omitted_by_package_wildcard(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
+                     "scope": {"resources": "resources", "router": "router/routes.go"}}
+        save(self.go / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        resource = self.go / "resources/_credits"
+        resource.mkdir(parents=True)
+        (resource / "api.go").write_text("package credits\n\nimport \"net/http\"\n\n"
+                                         "func Handle(http.ResponseWriter, *http.Request) {}\n")
+        router = self.go / "router/routes.go"
+        router.parent.mkdir()
+        router.write_text('package router\nimport ("net/http"; "example.test/check/resources/_credits")\n'
+                          'func Routes(mux *http.ServeMux) { mux.HandleFunc("GET /_credits", credits.Handle) }\n')
+        subprocess.run(["gofmt", "-w", router], check=True)
+        companion = resource / "api_test.go"
+        for source, expected, code in (('import "testing"\n\nfunc TestResource(t *testing.T) {}\n', "pass", 0),
+                                       ("", "violation", 1), ("var _ = missing\n", "unknown", 2)):
+            with self.subTest(discovery=expected):
+                companion.write_text("package credits_test\n" + ("\n" + source if source else ""))
+                prepared = self.call("go", "prepare")
+                self.assertEqual(prepared["structure_guidance"]["example"]["source"], "local" if code == 0 else "packaged")
+                checked = self.call("go")
+                retained = self.call("go", "status")
+                self.assertEqual(checked["exit_code"], code, checked["findings"])
+                self.assertEqual(retained["exit_code"], 1 if code == 1 else 2)
+                self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
+                self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]], ["pass", expected, "pass"])
+                check = next(c for c in checked["checks"] if c["id"] == "go-servemux")
+                receipt, = check["resource_receipts"]
+                self.assertIn("./resources/_credits", receipt["argv"])
+                if expected == "pass":
+                    self.assertIn("TestResource", checked["obligations"][-2]["reason"])
+                    Path(receipt["stdout"]).write_text("changed")
+                    invalid = self.call("go", "status")
+                    self.assertEqual(invalid["exit_code"], 2)
+                    self.assertFalse(invalid["findings"])
+                    self.assertTrue(any(receipt["stdout"] in gap["reason"] for gap in invalid["gaps"]))
+
+    def test_go_dependency_only_router(self):
+        router = self.go / "_transport/routes.go"
+        resource = self.go / "features/credits"
+        router.parent.mkdir()
+        resource.mkdir(parents=True)
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
+                     "scope": {"resources": "features", "router": "_transport/routes.go"}}
+        save(self.go / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        router.write_text('package transport\nimport ("net/http"; "example.test/check/features/credits")\n'
+                          'func Routes() *http.ServeMux { mux := new(http.ServeMux)\n'
+                          'mux.HandleFunc("GET /credits", credits.Handle)\nreturn mux }\n')
+        entry = resource / "api.go"
+        entry.write_text('package credits\nimport "net/http"\nfunc Handle(http.ResponseWriter, *http.Request) {}\n')
+        (resource / "api_test.go").write_text('package credits\nimport "testing"\nfunc TestCredits(t *testing.T) {}\n')
+        app = self.go / "app.go"
+        app.write_text('package check\nimport "example.test/check/_transport"\nvar Routes = transport.Routes\n')
+        subprocess.run(["gofmt", "-w", router, resource, app], check=True)
+        listing = subprocess.check_output(["go", "list", "-deps", "-f",
+            '{{if eq .ImportPath "example.test/check/_transport"}}{{.DepOnly}} {{.GoFiles}}{{end}}', "./..."],
+            cwd=self.go, text=True)
+        self.assertEqual(listing.strip(), "true [routes.go]")
+        for case, code in (("active", 0), ("misplaced", 1), ("inactive", 2)):
+            with self.subTest(case=case):
+                if case == "misplaced":
+                    entry.rename(resource / "handlers.go")
+                    entry.write_text("package credits\n")
+                elif case == "inactive":
+                    app.unlink()
+                prepared = self.call("go", "prepare")
+                self.assertEqual(prepared["structure_guidance"]["example"]["source"], "local" if code == 0 else "packaged")
+                checked = self.call("go")
+                retained = self.call("go", "status")
+                self.assertEqual(checked["exit_code"], code)
+                self.assertEqual(retained["exit_code"], 1 if code == 1 else 2)
+                self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
+                rows = checked["obligations"][-3:]
+                expected = {"active": ["pass"] * 3, "misplaced": ["violation", "pass", "violation"],
+                            "inactive": ["unknown"] * 3}
+                self.assertEqual([row["deterministic_status"] for row in rows], expected[case])
+                if case == "misplaced":
+                    self.assertIn("features/credits/handlers.go", rows[-1]["observation"]["locations"])
+
     def test_rust_cargo_profile(self):
         from rust_structure_trial import trial
         trial(self.profile_cli(), self.base)
@@ -161,15 +240,19 @@ class NativeTests(unittest.TestCase):
         credits = "pub mod credits;\n"
         definition = "macro_rules! nothing {\n    () => {};\n}\n"
         active = definition + "nothing!();\n"
+        disabled = "#[cfg(any())]\n#[cfg_attr(all(), allow(dead_code))]\nmissing_macro!();\n"
         cases = [
-            ("clean", credits, False, 0),
-            ("inactive", "#[cfg(any())]\nmissing_macro!();\n" + credits, False, 0),
-            ("inactive qualified", "#[cfg(any())]\ncrate::missing![\n    mod decoy;\n];\n" + credits, False, 0),
-            ("active conforming", definition + "nothing! {}\n" + credits, False, 2),
-            ("active first", active + credits, True, 1),
-            ("active last", credits + active, True, 1),
+            ("clean", credits, False, False),
+            ("inactive", "#[cfg(any())]\nmissing_macro!();\n" + credits, False, False),
+            ("inactive qualified", "#[cfg(any())]\ncrate::missing![\n    mod decoy;\n];\n" + credits, False, False),
+            ("inactive stacked", disabled + credits, False, False),
+            ("inactive first", disabled + credits, True, False),
+            ("inactive last", credits + disabled, True, False),
+            ("active conforming", definition + "nothing! {}\n" + credits, False, True),
+            ("active first", active + credits, True, True),
+            ("active last", credits + active, True, True),
         ]
-        for label, code, misplaced, expected in cases:
+        for label, code, misplaced, macro_gap in cases:
             with self.subTest(label=label):
                 (self.rust / "src/endpoints/mod.rs").write_text(code)
                 override = '#[path = "handlers.rs"]\n' if misplaced else ""
@@ -183,9 +266,10 @@ class NativeTests(unittest.TestCase):
 
                 checked = self.call("rust", phase="full")
                 retained = self.call("rust", "status")
+                expected = 1 if misplaced else 2 if macro_gap else 0
                 self.assertEqual(checked["exit_code"], expected, checked["gaps"])
                 self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
-                self.assertEqual(checked["assessment_complete"], expected == 0)
+                self.assertEqual(checked["assessment_complete"], not macro_gap)
                 self.assertFalse(retained["assessment_complete"])
                 self.assertEqual(retained["evidence_path"], checked["evidence_path"])
                 for result in (checked, retained):
@@ -193,8 +277,8 @@ class NativeTests(unittest.TestCase):
                     rows = [r for r in result["obligations"] if r["pack_id"] == selection["id"]]
                     duties = [r["deterministic_status"] for r in rows]
                     gaps = [g for g in result["gaps"] if g.get("pack_id") == selection["id"]]
-                    if expected == 0:
-                        self.assertEqual(duties, ["pass"] * 3)
+                    if not macro_gap:
+                        self.assertEqual(duties, ["violation", "pass", "violation"] if misplaced else ["pass"] * 3)
                         self.assertEqual(gaps, [])
                     else:
                         self.assertEqual(duties, ["violation", "unknown", "violation"] if misplaced else ["unknown"] * 3)
@@ -204,6 +288,166 @@ class NativeTests(unittest.TestCase):
                     findings = [(f["rule_ids"], f["locations"]) for f in result["findings"]]
                     self.assertCountEqual(findings, [([rule], [str(entry), str(other)])
                                                      for rule in ("STRUCT-01", "STRUCT-03")] if misplaced else [])
+
+    def test_rust_unicode_resources_and_sibling_order(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
+                     "scope": {"resources": "src/endpoints"}}
+        save(self.rust / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        helper = "pub mod café {}\n"
+        for name, spelling in (("credits", "credits"), ("café", "r#cafe\u0301")):
+            project = self.base / name
+            shutil.copytree(self.rust, project)
+            resource = Path("src/endpoints") / name
+            (project / resource).mkdir(parents=True)
+            for filename in ("api.rs", "handlers.rs"):
+                (project / resource / filename).write_text("pub const VALUE: u8 = 7;\n")
+            (project / "tests").mkdir()
+            companion = Path("tests") / f"{name}_api.rs"
+            (project / companion).write_text(
+                f"#[test]\nfn resource() {{\n    assert_eq!(wbc_test::endpoints::{name}::api::VALUE, 7);\n}}\n")
+            for misplaced in (False, True):
+                override = '        #[path = "handlers.rs"]\n' if misplaced else ""
+                endpoints = (f"pub mod endpoints {{\n    pub mod {spelling} {{\n"
+                             f"{override}        pub mod api;\n    }}\n}}\n")
+                for order, code in (("before", helper + endpoints), ("after", endpoints + helper)):
+                    with self.subTest(name=name, misplaced=misplaced, order=order):
+                        (project / "src/lib.rs").write_text(code)
+                        prepared = operate("prepare", project, "rust", state=self.state)
+                        example = prepared["structure_guidance"]["example"]
+                        self.assertEqual(example["source"], "packaged" if misplaced else "local")
+                        if not misplaced:
+                            self.assertEqual((example["entry"], example["companion"]),
+                                             (str(resource / "api.rs"), str(companion)))
+                        checked = operate("check", project, "rust", phase="full", state=self.state)
+                        retained = operate("status", project, "rust", state=self.state)
+                        self.assertEqual(checked["exit_code"], int(misplaced), checked["gaps"])
+                        self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
+                        for result in (checked, retained):
+                            duties = result["obligations"][-3:]
+                            self.assertEqual([r["deterministic_status"] for r in duties],
+                                             ["violation", "pass", "violation"] if misplaced else ["pass"] * 3)
+                            if misplaced:
+                                self.assertIn(str(resource / "handlers.rs"), duties[-1]["observation"]["locations"])
+
+    def rust_resource_fixture(self, name):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
+                     "scope": {"resources": "src/endpoints"}}
+        save(self.rust / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        entry = self.rust / "src/endpoints" / name / "api.rs"
+        entry.parent.mkdir(parents=True, exist_ok=True)
+        entry.write_text("pub const VALUE: u8 = 7;\n")
+        (self.rust / "src/lib.rs").write_text(f"pub mod endpoints {{\n    pub mod {name} {{\n        pub mod api;\n    }}\n}}\n")
+        (self.rust / "tests").mkdir()
+        (self.rust / "tests" / f"{name}_api.rs").write_text(
+            f"#[test]\nfn resource() {{\n    assert_eq!(wbc_test::endpoints::{name}::api::VALUE, 7);\n}}\n")
+        return entry
+
+    def test_rust_resource_directory_spelling(self):
+        decomposed = self.rust / "src/endpoints/cafe\u0301"
+        decomposed.mkdir(parents=True)
+        entry = self.rust_resource_fixture("café")
+        aliases = entry.parent.samefile(decomposed)
+        check = self.call("rust")
+        retained = self.call("rust", "status")
+        self.assertEqual(check["exit_code"], 0 if aliases else 1)
+        self.assertEqual(check["obligations"][-3:], retained["obligations"][-3:])
+        if aliases:
+            self.assertEqual([r["deterministic_status"] for r in check["obligations"][-3:]], ["pass"] * 3)
+        else:
+            self.assertEqual([r["deterministic_status"] for r in check["obligations"][-3:]], ["violation"] * 3)
+            self.assertTrue(all("cafe\u0301" in f["trigger"] for f in check["findings"]))
+
+    def test_rust_entry_attribute_boundary(self):
+        entry = self.rust_resource_fixture("credits")
+        for attribute, expected in (("#![allow(dead_code)]", "pass"),
+                                    ("#![cfg_attr(all(), allow(dead_code))]", "unknown")):
+            with self.subTest(attribute=attribute):
+                entry.write_text(attribute + "\n#[derive(Debug)]\npub struct Marker;\npub const VALUE: u8 = 7;\n")
+                cargo = subprocess.run(["cargo", "test", "--offline", "--test", "credits_api"], cwd=self.rust,
+                                       check=True, capture_output=True, text=True)
+                self.assertIn("test resource ... ok", cargo.stdout)
+                prepared = self.call("rust", "prepare")
+                checked = self.call("rust")
+                retained = self.call("rust", "status")
+                self.assertEqual(prepared["structure_guidance"]["example"]["source"],
+                                 "local" if expected == "pass" else "packaged")
+                self.assertEqual(checked["exit_code"], 0 if expected == "pass" else 2)
+                self.assertEqual(retained["exit_code"], 2)
+                self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
+                self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]],
+                                 ["pass", "pass", expected])
+
+    def test_rust_derive_keeps_independent_endpoint_declarations(self):
+        entry = self.rust_resource_fixture("credits")
+        library = self.rust / "src/lib.rs"
+        valid = library.read_text()
+        entry.with_name("handlers.rs").write_text(entry.read_text())
+        misplaced = valid.replace("        pub mod api;", '        #[path = "handlers.rs"]\n        pub mod api;')
+        for inside, code in ((False, valid), (False, misplaced), (True, misplaced)):
+            indent = "    " if inside else ""
+            helper = f"{indent}#[derive(Debug)]\n{indent}pub struct Marker;\n"
+            for first in (True, False):
+                with self.subTest(inside=inside, misplaced=code == misplaced, first=first):
+                    if inside:
+                        prefix, body = code.split("\n", 1)
+                        body = body.removesuffix("}\n")
+                        source = prefix + "\n" + (helper + body if first else body + helper) + "}\n"
+                    else:
+                        source = helper + code if first else code + helper
+                    library.write_text(source)
+                    prepared = self.call("rust", "prepare")
+                    checked = self.call("rust")
+                    retained = self.call("rust", "status")
+                    self.assertEqual(prepared["structure_guidance"]["example"]["source"], "local" if code == valid else "packaged")
+                    self.assertEqual(checked["exit_code"], 0 if code == valid else 1)
+                    self.assertEqual(retained["exit_code"], 2 if code == valid else 1)
+                    self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
+                    for result in (checked, retained):
+                        findings = [f for f in result["findings"] if f.get("pack_id") == "repository-structure"]
+                        self.assertCountEqual([f["rule_ids"] for f in findings],
+                                              [] if code == valid else [["STRUCT-01"], ["STRUCT-03"]])
+                        for finding in findings:
+                            self.assertIn("src/endpoints/credits/handlers.rs", finding["locations"])
+                        gaps = [g["reason"] for g in result["gaps"] if g.get("pack_id") == "repository-structure"]
+                        self.assertEqual(bool(gaps), inside)
+                        self.assertTrue(all("derive" in g for g in gaps))
+
+    def test_rust_const_generic_helper_boundary(self):
+        entry = self.rust_resource_fixture("credits")
+        library = self.rust / "src/lib.rs"
+        endpoints = library.read_text()
+        # Include a nested generic and a function pointer in the same parameter list.
+        helpers = ("pub struct Plain<const N: usize = { 1 + 2 }>;\n"
+                   "#[derive(Debug)]\npub struct Marker<F = Option<fn() -> u8>, const N: usize = { 1 + 2 }> {\n"
+                   "    pub value: Option<F>,\n}\n"
+                   "pub type Three = Plain<{ 1 + 2 }>;\n"
+                   "impl Plain<{ 1 + 2 }> { pub const VALUE: usize = 3; }\n"
+                   "pub trait Info<const N: usize = { 1 + 2 }> {}\n"
+                   "pub const COUNT: usize = { let one = 1; one + 2 } + 4;\n"
+                   "pub static TOTAL: usize = { let one = 1; one + 2 } + 4;\n"
+                   "pub fn marker() -> Plain<{ 1 + 2 }> { Plain }\n"
+                   "pub const fn const_marker() -> Plain<{ 1 + 2 }> { Plain }\n"
+                   "macro_rules! marker_type { () => { Three }; }\n"
+                   "pub fn from_macro() -> marker_type! {} { Plain }\n"
+                   "pub fn never() -> ! { panic!() }\n")
+        for misplaced in (False, True):
+            if misplaced:
+                entry.rename(entry.with_name("handlers.rs"))
+                entry.write_text("// unused placeholder\n")
+                endpoints = endpoints.replace("        pub mod api;", '        #[path = "handlers.rs"]\n        pub mod api;')
+            for first in (True, False):
+                with self.subTest(misplaced=misplaced, first=first):
+                    library.write_text(helpers + endpoints if first else endpoints + helpers)
+                    subprocess.run(["cargo", "fmt", "--all"], cwd=self.rust, check=True)
+                    prepared = self.call("rust", "prepare")
+                    checked = self.call("rust")
+                    retained = self.call("rust", "status")
+                    self.assertEqual(prepared["structure_guidance"]["example"]["source"], "packaged" if misplaced else "local")
+                    self.assertEqual(checked["exit_code"], 1 if misplaced else 0)
+                    self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
+                    self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
+                    self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]],
+                                     ["violation", "pass", "violation"] if misplaced else ["pass"] * 3)
 
     def test_servemux_pattern_bytes_and_handler_identity(self):
         selection = {"id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
@@ -216,17 +460,23 @@ class NativeTests(unittest.TestCase):
         router = self.go / "transport/routes.go"
         router.parent.mkdir()
         cases = [
-            ("ordinary", "GET /credits", "credits.Handle", None),
-            ("trailing space", "GET /credits ", "credits.Handle", 'path "/credits "'),
-            ("method separator", "GET\t  /credits", "credits.Handle", None),
-            ("parentheses", "GET /credits", "((credits.Handle))", None),
-            ("function variable", "GET /credits", "(indirect)", "Unresolved direct handler"),
+            ("ordinary", 'mux.HandleFunc("GET /credits", credits.Handle)', None),
+            ("trailing space", 'mux.HandleFunc("GET /credits ", credits.Handle)', 'path "/credits "'),
+            ("encoded segment", 'mux.HandleFunc("GET /cred%69ts", credits.Handle)', 'path "/cred%69ts"'),
+            ("method separator", r'mux.HandleFunc("GET\t  /credits", credits.Handle)', None),
+            ("parenthesized handler", 'mux.HandleFunc("GET /credits", ((credits.Handle)))', None),
+            ("parenthesized method", '(mux.HandleFunc)("GET /credits", credits.Handle)', None),
+            ("function variable", 'mux.HandleFunc("GET /credits", (indirect))', "Unresolved direct handler"),
+            ("method variable", 'register := mux.HandleFunc\n(register)("GET /credits", credits.Handle)',
+             "Unsupported router call"),
+            ("shadowed new", 'new := mux.HandleFunc\nnew("GET /credits", credits.Handle)',
+             "Unsupported router call"),
         ]
-        for label, pattern, handler, gap in cases:
+        for label, registration, gap in cases:
             with self.subTest(label=label):
                 router.write_text('package transport\nimport ("net/http"; "example.test/check/features/credits")\n'
                                   'var indirect = credits.Handle\nfunc Routes() *http.ServeMux { mux := http.NewServeMux()\n'
-                                  f'mux.HandleFunc({json.dumps(pattern)}, {handler})\nreturn mux\n}}\n')
+                                  f'{registration}\nreturn mux\n}}\n')
                 subprocess.run(["gofmt", "-w", str(resource), str(router)], check=True)
                 prepared = self.call("go", "prepare")
                 self.assertEqual(prepared["exit_code"], 0)
@@ -235,6 +485,8 @@ class NativeTests(unittest.TestCase):
                 checked = self.call("go")
                 self.assertEqual(checked["exit_code"], 2 if gap else 0, checked["gaps"])
                 route = next(r for r in checked["obligations"] if r["id"] == "STRUCT-03")
+                retained = self.call("go", "status")
+                self.assertEqual(retained["obligations"][-3:], checked["obligations"][-3:])
                 self.assertEqual(route["deterministic_status"], "unknown" if gap else "pass")
                 if gap:
                     self.assertIn(gap, route["reason"])

@@ -44,6 +44,7 @@ type inspection struct {
 	Rows                 []observation       `json:"rows"`
 	Examples             []map[string]string `json:"examples"`
 	root, parent, router string
+	routerPackage        *pkg
 	layout               layout
 	set                  *token.FileSet
 	packages             map[string]*pkg
@@ -67,7 +68,10 @@ func (s *inspection) test(directory string) (string, error) {
 	file := filepath.Join(directory, s.layout.Companion)
 	p := s.directories[directory]
 	if p == nil {
-		return "", nil
+		if _, err := os.Stat(file); os.IsNotExist(err) {
+			return "", nil
+		}
+		return "", fmt.Errorf("Go test inventory unavailable for %s", file)
 	}
 	external := contains(p.XTestGoFiles, s.layout.Companion)
 	if !external && !contains(p.TestGoFiles, s.layout.Companion) {
@@ -201,11 +205,15 @@ func routeResource(info *types.Info, pattern ast.Expr) (string, error) {
 func (s *inspection) call(call *ast.CallExpr, info *types.Info) {
 	pos := s.set.PositionFor(call.Pos(), false)
 	location := fmt.Sprintf("%s:%d", s.router, pos.Line)
-	fn, ok := object(info, call.Fun).(*types.Func)
+	callee := object(info, call.Fun)
+	if callee == types.Universe.Lookup("new") {
+		return // Allocation does not register a route. The AST walk still visits the arguments.
+	}
+	fn, ok := callee.(*types.Func)
 	if ok && fn.Pkg() != nil && fn.Pkg().Path() == "net/http" && fn.Name() == "NewServeMux" {
 		return
 	}
-	sel, ok := call.Fun.(*ast.SelectorExpr)
+	sel, ok := ast.Unparen(call.Fun).(*ast.SelectorExpr)
 	if !ok || info.Selections[sel] == nil || info.Selections[sel].Kind() != types.MethodVal ||
 		fn == nil || fn.FullName() != "(*net/http.ServeMux)."+s.layout.Method || len(call.Args) != 2 {
 		s.gaps = append(s.gaps, "Unsupported router call at "+location)
@@ -252,7 +260,7 @@ func (s *inspection) call(call *ast.CallExpr, info *types.Info) {
 }
 
 func (s *inspection) routes() error {
-	p := s.directories[filepath.Dir(s.router)]
+	p := s.routerPackage
 	if p == nil || !contains(p.GoFiles, filepath.Base(s.router)) {
 		return fmt.Errorf("router %s is missing or excluded from the active Go build", s.router)
 	}
@@ -260,9 +268,9 @@ func (s *inspection) routes() error {
 		return fmt.Errorf("router package uses unsupported cgo inputs")
 	}
 	info := &types.Info{Types: map[ast.Expr]types.TypeAndValue{}, Uses: map[*ast.Ident]types.Object{}, Selections: map[*ast.SelectorExpr]*types.Selection{}}
-	sizes := types.SizesFor("gc", os.Args[6])
+	sizes := types.SizesFor("gc", os.Args[4])
 	if sizes == nil {
-		return fmt.Errorf("cannot resolve type sizes for target %s", os.Args[6])
+		return fmt.Errorf("cannot resolve type sizes for target %s", os.Args[4])
 	}
 	config := types.Config{Sizes: sizes, Importer: importer.ForCompiler(s.set, "gc", func(path string) (io.ReadCloser, error) {
 		p := s.packages[path]
@@ -334,7 +342,8 @@ func (s *inspection) inspect() {
 			}
 			s.add("STRUCT-03", status, fmt.Sprintf("No resolved registration for %s. Register its handler directly in %s.", entry, s.router), entry, s.router)
 			p := s.directories[dir]
-			if p == nil || !contains(p.GoFiles, s.layout.Entry) && !contains(p.CgoFiles, s.layout.Entry) {
+			_, entryErr := os.Stat(entry)
+			if os.IsNotExist(entryErr) || p != nil && !contains(p.GoFiles, s.layout.Entry) && !contains(p.CgoFiles, s.layout.Entry) {
 				s.add("STRUCT-01", "violation", "No active handler entry. Place the handler in "+entry+".", entry)
 			} else {
 				s.add("STRUCT-01", "unknown", "No registered handler identifies the entry in "+entry+".", entry)
@@ -355,30 +364,15 @@ func (s *inspection) inspect() {
 	}
 }
 
-func execute() error {
-	s := inspection{
-		set: token.NewFileSet(), packages: map[string]*pkg{}, directories: map[string]*pkg{},
-		resources: map[string]bool{}, registered: map[string]bool{}, misplaced: map[string]bool{}, entries: map[string]string{},
-	}
-	var err error
-	if s.root, err = os.Getwd(); err != nil {
-		return err
-	}
-	input, err := os.Open(os.Args[1])
+func (s *inspection) readInventory(path, checksum string) error {
+	input, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer input.Close()
-	spec, err := os.ReadFile(os.Args[2])
-	if err != nil {
-		return err
-	}
-	if err = json.Unmarshal(spec, &s.layout); err != nil {
-		return err
-	}
-	s.parent, s.router = filepath.Clean(os.Args[3]), filepath.Clean(os.Args[4])
 	hash := sha256.New()
 	decoder := json.NewDecoder(io.TeeReader(input, hash))
+	routerDir := filepath.Join(s.root, filepath.Dir(s.router))
 	for {
 		var p pkg
 		err := decoder.Decode(&p)
@@ -390,7 +384,14 @@ func execute() error {
 		}
 		s.packages[p.ImportPath] = &p
 		generatedMain := p.Name == "main" && len(p.GoFiles) == 1 && filepath.IsAbs(p.GoFiles[0])
-		if p.ForTest == "" && !p.DepOnly && !generatedMain {
+		if p.ForTest != "" || generatedMain {
+			continue
+		}
+		if p.Dir == routerDir {
+			s.routerPackage = &p
+		}
+		// A dependency can supply the router without supplying a test inventory.
+		if !p.DepOnly {
 			dir, err := filepath.Rel(s.root, p.Dir)
 			if err != nil {
 				return err
@@ -398,8 +399,36 @@ func execute() error {
 			s.directories[dir] = &p
 		}
 	}
-	if fmt.Sprintf("%x", hash.Sum(nil)) != os.Args[5] {
+	if fmt.Sprintf("%x", hash.Sum(nil)) != checksum {
 		return fmt.Errorf("Go package inventory differs from the recorded selection digest")
+	}
+	return nil
+}
+
+func execute() error {
+	s := inspection{
+		set: token.NewFileSet(), packages: map[string]*pkg{}, directories: map[string]*pkg{},
+		resources: map[string]bool{}, registered: map[string]bool{}, misplaced: map[string]bool{}, entries: map[string]string{},
+	}
+	var err error
+	if s.root, err = os.Getwd(); err != nil {
+		return err
+	}
+	if len(os.Args) < 7 || (len(os.Args)-5)%2 != 0 {
+		return fmt.Errorf("expected layout, resource directory, router, target architecture and inventory/digest pairs")
+	}
+	spec, err := os.ReadFile(os.Args[1])
+	if err != nil {
+		return err
+	}
+	if err = json.Unmarshal(spec, &s.layout); err != nil {
+		return err
+	}
+	s.parent, s.router = filepath.Clean(os.Args[2]), filepath.Clean(os.Args[3])
+	for i := 5; i < len(os.Args); i += 2 {
+		if err := s.readInventory(os.Args[i], os.Args[i+1]); err != nil {
+			return err
+		}
 	}
 	children, err := os.ReadDir(s.parent)
 	if err != nil && !os.IsNotExist(err) {

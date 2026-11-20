@@ -43,6 +43,7 @@ def main():
         assert not any("wbc-stack" in Path(n).parts for n in archive.getnames()), "Optional stack leaked into sdist"
         archive.extractall(extracted, filter="data")
     extracted_source = next(extracted.iterdir())
+    command([sys.executable, str(extracted_source / "tests/check_docs.py")], "sdist-docs")
     for name in ("pyproject.toml", "README.md", "tests/package_smoke.py", "tests/d4_trial_control.py", "tests/README.md", "docs/ARCHITECTURE.md", "LICENSE", "wbc/skills/wbc/SKILL.md"):
         assert (extracted_source / name).is_file(), name
     command([sys.executable, "-m", "pip", "wheel", "--no-build-isolation", "--no-deps", "--wheel-dir", str(base / "wheels"), str(extracted_source)], "build")
