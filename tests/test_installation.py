@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from wbc.common import save
-from wbc.core import operate, state_location
+from wbc.core import load_policy, operate, state_location
 from wbc.installation import publish, save_journal
 
 
@@ -66,6 +66,34 @@ class InstallationTests(unittest.TestCase):
         for path in protected:
             self.assertEqual(path.read_bytes(), b"unrelated content\r\n")
 
+    def test_install_and_doctor_report_the_pack_from_policy_inspection(self):
+        def select_pack(root, language):
+            policy, pack = load_policy(root, language)
+            return policy, {**pack, "version": "inspection-fixture"}
+
+        with self.protocol(), self.scope(), patch("wbc.core.load_policy", side_effect=select_pack):
+            for operation in ("install", "doctor"):
+                with self.subTest(operation=operation):
+                    result = self.call(operation)
+                    self.assertEqual(result["exit_code"], 0, result["gaps"])
+                    self.assertEqual(result["pack"], {"id": "write-better-go-baseline", "version": "inspection-fixture"})
+
+    def test_go_profile_installs_and_reports_ready(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
+                     "scope": {"resources": "internal/httpapi", "router": "router/routes.go"}}
+        original = json.dumps({"schema_version": 2, "rulesets": [selection]}, indent=3).encode()
+        self.config.write_bytes(original)
+        with self.protocol(), self.scope():
+            for operation in ("install", "doctor", "install"):
+                result = self.call(operation)
+                self.assertEqual(result["exit_code"], 0)
+                self.assertEqual(result["installation"]["status"], "installed")
+                self.assertEqual(result["readiness"]["tools_and_configuration"], "ready")
+                self.assertEqual([g for g in result["gaps"] if "ruleset" in g], [])
+                self.assertEqual(self.config.read_bytes(), original)
+        self.assertEqual(self.call("uninstall")["exit_code"], 0)
+        self.assertEqual(self.config.read_bytes(), original)
+
     def test_existing_configuration_is_never_rewritten(self):
         original = b'{ "schema_version": 1, "facts": {"workload": "declared"} }\n'
         self.config.write_bytes(original)
@@ -73,6 +101,63 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(self.call()["exit_code"], 0)
             self.assertEqual(self.call("uninstall")["exit_code"], 0)
         self.assertEqual(self.config.read_bytes(), original)
+
+    def test_install_revalidates_policy_before_committing_ownership(self):
+        self.config.write_text('{"schema_version":1}')
+        invalid = b'{"schema_version":true}'
+
+        def edit_after_inspection(path, record):
+            save_journal(path, record)
+            if record["status"] == "pending":
+                self.config.write_bytes(invalid)
+
+        with self.protocol(), self.scope(), patch("wbc.installation.save_journal", side_effect=edit_after_inspection):
+            result = self.call()
+        self.assertEqual(result["exit_code"], 2)
+        self.assertIn("schema_version must be an integer", result["gaps"][0]["reason"])
+        journal = state_location(self.root, "go", self.state) / "installation.json"
+        self.assertEqual(json.loads(journal.read_text())["status"], "pending")
+        self.assertEqual(self.call("uninstall")["exit_code"], 0)
+        self.assertEqual(self.config.read_bytes(), invalid)
+
+    def test_changed_valid_policy_keeps_fresh_install_pending(self):
+        self.config.write_text('{"schema_version":1}')
+        changed = json.dumps({"schema_version": 1, "checks": [{"id": "missing", "phase": "full",
+            "argv": ["wbc-absent-executable"], "rule_ids": ["DEP-01"]}]}).encode()
+
+        def edit_after_inspection(path, record):
+            save_journal(path, record)
+            if path.name == "installation.json" and record["status"] == "pending":
+                self.config.write_bytes(changed)
+
+        with self.protocol(), self.scope(), patch("wbc.installation.save_journal", side_effect=edit_after_inspection):
+            result = self.call()
+        self.assertEqual(result["exit_code"], 2)
+        self.assertIn("changed after readiness inspection", result["gaps"][0]["reason"])
+        self.assertEqual(self.call("doctor")["exit_code"], 2)
+        journal = state_location(self.root, "go", self.state) / "installation.json"
+        self.assertEqual(json.loads(journal.read_text())["status"], "pending")
+        self.assertEqual(self.call("uninstall")["exit_code"], 0)
+        self.assertEqual(self.config.read_bytes(), changed)
+
+    def test_pending_recovery_waits_for_readiness_before_commit(self):
+        self.config.write_text('{"schema_version":1}')
+
+        def stop_after_pending(path, record):
+            save_journal(path, record)
+            raise KeyboardInterrupt
+
+        with self.protocol(), self.scope(), patch("wbc.installation.save_journal", side_effect=stop_after_pending):
+            self.assertEqual(self.call()["exit_code"], 2)
+        with patch("wbc.providers.go.identities", return_value={"go": {"available": False}}):
+            result = self.call()
+        self.assertEqual(result["exit_code"], 2)
+        self.assertIn("Unavailable readiness prerequisites", result["gaps"][0]["reason"])
+        journal = state_location(self.root, "go", self.state) / "installation.json"
+        self.assertEqual(json.loads(journal.read_text())["status"], "pending")
+        with self.protocol(), self.scope():
+            self.assertEqual(self.call()["exit_code"], 0)
+        self.assertEqual(json.loads(journal.read_text())["status"], "installed")
 
     def test_user_edit_is_preserved_until_explicit_resolution(self):
         with self.protocol(), self.scope():
@@ -264,10 +349,10 @@ class InstallationTests(unittest.TestCase):
             code = r'''
 import os, pathlib, sys
 from wbc import installation
-from wbc.core import operate
+from wbc.core import load_policy, operate
 root, state, stage = sys.argv[1:]
 original = installation.publish
-installation.inspect_scope = lambda *a: ({}, {})
+installation.inspect_scope = lambda root, language, location: (*load_policy(root, language), {})
 def stopped(path, data, temporary):
     if stage == "staged":
         temporary.write_bytes(data)

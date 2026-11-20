@@ -1,0 +1,224 @@
+"""Inspect one selected Cargo library and its integration targets."""
+import json
+from pathlib import Path
+import re
+import tempfile
+import tomllib
+
+from ...common import Gap, copy_inputs, execution_reason, file_hash, inventory, require, run, save
+from ..structure import directories, restore_directories
+from . import build_flags, scope as cargo_scope
+from .modules import entries
+
+LAYOUT = json.loads((Path(__file__).parents[2] / "rulesets/repository_structure/rust-cargo-library.json").read_text())
+CHECK = "rust-cargo-library"
+FILE_CHECKS = ("rust-resource-entry", "rust-resource-companion")
+
+
+def member(scope, resources):
+    metadata = scope.get("metadata", {})
+    require(metadata, scope.get("reason") or "Cargo metadata is unavailable for member discovery")
+    selected = scope.get("selection")
+    packages = [p for p in metadata.get("packages", []) if p["id"] in metadata["workspace_members"]
+                and (selected == "workspace" or p["name"] in selected)]
+    require(len(packages) == 1, "The structure profile needs one selected Cargo member. Select it with rust.members.")
+    package = packages[0]
+    workspace = Path(metadata["workspace_root"])
+    directory = Path(package["manifest_path"]).parent.relative_to(workspace)
+    owners = [Path(p["manifest_path"]).parent.relative_to(workspace) for p in metadata["packages"]
+              if p["id"] in metadata["workspace_members"]]
+    require(resources.is_relative_to(directory) and
+            not any(d != directory and d.is_relative_to(directory) and resources.is_relative_to(d) for d in owners),
+            f"Resource scope {resources} does not belong to selected member {package['name']}")
+    return package, directory, workspace
+
+
+def paths(directory, member_dir):
+    return directory / LAYOUT["entry"], member_dir / LAYOUT["companion"].format(resource=directory.name)
+
+
+def placement(root, directories, folder, *, scope, selection):
+    try:
+        _, member_dir, _ = member(scope, Path(selection["scope"]["resources"]))
+    except Gap as error:
+        for check, rule in zip(FILE_CHECKS, LAYOUT["rules"]):
+            yield {"id": check, "rule_ids": [rule["id"]], "status": "unknown", "reason": str(error)}
+        return
+    for index, (check, rule) in enumerate(zip(FILE_CHECKS, LAYOUT["rules"])):
+        inspected, diagnostics = {}, []
+        for directory in map(Path, directories):
+            expected = paths(directory, member_dir)[index]
+            siblings = sorted(str(p.relative_to(root)) for p in (root / expected.parent).glob("*.rs"))
+            inspected[str(expected)] = siblings
+            if not (root / expected).is_file():
+                diagnostics.append({"level": "error", "code": rule["id"], "rule_ids": [rule["id"]],
+                    "locations": [str(expected), *siblings], "message": f"Place the required file at {expected}. "
+                    f"Observed: {', '.join(siblings) or 'no Rust files'}."})
+        listing = folder / (check + ".json")
+        save(listing, inspected)
+        yield {"id": check, "rule_ids": [rule["id"]], "status": "violation" if diagnostics else "pass",
+               "reason": f"Inspected {len(inspected)} required paths.", "diagnostics": diagnostics,
+               "input_scope": {"artifacts": {str(listing): file_hash(listing)}}}
+
+
+def cargo_output(argv, root, env, folder, timeout, receipts):
+    receipt = run(argv, root, env, folder, timeout)
+    receipts.append(receipt)
+    require(receipt["status"] == "completed" and receipt["exit_code"] == 0, execution_reason(receipt))
+    from ...rulesets.evidence import verified_stdout
+    return verified_stdout(receipt).decode()
+
+
+def library_modules(root, resources, library, command, flags, env, folder, timeout, receipts, artifacts):
+    cfg_path, deps = folder / "active-cfg.txt", folder / "library.d"
+    argv = [command[0], "rustc", *command[1:], "--lib", *flags, "--"]
+    for path, option in ((cfg_path, "--print=cfg="), (deps, "--emit=dep-info=")):
+        cargo_output([*argv, option + str(path)], root, env, folder / path.stem, timeout, receipts)
+        artifacts[str(path)] = file_hash(path)
+    cfg = set(cfg_path.read_text().splitlines())
+    # rustc writes one phony Make rule per input. Accept only unambiguous paths.
+    inputs = set()
+    for line in deps.read_text().splitlines():
+        if line.endswith(":") and not line.startswith("#"):
+            name = line[:-1]
+            require(not any(c in name for c in "\\$\n\r"), "Unsupported escaped path in library dep-info")
+            source = (root / name).resolve()
+            require(source.is_relative_to(root), f"Library compiler input is outside the snapshot: {name}")
+            inputs.add(source.relative_to(root))
+    active, gap = entries(root, library, resources, cfg, inputs)
+    return active, gap, cfg
+
+
+def discover(root, package, workspace, companion, command, flags, cfg, env, folder, timeout, receipts):
+    targets = [t for t in package["targets"] if t["kind"] == ["test"]
+               and Path(t["src_path"]).relative_to(workspace) == companion]
+    if not targets:
+        return "violation", f"Declare an integration test target at {companion} in {package['name']}."
+    require(len(targets) == 1, f"Multiple Cargo test targets use {companion}")
+    target = targets[0]
+    manifest = root / Path(package["manifest_path"]).relative_to(workspace)
+    spec = next((t for t in tomllib.loads(manifest.read_text()).get("test", []) if t["name"] == target["name"]), {})
+    require(spec.get("harness", True), f"Custom test harness for {companion} has no supported test inventory")
+    if cfg is not None and any(f'feature="{f}"' not in cfg for f in target.get("required-features", [])):
+        return "violation", f"Integration target {companion} is inactive under the selected features."
+    argv = [command[0], "test", *command[1:], *flags, "--test", target["name"], "--", "--list"]
+    lists = []
+    for mode in ("all", "ignored"):
+        stdout = cargo_output(argv + (["--ignored"] if mode == "ignored" else []),
+                              root, env, folder / mode, timeout, receipts)
+        lines = [line for line in stdout.splitlines() if line]
+        summary = re.fullmatch(r"(\d+) tests?, (\d+) benchmarks?", lines.pop()) if lines else None
+        tests = {line.removesuffix(": test") for line in lines if line.endswith(": test")}
+        benches = [line for line in lines if line.endswith(": benchmark")]
+        require(summary and (len(tests), len(benches)) == tuple(map(int, summary.groups()))
+                and len(tests) + len(benches) == len(lines), f"Unrecognized libtest inventory for {companion}")
+        lists.append(tests)
+    require(lists[1] <= lists[0], f"Inconsistent ignored test inventory for {companion}")
+    discovered = sorted(lists[0] - lists[1])
+    if discovered:
+        return "pass", f"Cargo discovered {', '.join(discovered)} in {package['name']} target {target['name']} at {companion}."
+    return "violation", f"Add a runnable test to {companion}. Cargo discovered zero non-ignored tests in this target."
+
+
+def evaluate(root, selection, env, tools, options, folder, timeout, *, scope):
+    rows, examples, receipts, artifacts = [], [], [], {}
+
+    def row(rule, status, reason, *locations):
+        rows.append({"rule": rule, "status": status, "reason": reason, "locations": [str(p) for p in locations]})
+
+    resources = Path(selection["scope"]["resources"])
+    try:
+        package, member_dir, workspace = member(scope, resources)
+        libs = [t for t in package["targets"] if set(t["kind"]) & {"lib", "rlib", "dylib", "staticlib", "cdylib"}]
+        require(len(libs) == 1, f"Cannot identify one library target in {package['name']}")
+        library = Path(libs[0]["src_path"]).relative_to(workspace)
+        require(tools.get("cargo", {}).get("available"), "Cargo is unavailable")
+    except (KeyError, ValueError) as error:
+        return {"status": "unknown", "reason": str(error)}
+    command = [tools["cargo"]["path"], "--package", package["name"]]
+    env = {**env, "CARGO_TARGET_DIR": str(folder / "target")}
+    flags = build_flags(root, options)
+    active, cfg, gap = {}, None, None
+    try:
+        active, gap, cfg = library_modules(root, resources, library, command, flags, env, folder,
+                                               timeout, receipts, artifacts)
+    except (OSError, ValueError, RecursionError) as error:
+        gap = f"Cannot enumerate active modules in {library}: {error}"
+    if gap:
+        for rule in LAYOUT["rules"]:
+            row(rule["id"], "unknown", gap, library)
+    names = sorted({Path(d).name for d in directories(root, selection)} | active.keys())
+    for name in names:
+        entry, companion = paths(resources / name, member_dir)
+        source, container, module_gap = active.get(name, (None, None, None))
+        observed = source or container
+        misplaced = source is not None and source != entry
+        if not (root / entry).is_file() or misplaced:
+            row("STRUCT-01", "violation", f"Place the {name} entry at {entry}. Observed {observed or 'no entry'}.",
+                entry, *([observed] if observed else []))
+        else:
+            row("STRUCT-01", "pass", f"Found the required entry {entry}.", entry)
+        if module_gap:
+            row("STRUCT-03", "unknown", f"Cannot resolve {name} from {container}: {module_gap}", container)
+        elif name in active or not gap:
+            connected = source == entry
+            reason = (f"Library {library} compiles {entry} as the {name} source module." if connected else
+                      f"Connect the {name} module to {entry} in {library}. Observed {observed or 'no active resource module'}.")
+            row("STRUCT-03", "pass" if connected else "violation", reason, entry, *([observed] if observed else []))
+        try:
+            status, reason = discover(root, package, workspace, companion, command, flags, cfg, env,
+                                      folder / "discovery" / name, timeout, receipts)
+        except (OSError, ValueError) as error:
+            status, reason = "unknown", f"Cannot discover tests at {companion}: {error}"
+        row("STRUCT-02", status, reason, companion)
+        if source == entry and status == "pass":
+            examples.append({"entry": str(entry), "companion": str(companion), "module": f"{name} in {library}"})
+    if not names and not gap:
+        for rule in LAYOUT["rules"]:
+            row(rule["id"], "pass", f"Verified empty scope at {resources} in library {library}.", library)
+    report = folder / "observations.json"
+    save(report, {"rows": rows, "examples": examples})
+    artifacts[str(report)] = file_hash(report)
+    for receipt in receipts:
+        artifacts.update(receipt["artifacts"])
+    return {"status": "pass", "reason": "Read Cargo library and test observations.", "cargo_receipts": receipts,
+            "duty_report": {"path": str(report), "artifacts": artifacts}}
+
+
+def guidance(root, selection, env, binding, options, timeout):
+    parent = Path(selection["scope"]["resources"])
+    # The pattern remains available when tools are missing on a new package.
+    member_dir = next((p for p in (parent, *parent.parents) if (root / p / "Cargo.toml").is_file()), Path("."))
+
+    def guide(directory):
+        entry, companion = paths(parent / "<resource>", directory)
+        sample, test = paths(parent / LAYOUT["example_resource"], directory)
+        return {"entry": str(entry), "companion": str(companion), "helpers": LAYOUT["helpers"],
+                "example": {"source": "packaged", "entry": str(sample), "companion": str(test)}}
+    result = guide(member_dir)
+    with tempfile.TemporaryDirectory(prefix="wbc-cargo-guidance-") as tmp:
+        folder = Path(tmp).resolve()
+        work = folder / "work"
+        copy_inputs(root, work, binding["source"], "rust")
+        restore_directories(work, binding["resource_directories"])
+        try:
+            require(binding["tools"].get("cargo", {}).get("available"), "Cargo is unavailable for member discovery")
+            scope, _ = cargo_scope(work, env, binding["tools"], options, folder / "scope", timeout)
+            _, member_dir, _ = member(scope, parent)
+            result = guide(member_dir)
+            if not binding["resource_directories"]:
+                return result
+            checked = evaluate(work, selection, env, binding["tools"], options, folder, timeout, scope=scope)
+            require(checked["status"] == "pass", checked["reason"])
+            from ...rulesets.evidence import verified_output
+            examples = json.loads(verified_output(checked["duty_report"], "path"))["examples"]
+            if examples:
+                after = inventory(work, "rust")
+                if "Cargo.lock" not in binding["source"]:
+                    after.pop("Cargo.lock", None)
+                if (after == binding["source"] == inventory(root, "rust") and
+                        directories(work, selection) == binding["resource_directories"] == directories(root, selection)):
+                    result["example"] = {"source": "local", **examples[0]}
+        except (ValueError, OSError, KeyError) as error:
+            result["scope_gap"] = str(error)
+    return result

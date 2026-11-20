@@ -9,6 +9,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+import evaluated_profile as layout
 from wbc import codex
 from wbc.common import Gap, digest, read, save
 from wbc.core import operate, state_location
@@ -58,6 +59,47 @@ class CodexFixture(unittest.TestCase):
         return json.loads(output["hookSpecificOutput"]["additionalContext"])
 
 class CodexProtocolTests(CodexFixture):
+    def test_stop_uses_qualified_findings_and_keeps_gaps_and_exclusions(self):
+        policy = {"schema_version": 2, "rulesets": [layout.SELECTION]}
+        save(self.root / ".wbc.json", policy)
+        with layout.registered(layout.profile()):
+            self.begin()
+            for case in ("missing", "mixed", "excluded"):
+                if case != "missing":
+                    self.event("UserPromptSubmit", turn=case)
+                turn = "a" if case == "missing" else case
+                layout.roles(self.root, "entry" if case == "missing" else "wrong",
+                             "routes" if case == "excluded" else None)
+                if case == "excluded":
+                    policy["ruleset_exceptions"] = [{**layout.ENTRY._asdict(), "reason": "Accepted fixture entry"}]
+                    save(self.root / ".wbc.json", policy)
+                stop = self.event("Stop", turn=turn)
+                if case == "mixed":
+                    self.assertEqual(stop["decision"], "block")
+                    path = stop["reason"].split("Read the full delivery record: ")[-1]
+                    current = read(path)["payload"]["current"]
+                    finding, = current["findings"]
+                    self.assertEqual(finding["pack_id"], layout.PACK)
+                    self.assertEqual(finding["rule_ids"], [layout.ENTRY.rule_id])
+                    self.assertIn(layout.ROUTES.rule_id, stop["reason"])
+                else:
+                    self.assertNotIn("decision", stop)
+                    message = json.loads(stop["systemMessage"])
+                    current = message["current"]
+                    self.assertEqual(read(message["delivery_record"])["payload"]["current"], current)
+                    self.assertFalse(current["findings"])
+                self.assertTrue(Path(current["evidence_path"], "result.json").is_file())
+                self.assertEqual(current["full_policy_acceptance"]["exit_code"], 1 if case == "mixed" else 2)
+                first, second = current["optional_duties"]
+                if case == "excluded":
+                    self.assertEqual((first["status"], first["reason"], first["observation"]["status"]),
+                                     ("excluded", "Accepted fixture entry", "violation"))
+                    self.assertEqual(second["status"], "pass")
+                else:
+                    gap, = (g for g in current["gaps"] if g.get("check_id") == layout.CHECK_ID)
+                    self.assertEqual({k: gap[k] for k in layout.ROUTES.origin()}, layout.ROUTES.origin())
+                    self.assertEqual(gap["rule_ids"], [layout.ROUTES.rule_id])
+
     def test_guidance_keeps_exact_rules_and_policy_with_full_record_provenance(self):
         save(self.root / ".wbc.json", {"schema_version": 1, "facts": {"workload": "fixture"},
              "contracts": ["main.go"], "exceptions": {
@@ -220,6 +262,18 @@ class CodexProtocolTests(CodexFixture):
         self.assertIn('"exit_code": 2', output["systemMessage"])
         self.assertIn("Protocol fixture only", output["systemMessage"])
         self.assertNotIn("decision", self.event("Stop"))
+
+    def test_oversize_stop_gap_keeps_verdict_and_full_record(self):
+        self.begin()
+        self.edit()
+        result = codex.incomplete("Missing evidence " * 1000)
+        with patch.object(codex, "checked", return_value=result):
+            output = self.event("Stop")
+        self.assertNotIn("decision", output)
+        preview = json.loads(output["systemMessage"])
+        self.assertEqual(preview["full_policy_acceptance"], result["full_policy_acceptance"])
+        full = read(preview["delivery_record"])["payload"]["current"]
+        self.assertEqual(full["gaps"], result["gaps"])
 
     def test_unknown_native_continuation_cannot_reset_own_allowance(self):
         self.begin()

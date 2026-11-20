@@ -22,6 +22,7 @@ import uuid
 from .common import Gap, digest, read, require, save
 from .core import context, operate, state_location, verdict
 from .installation import locked
+from .rulesets.identity import RuleIdentity
 
 EVENTS = {"SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "Interrupt"}
 CONTEXT_LIMIT = 192 * 1024
@@ -48,8 +49,14 @@ def identity(value, field):
 def summary(result):
     fields = ("operation", "requested_scope", "exit_code", "verdict", "assessment_complete",
               "full_policy_acceptance", "freshness", "semantic_status", "findings", "gaps",
-              "review_issues", "usage", "evidence_path", "language_scope")
-    return {k: result[k] for k in fields if k in result}
+              "review_issues", "usage", "evidence_path", "review_evidence_path", "language_scope", "optional_duties")
+    compact = {k: result[k] for k in fields if k in result}
+    duties = [{**RuleIdentity.obligation(row)._asdict(), "status": row["deterministic_status"],
+               "reason": row["reason"], **({"observation": row["observation"]} if "observation" in row else {})}
+              for row in result.get("obligations", []) if "deterministic_status" in row]
+    if duties:
+        compact["optional_duties"] = duties
+    return compact
 
 
 def retain_status(location, binding, value, event):
@@ -137,6 +144,17 @@ def context_output(event, value, path):
         text = json.dumps({"result": incomplete("Native context exceeds 192 KiB; read the full delivery record before editing"),
                            "delivery_record": str(path), "feedback_instructions": FEEDBACK})
     return {"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}
+
+
+def stop_message(value):
+    text = json.dumps(value, sort_keys=True)
+    if len(text) > 12000:
+        current = value["current"]
+        text = json.dumps({"delivery_record": value["delivery_record"],
+                           "full_policy_acceptance": current["full_policy_acceptance"],
+                           "reason": "Stop feedback exceeds the preview limit. Read the full delivery record.",
+                           "preview": text[:4000]})
+    return {"systemMessage": text}
 
 
 def validate_session(session):
@@ -286,7 +304,7 @@ def handle(payload, project, language, state=None, *, parent_lease=None):
                         value["continuation"] = "not_requested: unchanged finding, no actionable finding, incomplete evidence, or two-continuation limit"
                         # Stop has no additionalContext channel. Expose the actual
                         # gaps directly without spending a turn to acknowledge them.
-                        output = {"systemMessage": json.dumps(value, sort_keys=True)[:12000]}
+                        output = stop_message(value)
                     entry["stops"].append(stop_key)
         # Recheck at the delivery boundary for every context path, including
         # start/resume and prompt delivery. Earlier checks cannot cover later edits.
@@ -302,7 +320,7 @@ def handle(payload, project, language, state=None, *, parent_lease=None):
             value.pop("guidance", None)
             value["current"] = incomplete(reason)
             output = (context_output(event, value, record_path) if event != "Stop"
-                      else {"systemMessage": json.dumps(value, sort_keys=True)[:12000]})
+                      else stop_message(value))
         if key is not None:
             session["seen"] = key
         save(session_path, session)

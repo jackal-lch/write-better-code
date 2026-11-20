@@ -1,6 +1,6 @@
 include README.md CONTRIBUTING.md CHANGELOG.md AGENTS.md LICENSE
 recursive-include docs *.md
 recursive-include tests *.py *.md
-recursive-include wbc *.py *.json *.md
+recursive-include wbc *.py *.json *.md *.go
 global-exclude __pycache__ *.py[cod] .DS_Store
 prune wbc-stack

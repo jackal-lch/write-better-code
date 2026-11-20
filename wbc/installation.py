@@ -9,7 +9,8 @@ import stat
 import tempfile
 import uuid
 
-from .common import Gap, copy_inputs, file_hash, inventory, read, require, save
+from .common import Gap, copy_inputs, digest, file_hash, inventory, read, require, save
+from .rulesets import evaluation_gaps
 
 
 @contextmanager
@@ -275,18 +276,20 @@ def inspect_scope(root, language, location):
                                   policy.get("timeout_seconds", 120))
         require(scope, "Language scope could not be resolved")
         require(inventory(root, language) == binding["source"], "Project changed during setup inspection")
-    return policy, tools
+    return policy, pack, tools
 
 
 def operate_installation(operation, project, language, state, *, host=None):
-    from .core import base_result, load_policy, read_pack, state_location, verdict
+    from .core import base_result, load_policy, pack_identity, read_pack, state_location, verdict
     root = Path(project).resolve()
     result = {"schema_version": 1, "operation": operation, "project": str(root), "language": language,
               "checks": [], "findings": [], "gaps": [], "semantic_status": "not_run"}
     try:
         require(language in ("go", "rust"), "Select go or rust")
         require(host in (None, "codex"), "Unsupported native host")
-        result = base_result(operation, root, language, read_pack(language))
+        # Removal can recover a pending journal without a usable project policy.
+        pack = read_pack(language) if operation == "uninstall" else None
+        result = base_result(operation, root, language, pack)
         result.update(requested_scope="readiness" if operation == "doctor" else "installation",
                       full_policy_acceptance=verdict(["unknown"]),
                       host={"mode": "cli_only", "status": "not_configured"})
@@ -319,8 +322,6 @@ def operate_installation(operation, project, language, state, *, host=None):
                             record["publication"] = publication_identity(path, root, record)
                         require(matches(path, record["sha256"], record["mode"]),
                                 "Pending setup conflicts with .wbc.json; user content preserved. Run uninstall after resolving the conflict")
-                        record["status"] = "installed"
-                        save_journal(record_path, record)
                     else:
                         cleanup_temporary(root, record)
                 if record and record["status"] == "installed" and record["created"]:
@@ -330,7 +331,10 @@ def operate_installation(operation, project, language, state, *, host=None):
                     require(record is not None and record["status"] == "installed",
                             "No completed CLI installation in this state location; run install")
                     require(path.is_file(), "Installed project configuration is missing: .wbc.json")
-                policy, tools = inspect_scope(root, language, location)
+                policy, pack, tools = inspect_scope(root, language, location)
+                missing_evaluators = evaluation_gaps(policy)
+                result["gaps"].extend(missing_evaluators)
+                result["pack"] = pack_identity(pack)
                 result["tools"] = tools
                 result["project_facts"] = {"declared": policy.get("facts", {}),
                     "status": "not_verified", "reason": "Setup does not verify declared facts. Workload, release policy, external inputs, and alternate build requirements need project evidence"}
@@ -353,13 +357,17 @@ def operate_installation(operation, project, language, state, *, host=None):
                     require(path.is_file(), "Project configuration disappeared during installation")
                     if record["created"]:
                         record["publication"] = publication_identity(path, root, record)
-                    load_policy(root, language)
+                    current, _ = load_policy(root, language)
+                    # A new default file makes the selected CLI language explicit.
+                    require(digest({**current, "language": language}) == digest({**policy, "language": language}),
+                            "Policy changed after readiness inspection. Repeat install with a stable .wbc.json. "
+                            "If pending setup conflicts, run uninstall first")
                     record["status"] = "installed"
                     save_journal(record_path, record)
                 result["installation"] = {"status": "installed", "configuration": str(path),
                     "ownership_record": str(record_path), "created_configuration": record["created"],
                     "configuration_changed": not matches(path, record["sha256"], record.get("mode"))}
-                result["readiness"] = {"tools_and_configuration": "ready",
+                result["readiness"] = {"tools_and_configuration": "evaluator_unavailable" if missing_evaluators else "ready",
                                        "policy_conformance": "not_assessed"}
                 result["agent_skill"] = project_skill(operation, root, language, location)
                 native_record = journal(location / "codex-installation.json", root, language)
@@ -369,10 +377,9 @@ def operate_installation(operation, project, language, state, *, host=None):
                     result["host"] = native_installation(operation, root, language, state, location)
                 for name in ("agent_skill", "host"):
                     if result.get(name, {}).get("sync_status") == "update_available":
+                        result["readiness"]["tools_and_configuration"] = "update_required"
                         result["gaps"].append({"reason": result[name]["reason"]})
         result.update(verdict(["unknown"] if result["gaps"] else ["pass"]))
-        if result["gaps"]:
-            result["readiness"] = {"tools_and_configuration": "update_required", "policy_conformance": "not_assessed"}
     except (Gap, OSError, ValueError, KeyError, TypeError, AttributeError, KeyboardInterrupt) as error:
         result.update(verdict(["unknown"]), full_policy_acceptance=verdict(["unknown"]))
         result["gaps"].append({"reason": str(error) or "Setup interrupted; ownership journal retained. Repeat install or uninstall"})

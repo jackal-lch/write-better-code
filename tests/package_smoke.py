@@ -67,6 +67,15 @@ def main():
     assert Path(module_path).is_relative_to(base / "venv"), module_path
     skill_path = Path(module_path).parent / "skills/wbc/SKILL.md"
     assert skill_path.read_bytes() == (repository / "wbc/skills/wbc/SKILL.md").read_bytes()
+    profile_files = ("rulesets/repository_structure/go-http-servemux.json", "providers/go/structure.py",
+                     "providers/go/servemux.go", "providers/structure.py", "providers/rust/structure.py",
+                     "providers/rust/modules.py", "rulesets/repository_structure/rust-cargo-library.json")
+    for name in profile_files:
+        assert (Path(module_path).parent / name).read_bytes() == (repository / "wbc" / name).read_bytes()
+    from go_structure_trial import trial
+    profile_base = base / "servemux-trial"
+    profile_base.mkdir()
+    trial([str(base / "venv/bin/wbc")], profile_base)
     # An isolated interpreter cannot see the repository or either sibling package.
     command([str(python), "-I", "-c", "import importlib.util; assert all(importlib.util.find_spec(n) is None for n in ('wbg','wbr','adapters','rulepacks','profiles'))"], "no-sibling-imports")
     fake_bin = base / "protocol-bin"
@@ -271,8 +280,11 @@ print(json.dumps({"language":language,"native_cross_state_ownership":"passed"}))
         command([str(python), "-I", "-c", native_collision_control, str(project), language,
                  str(base / "native-collision-a"), str(base / "native-collision-b")], language + "-codex-ownership-collision")
 
+    from rust_structure_trial import trial as cargo_trial
+    cargo_trial(cli, base / "cargo-trial")
+
     summary = {"wheel": str(wheel), "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
-               "module": module_path, "providers": {"go": 30, "rust": 21}, "result": "passed"}
+               "module": module_path, "profile_files": profile_files, "providers": {"go": 30, "rust": 21}, "result": "passed"}
     (base / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps({**summary, "evidence": str(base)}, indent=2))
 

@@ -1,0 +1,29 @@
+{
+  "entry": "api.rs",
+  "companion": "tests/{resource}_api.rs",
+  "helpers": "Additional modules may hold helpers in each resource directory.",
+  "example_resource": "invoices",
+  "rules": [
+    {
+      "id": "STRUCT-01", "duty": "deterministic", "title": "Locate the resource entry",
+      "requirement": "Place the entry of each endpoint resource in its canonical api.rs.",
+      "applicability": "Immediate resource directories and active children of the selected endpoint module.",
+      "exceptions": "An exact scoped project exception can exclude this duty.",
+      "evidence": "Expected entry, observed files and resolved module location when available."
+    },
+    {
+      "id": "STRUCT-02", "duty": "deterministic", "title": "Discover an integration test",
+      "requirement": "Provide a runnable test in the selected member's required integration target.",
+      "applicability": "Each resource under the selected Cargo member, target and features.",
+      "exceptions": "An exact scoped project exception can exclude this duty.",
+      "evidence": "Cargo target source and libtest discovery. Test effectiveness needs separate evidence."
+    },
+    {
+      "id": "STRUCT-03", "duty": "deterministic", "title": "Resolve the active Rust source module",
+      "requirement": "Compile the canonical entry as the resource's Rust module in the selected library.",
+      "applicability": "Every resource directory and active endpoint child in the selected library.",
+      "exceptions": "An exact scoped project exception can exclude this duty.",
+      "evidence": "Active module declarations and exact source in library compiler inputs. HTTP dispatch needs separate evidence."
+    }
+  ]
+}

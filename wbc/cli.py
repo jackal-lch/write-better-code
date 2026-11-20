@@ -13,6 +13,13 @@ def human(result):
              f"Full policy: {result['full_policy_acceptance']['verdict']}",
              f"Semantic status: {result['semantic_status']}"]
     if result["operation"] == "prepare":
+        if guide := result.get("structure_guidance"):
+            example = guide["example"]
+            lines.extend([f"Resource entry: {guide['entry']}", f"Companion test: {guide['companion']}",
+                          guide["helpers"], *([f"Router: {guide['router']}"] if "router" in guide else []),
+                          f"Example ({example['source']}): {example['entry']} + {example['companion']}",
+                          *([example["registration"]] if "registration" in example else []),
+                          *([example["module"]] if "module" in example else [])])
         for rule in result.get("obligations", []):
             lines += [f"\n{rule['pack_id']}@{rule['pack_version']} {rule['id']}: {rule['title']}",
                       *[f"{k}: {rule[k]}" for k in ("requirement", "applicability", "exceptions", "evidence", "reason")],
@@ -28,6 +35,15 @@ def human(result):
         lines.append("Usage: " + json.dumps(result.get("usage", {}), sort_keys=True))
     for check in result.get("checks", []):
         lines.append(f"{check['id']}: {check['status']} — {check['reason']}")
+        if "policy_status" in check:
+            lines.append(f"Applied policy for {check['id']}: {check['policy_status']} — {check['policy_reason']}")
+    for duty in result.get("obligations", []):
+        if observation := duty.get("observation"):
+            lines.append(f"{duty['pack_id']}@{duty['pack_version']} {duty['id']} (scope {duty['scope']}): "
+                         f"{observation['status']} — {observation['reason']}")
+    for entry in result.get("configuration", {}).get("ruleset_exceptions", []):
+        lines.append(f"Excluded optional duty: {entry['pack_id']}@{entry['pack_version']} {entry['rule_id']} "
+                     f"(scope {entry['scope']}) — {entry['reason']}")
     for finding in result.get("findings", []):
         lines.append("Finding: " + json.dumps(finding, sort_keys=True))
     for gap in result.get("gaps", []):

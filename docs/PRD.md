@@ -1,6 +1,6 @@
 # Product requirements
 
-Date: 2026-11-16
+Date: 2026-11-19
 
 Status: Current product requirements. The operating method is finalized.
 Implementation progress belongs to the [development plan](DEVELOPMENT-PLAN.md).
@@ -17,6 +17,28 @@ review when requested, and actionable evidence. Go and Rust are the first packs.
 Preserve all 30 Go and 21 Rust baseline obligations. Scheduling a semantic review
 explicitly does not disable those obligations. A tool-only result cannot establish
 full baseline conformance when required semantic evidence is missing.
+
+## Repository structure rules
+
+A new Go or Rust project can select a versioned repository structure ruleset
+alongside its complete language baseline. The first use case is a new API
+resource. The coding agent must be able to learn where its entry and test
+belong before either file exists. One project selection must supply both the
+guidance and the hard checks. The project owner selects the scope. The agent
+can add helper files as the resource grows.
+
+An agent that puts a resource in the wrong file must receive the expected
+path, the observed location when known, and the evidence for the finding.
+It must be able to repair the code and verify the result through the same CLI.
+Show separate results for placement, test discovery, and the connection to the
+selected build or router. The Go profile must reconcile direct routes with resource directories in both
+directions. The Rust profile must do the same for active endpoint modules in
+the selected Cargo library. Confirm that Rust compiles the entry as source
+under the selected features. Discover a runnable integration test in the
+selected member. Report a verified empty scope or the specific coverage gap.
+File size, duplicated logic, and test effectiveness need separate evidence.
+The first release target covers the component kinds and profiles qualified in the
+[delivery plan](DEVELOPMENT-PLAN.md#repository-structure-refactor).
 
 ## Users and product outcome
 

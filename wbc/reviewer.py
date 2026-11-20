@@ -1,5 +1,6 @@
 """One fresh Codex transport. No language rules or acceptance decisions live here."""
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -36,17 +37,30 @@ def identity():
     return executable("codex", os.environ)
 
 
-def response_schema(rule_ids):
+def has_material_ids(request):
+    return any("material_id" in entry for entries in (request["source_files"], request["evidence_files"])
+               for entry in entries)
+
+
+def response_schema(rule_ids, *, composed_request=None, qualified_citations=False):
     def obj(fields):
         return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
     text = {"type": "string"}
-    citation = obj({"path": text, "line": {"type": "integer"}, "end_line": {"type": "integer"}})
-    row = obj({"id": {"type": "string", "enum": rule_ids},
+    reference = {"path": text, "line": {"type": "integer"}, "end_line": {"type": "integer"}}
+    citation = obj(reference)
+    if qualified_citations:
+        citation = {"anyOf": [citation, obj({"material_id": text, **reference})]}
+    identity = {"id": {"type": "string", "enum": list(dict.fromkeys(rule_ids))}}
+    if composed_request:
+        for key in ("pack_id", "pack_version", "scope"):
+            identity[key] = {"type": "string", "enum": sorted({r[key] for r in composed_request["obligations"]})}
+    row = obj({**identity,
                "status": {"type": "string", "enum": ["pass", "violation", "unknown", "not_applicable", "excluded"]},
                "reason": text, "assessment": obj({k: text for k in ("scope", "verification", "counterexample_search", "limits")}),
                "evidence": {"type": "array", "items": citation},
                "missing_evidence": {"type": "array", "items": text}, "trigger": text, "consequence": text})
-    return obj({"schema_version": {"type": "integer", "enum": [2]}, "review_id": text,
+    return obj({"schema_version": {"type": "integer", "enum": [4 if composed_request else 2]}, "review_id": text,
+                **({"request_hash": {"type": "string", "enum": [composed_request["request_hash"]]}} if composed_request else {}),
                 "binding_hash": text, "rules": {"type": "array", "items": row}})
 
 
@@ -54,7 +68,14 @@ def prompt(request):
     delivered = {**request}
     for category in ('source_files', 'evidence_files'):
         delivered[category] = [{k: v for k, v in entry.items() if k != 'text'} for entry in request[category]]
-    return '''Keep each assessment concise and source-specific. Expand only for a finding or material limitation.
+    response = ("Use response schema_version 4. Echo request_hash. Return one row per exact "
+                "(pack_id, pack_version, id, scope) in obligations. Assess each duty in its declared scope." if request.get("schema_version") == 2
+                else "Use response schema_version 2.")
+    citation_fields = "path, line, end_line"
+    if has_material_ids(request):
+        citation_fields += (". When an item has a material_id, also include that exact ID."
+                            " Only items in source_files supply source evidence")
+    return f'''Keep each assessment concise and source-specific. Expand only for a finding or material limitation.
 Retain every rule, all four assessment fields, exact citations, and required unknowns.
 Do not repeat definitions or use brevity to omit a duty or claim missing evidence passed.
 You are one fresh, independent, read-only engineering reviewer.
@@ -68,7 +89,7 @@ and evidence duty. Do not invent product requirements, workloads, release polici
 benchmarks, or numeric targets. Unknown facts remain unknown when needed.
 Return the JSON schema exactly. Each rule needs reason and an assessment explaining
 scope, verification, counterexample search, and limits. Cite supplied file paths,
-original line ranges only: path, line, end_line. Use response schema_version 2.
+original line ranges only: {citation_fields}. {response}
 The controller attaches the frozen source hash and exact cited text. Do not output
 sha256 or quote in a citation. You still own the semantic choice of cited evidence.
 Pass, violation, and not_applicable need source evidence, not only checker output.
@@ -120,6 +141,12 @@ def require_trust(home, config):
             f"Reviewer diagnostic hooks need normal native trust in {home}: review both hooks with /hooks")
 
 
+def call_binding(request, model):
+    # For a composed review the exact request already includes the project binding and every duty.
+    return {"review_id": request["review_id"], "binding_hash": request.get("request_hash", request["binding_hash"]),
+            "model": model}
+
+
 @contextmanager
 def runtime(diagnostics, request, receipts):
     """Keep auth as a temporary same-host reference. Receipts live outside this home."""
@@ -136,7 +163,8 @@ def runtime(diagnostics, request, receipts):
             env = {k: v for k, v in os.environ.items()
                    if k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT", "OPENAI_API_KEY", "CODEX_API_KEY")}
             env.update(CODEX_HOME=str(home), WBC_REVIEW_RECEIPTS=str(receipts), WBC_REVIEW_ID=request["review_id"],
-                       WBC_REVIEW_BINDING=request["binding_hash"], WBC_REVIEW_MODEL=request["review_model"])
+                       WBC_REVIEW_BINDING=call_binding(request, request["review_model"])["binding_hash"],
+                       WBC_REVIEW_MODEL=request["review_model"])
             yield Path(directory), env
     finally:
         if linked:
@@ -160,7 +188,11 @@ def command(tool, options, schema, workspace):
 def execute(request, options, tool, folder, timeout, cancel=None, guard=None, deadline=None, diagnostics=None):
     folder.mkdir(parents=True, exist_ok=True)
     schema = folder / "response.schema.json"
-    schema.write_text(json.dumps(response_schema([r["id"] for r in request["obligations"]])))
+    composed = request.get("schema_version") == 2
+    wire_version = 4 if composed else 2
+    schema.write_text(json.dumps(response_schema([r["id"] for r in request["obligations"]],
+                                                composed_request=request if composed else None,
+                                                qualified_citations=has_material_ids(request))))
     prompt_path = folder / "prompt.txt"
     prompt_path.write_text(prompt(request))
     receipts = (folder / "request-receipts").resolve()
@@ -174,7 +206,7 @@ def execute(request, options, tool, folder, timeout, cancel=None, guard=None, de
         argv = command(tool, options, schema, workspace)
         frozen = folder / "dispatch.json"
         frozen.write_text(json.dumps({"schema_version": 1, "review_id": request["review_id"],
-            "response_schema_version": 2,
+            "response_schema_version": wire_version, **({"request_hash": request["request_hash"]} if composed else {}),
             "binding_hash": request["binding_hash"], "options": options, "argv": argv,
             "timeout_seconds": timeout, "obligations": len(request["obligations"]),
             "artifacts": {str(p): file_hash(p) for p in (schema, prompt_path, profile, collector_copy)}}, sort_keys=True) + "\n")
@@ -189,20 +221,24 @@ def execute(request, options, tool, folder, timeout, cancel=None, guard=None, de
         receipt = run(argv, workspace, env, folder / "execution",
                       timeout, stdin_path=prompt_path, cancel=cancel, guard=guard, capture_interrupt=True, deadline=deadline)
     receipt["request_receipts"] = str(receipts)
-    receipt["response_schema_version"] = 2
-    receipt["diagnostic_binding"] = {"review_id": request["review_id"], "binding_hash": request["binding_hash"], "model": options["model"]}
+    receipt["response_schema_version"] = wire_version
+    receipt["diagnostic_binding"] = call_binding(request, options["model"])
     receipt["artifacts"].update({str(p): file_hash(p) for p in (profile, collector_copy, frozen)})
     receipt["artifacts"].update({str(p): file_hash(p) for p in (schema, prompt_path)})
     return receipt
 
 
-def parse_events(receipt):
+def parse_events(receipt, *, expected_binding=None):
     """Separate transport integrity from observed usage and semantic assessment."""
     known = {"input_tokens": 0, "cached_input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
     final, completed, started, threads = None, 0, 0, 0
     issues, usage_valid, protocol_valid = [], True, True
     with Path(receipt["stdout"]).open("rb") as stream:
         raw = stream.read(receipt.get("output_limit_bytes", 4 * 1024 * 1024))
+    if expected_binding is not None and (receipt.get("diagnostic_binding") != expected_binding
+            or receipt.get("artifacts", {}).get(receipt["stdout"]) != hashlib.sha256(raw).hexdigest()):
+        return None, {"status": "partial", "known_tokens": known, "complete_total": None}, [
+            "Reviewer execution receipt or stdout does not match the dispatched request"]
     for line in raw.splitlines():
         if not line.strip():
             continue
@@ -280,7 +316,9 @@ def parse_events(receipt):
     if "diagnostic_binding" in receipt:
         from .review_receipts import reconcile
         identity = receipt["diagnostic_binding"]
-        usage, gaps, artifacts = reconcile(receipt, native, identity["review_id"], identity["binding_hash"], identity["model"])
+        usage, gaps, artifacts, mismatch = reconcile(receipt, native, identity["review_id"], identity["binding_hash"], identity["model"], raw=raw)
+        if expected_binding is not None and mismatch:
+            report = None
         receipt["artifacts"].update(artifacts)
         issues += gaps
     else:

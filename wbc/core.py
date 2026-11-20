@@ -1,5 +1,4 @@
 """One callable evidence and verdict path for the CLI and future host adapters."""
-from importlib.resources import files as resources
 import os
 from pathlib import Path
 import re
@@ -8,6 +7,11 @@ import uuid
 from .common import (Gap, UnsupportedScope, copy_inputs, execution_reason, digest, executable, file_hash, inventory, keys,
                      output, read, require, run, save, strings)
 from .providers import PROVIDERS
+from .rulesets import evaluation_gaps, profile_definitions, read_pack, resolve, rule_definitions, ruleset_exceptions, selected_profiles
+from .providers.structure import directories, restore_directories
+from .rulesets import STRUCTURE_PROVIDERS, structure_selection
+from .rulesets.evidence import apply_duty_evidence
+from .rulesets.identity import RuleIdentity
 
 SCHEMA_VERSION = 1
 
@@ -27,9 +31,15 @@ def verdict(statuses, valid=True):
 def load_policy(root, language):
     path = root / ".wbc.json"
     raw = read(path) if path.exists() else {"schema_version": 1}
-    keys(raw, ["schema_version", "language", "contracts", "inputs", "facts", "exceptions", "go", "rust",
-               "timeout_seconds", "environment_inputs", "checks", "review"])
-    require(raw.get("schema_version") == 1, "Unsupported .wbc.json schema_version")
+    require(isinstance(raw, dict), "Configuration must be an object")
+    version = raw.get("schema_version")
+    require(type(version) is int, ".wbc.json schema_version must be an integer")
+    require(version in (1, 2), "Unsupported .wbc.json schema_version")
+    fields = ["schema_version", "language", "contracts", "inputs", "facts", "exceptions", "go", "rust",
+              "timeout_seconds", "environment_inputs", "checks", "review"]
+    if version == 2:
+        fields.extend(("rulesets", "ruleset_exceptions"))
+    keys(raw, fields)
     require(raw.get("language", language) == language, "Selected language differs from .wbc.json")
     other = "rust" if language == "go" else "go"
     require(other not in raw, f"Unexpected {other} configuration in {language} scope")
@@ -44,7 +54,11 @@ def load_policy(root, language):
     require(type(timeout) in (int, float) and 0 < timeout <= 3600, "Invalid timeout_seconds")
     require(isinstance(raw.get("facts", {}), dict), "facts must be an object")
     require(isinstance(raw.get("exceptions", {}), dict), "exceptions must be an object")
-    pack = read_pack(language)
+    pack, profiles = resolve(root, language, raw.get("rulesets", []))
+    if "rulesets" in raw:
+        raw["rulesets"] = profiles
+    if "ruleset_exceptions" in raw:
+        ruleset_exceptions(raw)
     definitions = {r["id"]: r for r in pack["rules"]}
     for rid, exception in raw.get("exceptions", {}).items():
         require(rid in definitions, f"Unknown exception rule: {rid}")
@@ -54,7 +68,7 @@ def load_policy(root, language):
         require(exception.get("exclude") is True, "D1 exceptions support explicit rule exclusion only")
     checks = raw.get("checks", [])
     require(isinstance(checks, list), "checks must be a list")
-    names = set(PROVIDERS[language].ACTIONS)
+    names = provider_checks(PROVIDERS[language], raw)
     for check in checks:
         keys(check, ["id", "argv", "phase", "rule_ids", "source_failure_codes"])
         name = check.get("id")
@@ -73,15 +87,22 @@ def load_policy(root, language):
     return raw, pack
 
 
-def read_pack(language):
-    import json
-    return json.loads(resources(f"wbc.providers.{language}").joinpath("baseline.json").read_text())
+def provider_checks(provider, policy):
+    names = set(provider.ACTIONS)
+    if selected := structure_selection(policy):
+        profile = STRUCTURE_PROVIDERS[selected["profile"]]
+        names.update((profile.CHECK, *profile.FILE_CHECKS))
+    return names
+
+
+def expected_checks(provider, policy):
+    return provider_checks(provider, policy) | {c["id"] for c in policy.get("checks", [])}
 
 
 def runtime_identity():
     root = Path(__file__).parent
     return {p.relative_to(root).as_posix(): file_hash(p) for p in root.rglob("*")
-            if p.suffix in (".py", ".json")}
+            if p.suffix in (".py", ".json", ".go")}
 
 
 def context(project, language):
@@ -104,6 +125,18 @@ def context(project, language):
     binding = {"project": str(root), "language": language, "source": files, "policy": digest(policy),
                "pack": digest(pack), "runtime": runtime_identity(), "tools": tools, "custom_tools": custom_tools,
                "environment": {k: digest(os.environ.get(k)) for k in sorted(set(provider.ENVIRONMENT) | set(policy.get("environment_inputs", [])))}}
+    definitions = list(profile_definitions(policy))
+    if definitions:
+        binding["profile_rules"] = digest(definitions)
+    if selected := structure_selection(policy):
+        binding["resource_directories"] = directories(root, selected)
+    for selection, profile in selected_profiles(policy):
+        if profile.evaluator:
+            require(profile.evaluator.check_id in provider_checks(provider, policy),
+                    f"Profile evaluator requires a provider check: {profile.evaluator.check_id}")
+            reader = profile.evaluator.observations
+            binding.setdefault("profile_evaluators", {})[selection["id"]] = {
+                "check_id": profile.evaluator.check_id, "reader": f"{reader.__module__}.{reader.__qualname__}"}
     return root, provider, policy, pack, env, binding
 
 
@@ -113,9 +146,26 @@ def state_location(root, language, state):
     return state / digest({"project": str(root), "language": language})
 
 
-def base_result(operation, root, language, pack):
-    return {"schema_version": SCHEMA_VERSION, "operation": operation, "project": str(root), "language": language,
-            "pack": {"id": pack["id"], "version": pack["version"]}, "freshness": "current",
+def verify_snapshot(record, binding):
+    snapshot = Path(record["snapshot"])
+    require(inventory(snapshot, binding["language"]) == binding["source"], "Retained snapshot is missing or changed")
+    if selection := structure_selection(record.get("configuration", {})):
+        require(directories(snapshot, selection) == binding["resource_directories"],
+                "Retained resource directories changed")
+
+
+def pack_identity(pack):
+    return {"id": pack["id"], "version": pack["version"]}
+
+
+def result_version(binding):
+    return 2 if "profile_rules" in binding else SCHEMA_VERSION
+
+
+def base_result(operation, root, language, pack, *, schema_version=SCHEMA_VERSION):
+    identity = {"pack": pack_identity(pack)} if pack is not None else {}
+    return {"schema_version": schema_version, "operation": operation, "project": str(root), "language": language,
+            **identity, "freshness": "current",
             "checks": [], "findings": [], "gaps": [], "semantic_status": "not_run",
             "delivery": {"status": "not_observed", "reason": "CLI output does not prove model receipt"},
             "usage": {"status": "not_applicable", "paid_calls": 0, "complete_total": None},
@@ -126,49 +176,76 @@ def base_result(operation, root, language, pack):
 
 
 def obligations(pack, policy):
+    exceptions = {RuleIdentity.baseline(pack, rid): value for rid, value in policy.get("exceptions", {}).items()}
+    optional = ruleset_exceptions(policy)
     rows = []
-    for rule in pack["rules"]:
-        exception = policy.get("exceptions", {}).get(rule["id"])
-        rows.append({**rule, "pack_id": pack["id"], "pack_version": pack["version"], "scope": ".",
-                     "semantic_status": "excluded" if exception else "not_run", "exception": exception,
-                     "reason": "Explicit scoped project exception" if exception else
-                     "Current semantic evidence is missing. Tools cover only mechanical subduties."})
+    for identity, rule in rule_definitions(pack, policy):
+        exception = optional.get(identity) or exceptions.get(identity)
+        status = "excluded" if exception else "not_run"
+        reason = ("Explicit scoped project exception" if exception else
+                  "Current semantic evidence is missing. Tools cover only mechanical subduties.")
+        if rule.get("duty") == "deterministic":
+            status, reason = "not_required", "This duty requires deterministic evidence."
+        row = {**rule, **identity.origin(), "semantic_status": status, "exception": exception, "reason": reason}
+        if identity in optional and rule.get("duty") == "deterministic":
+            row.update(deterministic_status="excluded", reason=exception["reason"])
+        rows.append(row)
     return rows
+
+
+def review_duties(pack, policy):
+    return [row for row in obligations(pack, policy) if row.get("duty") != "deterministic"]
 
 
 def resolve_result(result, policy, pack, provider, phase, valid=True):
     result["obligations"] = obligations(pack, policy)
     checks = result["checks"]
-    statuses = [c["status"] for c in checks]
-    statuses += ["unknown" for c in checks if c.get("scope_gap")]
-    assessments = {r["id"]: r for r in result.get("semantic_assessments", [])}
+    statuses = [c.get("policy_status", c["status"]) for c in checks]
+    statuses += ["unknown" for c in checks if c.get("scope_gap") and c.get("policy_status") != "excluded"]
+    deferred = []
+    if policy.get("rulesets"):
+        statuses.extend(apply_duty_evidence(result, policy, valid, deferred))
+    assessments = {RuleIdentity.assessment(r, pack, result["schema_version"]): r
+                   for r in result.get("semantic_assessments", [])}
+    if assessments:
+        semantic_ids = {RuleIdentity.obligation(r) for r in result["obligations"] if r["semantic_status"] != "not_required"}
+        require(len(assessments) == len(result["semantic_assessments"]) and assessments.keys() == semantic_ids,
+                "Assessments do not match the selected semantic duties")
     semantic_statuses = []
     for rule in result["obligations"]:
-        row = assessments.get(rule["id"])
+        if rule["semantic_status"] == "not_required":
+            continue
+        row = assessments.get(RuleIdentity.obligation(rule))
         if row is not None:
             rule["semantic_status"] = row["status"]
             rule["reason"] = row["reason"]
         semantic_statuses.append("pass" if rule["semantic_status"] in ("pass", "not_applicable", "excluded") else
                                  "violation" if rule["semantic_status"] == "violation" else "unknown")
-    full_statuses = statuses + semantic_statuses
+    full_statuses = statuses + deferred + semantic_statuses
     if result.get("review_issues") or result.get("usage", {}).get("status") == "partial":
         full_statuses.append("unknown")
     if assessments:
         result["semantic_status"] = "violation" if "violation" in semantic_statuses else "unknown" if "unknown" in semantic_statuses else "pass"
-        for row in assessments.values():
+        for identity, row in assessments.items():
             if row["status"] == "violation":
-                result["findings"].append({"kind": "semantic_violation", "pack_id": pack["id"], "pack_version": pack["version"],
-                    "rule_ids": [row["id"]], "scope": ".", "locations": [f"{c['path']}:{c['line']}" for c in row["evidence"]],
+                result["findings"].append({"kind": "semantic_violation", **identity.origin(),
+                    "rule_ids": [identity.rule_id], "locations": [f"{c['path']}:{c['line']}" for c in row["evidence"]],
                     "trigger": row["trigger"], "consequence": row["consequence"], "reason": row["reason"], "evidence": row["evidence"]})
             elif row["status"] == "unknown":
-                result["gaps"].append({"rule_ids": [row["id"]], "reason": row["reason"], "missing_evidence": row["missing_evidence"]})
-    expected = set(provider.ACTIONS) | {c["id"] for c in policy.get("checks", [])}
+                result["gaps"].append({**rule_attribution(pack, [identity], result["schema_version"]),
+                                       "reason": row["reason"], "missing_evidence": row["missing_evidence"]})
+    expected = expected_checks(provider, policy)
     if expected - {c["id"] for c in checks}:
         full_statuses.append("unknown")
         result["gaps"].append({"reason": "Full deterministic checks are missing", "checks": sorted(expected - {c["id"] for c in checks})})
     result["full_policy_acceptance"] = verdict(full_statuses, valid)
-    if any(r["semantic_status"] == "not_run" for r in result["obligations"]):
-        result["gaps"].append({"reason": "Semantic review has not run", "rule_ids": [r["id"] for r in result["obligations"] if r["semantic_status"] == "not_run"]})
+    missing = {}
+    for rule in result["obligations"]:
+        if rule["semantic_status"] == "not_run":
+            ref = RuleIdentity.obligation(rule)
+            missing.setdefault((ref.pack_id, ref.pack_version, ref.scope), []).append(ref)
+    for group in missing.values():
+        result["gaps"].append({"reason": "Semantic review has not run", **rule_attribution(pack, group, result["schema_version"])})
     requested = full_statuses if result["operation"] in ("status", "review") else statuses
     if result["operation"] == "prepare":
         requested = ["pass"]
@@ -195,8 +272,62 @@ def check_artifacts(record):
             require(Path(path).is_file() and file_hash(path) == expected, "Evidence artifact is missing or changed: " + path)
 
 
+def rule_attribution(pack, mapping, schema_version):
+    """Keep the legacy check shape for baseline IDs. One check has one origin."""
+    refs = [item if isinstance(item, RuleIdentity) else RuleIdentity.baseline(pack, item) for item in mapping]
+    baseline_origin = {"pack_id": pack["id"], "pack_version": pack["version"], "scope": "."}
+    origin = refs[0].origin() if refs else baseline_origin
+    require(all(ref.origin() == origin for ref in refs), "A rule group cannot mix packs, versions, or scopes")
+    require(schema_version == 2 or origin == baseline_origin, "Rule origin differs from the baseline result")
+    attribution = {"rule_ids": [ref.rule_id for ref in refs]}
+    if schema_version == 2:
+        attribution.update(origin)
+    return attribution
+
+
+def applicable_check(check, excluded_ids):
+    """Project an observed check onto the duties still enforced at its origin."""
+    if not excluded_ids:
+        return check
+    ids = [rid for rid in check["rule_ids"] if rid not in excluded_ids]
+    errors = [d for d in check.get("diagnostics", []) if d["level"] == "error"]
+    applicable_errors = []
+    for error in errors:
+        remaining = [rid for rid in error["rule_ids"] if rid not in excluded_ids]
+        # A diagnostic without an attributed rule cannot be waived by a rule exception.
+        if remaining or not error["rule_ids"]:
+            applicable_errors.append({**error, "rule_ids": remaining})
+    status, reason = check["status"], check["reason"]
+    if check["rule_ids"] and not ids and not applicable_errors:
+        status, reason = "excluded", "All duties attributed to this check have explicit optional exceptions"
+    elif status == "violation" and errors and not applicable_errors:
+        status, reason = "unknown", "The reported errors concern excluded duties. Evidence for the remaining duties is incomplete"
+    elif status == "violation" and not errors and ids != check["rule_ids"]:
+        status, reason = "unknown", "The check does not identify which of its excluded or remaining duties failed"
+    return {**check, "rule_ids": ids, "diagnostics": applicable_errors, "status": status, "reason": reason}
+
+
 def add_findings(result, pack):
-    for check in result["checks"]:
+    policy = result.get("configuration", {})
+    selected = dict(rule_definitions(pack, policy)) if result.get("schema_version") == 2 else None
+    exceptions = ruleset_exceptions(policy)
+    for observed in result["checks"]:
+        observed.pop("policy_status", None)
+        observed.pop("policy_reason", None)
+        check = observed
+        origin = {}
+        if selected is not None:
+            require(all(key in check for key in ("pack_id", "pack_version", "scope")),
+                    f"Missing rule origin for check {check['id']}")
+            origin = {key: check[key] for key in ("pack_id", "pack_version", "scope")}
+            for row in [check, *check.get("diagnostics", [])]:
+                for rid in row["rule_ids"]:
+                    require(RuleIdentity(rule_id=rid, **origin) in selected,
+                            f"Check {check['id']} refers to an unselected rule: {origin} {rid}")
+            excluded_ids = {ref.rule_id for ref in exceptions if ref.origin() == origin}
+            check = applicable_check(observed, excluded_ids)
+            if check["status"] != observed["status"]:
+                observed.update(policy_status=check["status"], policy_reason=check["reason"])
         if check["status"] == "violation":
             receipt = check.get("receipt", {})
             text = output(receipt) if receipt else ""
@@ -207,10 +338,10 @@ def add_findings(result, pack):
             locations = [str(Path(location).relative_to(work)) if work and Path(location).is_absolute() and Path(location).is_relative_to(work)
                          else location.removeprefix("./") for location in locations]
             finding = {"kind": "checker_source_failure", "check_id": check["id"],
-                "pack_id": pack["id"], "pack_version": pack["version"], "rule_ids": check["rule_ids"], "scope": ".",
+                "pack_id": pack["id"], "pack_version": pack["version"], "rule_ids": check["rule_ids"], "scope": ".", **origin,
                 "locations": sorted(set(locations)), "trigger": check["reason"],
                 "consequence": "The requested deterministic scope failed. The coding agent owns repair or evidence-backed rebuttal.",
-                "evidence": receipt.get("artifacts", {}), "limits": "This is a mechanical subduty result, not a full semantic rule assessment."}
+                "evidence": receipt.get("artifacts", check.get("input_scope", {}).get("artifacts", {})), "limits": "This is a mechanical subduty result, not a full semantic rule assessment."}
             errors = [d for d in check.get("diagnostics", []) if d["level"] == "error"]
             if errors:
                 for diagnostic in errors:
@@ -220,9 +351,9 @@ def add_findings(result, pack):
             else:
                 result["findings"].append(finding)
             if check.get("scope_gap"):
-                result["gaps"].append({"check_id": check["id"], "rule_ids": check["rule_ids"], "reason": check["scope_gap"]})
+                result["gaps"].append({"check_id": check["id"], **origin, "rule_ids": check["rule_ids"], "reason": check["scope_gap"]})
         elif check["status"] == "unknown":
-            result["gaps"].append({"check_id": check["id"], "rule_ids": check["rule_ids"], "reason": check["reason"]})
+            result["gaps"].append({"check_id": check["id"], **origin, "rule_ids": check["rule_ids"], "reason": check["reason"]})
 
 
 def operate(operation, project, language, *, phase="full", state=None, cancel=None, host=None):
@@ -237,15 +368,24 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
     try:
         root, provider, policy, pack, env, binding = context(project, language)
         location = state_location(root, language, state)
-        result = base_result(operation, root, language, pack)
+        result = base_result(operation, root, language, pack, schema_version=result_version(binding))
+        result["gaps"].extend(evaluation_gaps(policy))
         result.update(binding=binding, facts=policy.get("facts", {}),
                       required_facts=["Supported toolchain and targets", "Dependency and release policy",
                                       "Declared workload and relevant external build inputs"] + (["async_execution", "MSRV and feature matrix"] if language == "rust" else ["Build tags and cgo requirements"]),
                       contracts=policy.get("contracts", []), declared_inputs=policy.get("inputs", []),
                       configuration=policy)
         if language == "rust" and "async_execution" not in policy.get("facts", {}):
-            result["gaps"].append({"rule_ids": ["ASYNC-01"], "reason": "Project fact async_execution is unknown; no exclusion is inferred"})
+            result["gaps"].append({**rule_attribution(pack, ["ASYNC-01"], result["schema_version"]),
+                                   "reason": "Project fact async_execution is unknown; no exclusion is inferred"})
+        selection = structure_selection(policy)
+        structure = STRUCTURE_PROVIDERS[selection["profile"]] if selection else None
         if operation == "prepare":
+            if selection:
+                result["structure_guidance"] = structure.guidance(root, selection, env, binding, policy.get(language, {}),
+                                                                 policy.get("timeout_seconds", 120))
+                if gap := result["structure_guidance"].get("scope_gap"):
+                    result["gaps"].append({"ruleset": selection, "reason": gap})
             result["feedback_instructions"] = "Return rule, current location, trigger, consequence, and evidence. Keep unknown reasons visible. The coding agent owns repair. Prepared guidance is not model receipt."
             return resolve_result(result, policy, pack, provider, phase)
         if operation == "status":
@@ -257,11 +397,11 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
             require(pointer.is_file(), "No retained check evidence for this project and language")
             envelope = read(pointer)
             record = envelope["record"]
-            require(envelope["sha256"] == digest(record) and record["schema_version"] == SCHEMA_VERSION,
+            require(envelope["sha256"] == digest(record) and record["schema_version"] == result_version(record["binding"]),
                     "Invalid retained evidence record")
             require(record.get("freshness") == "current", "Retained run did not establish current evidence")
             require(record["binding"] == binding, "Source, policy, tools, configuration, environment, or runtime changed; evidence is stale")
-            require(inventory(Path(record["snapshot"]), language) == binding["source"], "Retained snapshot is missing or changed")
+            verify_snapshot(record, binding)
             check_artifacts(record)
             result.update(language_scope=record.get("language_scope"), scope_receipts=record.get("scope_receipts", []),
                           checks=record["checks"], evidence_scope=record["evidence_scope"],
@@ -276,6 +416,8 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
         result.update(evidence_path=str(folder), evidence_scope=phase)
         snapshot = folder / "snapshot"
         copy_inputs(root, snapshot, binding["source"], language)
+        if selection:
+            restore_directories(snapshot, binding["resource_directories"])
         result["snapshot"] = str(snapshot)
         scope_env = {**env}
         if language == "rust":
@@ -317,8 +459,27 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                 row["scope_gap"] = "; ".join(filter(None, [row.get("scope_gap"), scope_gap]))
                 if row["status"] == "pass":
                     row.update(status="unknown", reason=scope_gap)
-            row.update(id=action, rule_ids=provider.MAPPING[action])
+            row.update(id=action, **rule_attribution(pack, provider.MAPPING[action], result["schema_version"]))
             result["checks"].append(row)
+        if selection:
+            refs = {ref.rule_id: ref for ref, _ in profile_definitions(policy) if ref.pack_id == selection["id"]}
+            for row in structure.placement(snapshot, binding["resource_directories"], folder, scope=result["language_scope"], selection=selection):
+                row.update(rule_attribution(pack, [refs[r] for r in row["rule_ids"]], result["schema_version"]))
+                result["checks"].append(row)
+            if phase == "full":
+                work = folder / structure.CHECK / "work"
+                copy_inputs(snapshot, work, binding["source"], language)
+                restore_directories(work, binding["resource_directories"])
+                row = ({"status": "unknown", "reason": scope_gap} if scope_gap else
+                       structure.evaluate(work, selection, env, binding["tools"], policy.get(language, {}),
+                                         folder / structure.CHECK, policy.get("timeout_seconds", 120), scope=scope))
+                after = inventory(work, language)
+                if language == "rust" and "Cargo.lock" not in binding["source"] and after.pop("Cargo.lock", None):
+                    row["generated_lockfile"] = {"artifacts": {str(work / "Cargo.lock"): file_hash(work / "Cargo.lock")}}
+                if after != binding["source"] or directories(work, selection) != binding["resource_directories"]:
+                    row.update(status="unknown", reason="Structure inspection changed declared inputs")
+                row.update(id=structure.CHECK, **rule_attribution(pack, list(refs.values()), result["schema_version"]))
+                result["checks"].append(row)
         for spec in policy.get("checks", []):
             if phase == "early" and spec["phase"] != "early":
                 continue
@@ -333,8 +494,11 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                 status = "pass" if receipt["exit_code"] == 0 else "violation" if receipt["exit_code"] in spec.get("source_failure_codes", []) else "unknown"
             if inventory(work, language) != binding["source"]:
                 status = "unknown"
-            result["checks"].append({"id": spec["id"], "status": status, "rule_ids": spec["rule_ids"],
-                                     "reason": "Declared project check passed" if status == "pass" else execution_reason(receipt), "receipt": receipt})
+                reason = "Check changed declared inputs in its work copy; run it without modifying inputs"
+            else:
+                reason = "Declared project check passed" if status == "pass" else execution_reason(receipt)
+            result["checks"].append({"id": spec["id"], "status": status, **rule_attribution(pack, spec["rule_ids"], result["schema_version"]),
+                                     "reason": reason, "receipt": receipt})
         add_findings(result, pack)
         current = context(project, language)[-1]
         valid = current == binding
@@ -350,7 +514,8 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
         if result is not None and operation == "check" and result.get("snapshot"):
             try:
                 valid = context(project, language)[-1] == binding
-                result["checks"].append({"id": "interrupted", "status": "unknown", "rule_ids": [],
+                result["checks"].append({"id": "interrupted", "status": "unknown",
+                                          **rule_attribution(pack, [], result["schema_version"]),
                                           "reason": "Check interrupted; remaining evidence is missing"})
                 result["findings"] = []
                 add_findings(result, pack)

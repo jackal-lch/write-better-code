@@ -1,0 +1,31 @@
+{
+  "entry": "api.go",
+  "companion": "api_test.go",
+  "helpers": "Additional Go files may hold helpers in the resource package.",
+  "method": "HandleFunc",
+  "registration": "mux.{method}(\"GET /{resource}\", {resource}.Handle)",
+  "example_resource": "invoices",
+  "rules": [
+    {
+      "id": "STRUCT-01", "duty": "deterministic", "title": "Locate the canonical handler",
+      "requirement": "Declare each directly registered resource handler in its resource entry file.",
+      "applicability": "Immediate resource directories and resolved handler packages in the declared router.",
+      "exceptions": "An exact scoped project exception can exclude this duty.",
+      "evidence": "The active declaration and its expected source path."
+    },
+    {
+      "id": "STRUCT-02", "duty": "deterministic", "title": "Discover a companion test",
+      "requirement": "Declare a runnable Go test in each resource companion file.",
+      "applicability": "Each resource under the active Go build settings.",
+      "exceptions": "An exact scoped project exception can exclude this duty.",
+      "evidence": "Match Go's generated test table to a function in the selected companion. Test effectiveness requires separate evidence."
+    },
+    {
+      "id": "STRUCT-03", "duty": "deterministic", "title": "Resolve the direct registration",
+      "requirement": "Register a constant /resource or METHOD /resource pattern directly on a ServeMux in the declared router. Pass the package function from that resource entry.",
+      "applicability": "Every resource directory and each registration in the declared router file.",
+      "exceptions": "An exact scoped project exception can exclude this duty.",
+      "evidence": "The active router call, resolved package function, and canonical file. Indirect wiring leaves a coverage gap."
+    }
+  ]
+}

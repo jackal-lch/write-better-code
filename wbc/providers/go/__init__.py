@@ -108,6 +108,10 @@ def vet_output(receipt, root):
     return "violation" if diagnostics else "unknown" if gap else "pass", diagnostics, gap
 
 
+def build_flags(options):
+    return ["-mod=readonly"] + (["-tags=" + ",".join(options["tags"])] if options.get("tags") else [])
+
+
 def execute(action, root, files, env, tools, options, folder, timeout):
     required = ["go", "gofmt"] if action == "format" else ["go", "compile", "link", "asm"]
     if action == "vet":
@@ -119,7 +123,7 @@ def execute(action, root, files, env, tools, options, folder, timeout):
     missing = [n for n in required if not tools.get(n, {}).get("available")]
     if missing:
         return {"status": "unknown", "reason": "Unavailable Go tools: " + ", ".join(missing)}
-    flags = ["-mod=readonly"] + (["-tags=" + ",".join(options["tags"])] if options.get("tags") else [])
+    flags = build_flags(options)
     selection = None
     if action == "format":
         selected = sorted(n for n in files if n.endswith(".go"))

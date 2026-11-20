@@ -1,6 +1,6 @@
 # Architecture
 
-Date: 2026-11-16
+Date: 2026-11-20
 
 Status: Current local-release architecture under the [PRD](PRD.md). This document
 defines technical responsibilities and contracts. The [development plan](DEVELOPMENT-PLAN.md)
@@ -35,6 +35,9 @@ scoped exceptions. It cannot silently remove baseline obligations. Missing facts
 remain explicit. WBC does not conduct a new planning workflow to invent them.
 
 ## Optional companion stack
+
+The [ruleset composition](#ruleset-composition) belongs to the
+WBC runtime. The companion collection has a separate installation boundary.
 
 `wbc-stack/skills/` contains opt-in host skills. `wbc/skills/wbc/` remains the only
 product skill shipped and managed by WBC. Python discovery selects only `wbc`
@@ -195,7 +198,7 @@ format/Clippy. Full checks add Go test/race or Rust test, including doctests.
 `~/.local/state/wbc`. Candidate and evidence trees must be disjoint.
 The installed wheel also exposes `wbc` with the same arguments.
 
-The JSON result has `schema_version: 1`. It includes `requested_scope`, `binding`,
+The baseline-only JSON result has `schema_version: 1`. It includes `requested_scope`, `binding`,
 `checks`, `obligations`, `findings`, `gaps`, `semantic_status`,
 `full_policy_acceptance`, `assessment_complete`, `freshness`, and `exit_code`.
 Human output, JSON, and native context retain the same support limits. These
@@ -264,6 +267,16 @@ creates schema version 1 with the selected language and mode `0600`. An existing
 valid configuration is retained byte for byte. Its omitted language still uses
 the explicit CLI language. Invalid configuration is not overwritten. Setup does
 not add review policy or reset any usage ledger.
+
+`install` and `doctor` report the pack returned by scope inspection. Inspection
+uses the same validated policy and provider baseline as `prepare`. If inspection
+cannot finish, the result omits `pack`. Before committing the installation
+journal, `install` reads and validates the policy again. Its JSON content must
+match the inspected policy with the selected language made explicit. This
+allows WBC to publish its default file. A changed effective policy returns 2
+with retry instructions. Fresh setup and pending recovery commit only after
+readiness inspection and this comparison. Removal uses the ownership journal
+independently of scope inspection.
 
 The existing external project/language state directory holds `installation.json`
 and `installation.lock`. The ownership journal records the canonical root,
@@ -484,12 +497,17 @@ reasons, usage, scope, and project declarations without repeating full rule
 definitions or raw binding inventories. Full core results remain in the linked
 delivery record, including the original bindings and obligations. This projection
 changes presentation only; it does not change core evidence or acceptance.
+For evaluated optional duties, the adapter includes the qualified identity,
+policy status, reason, and any raw observation. Current status can link both
+the deterministic evidence directory and the semantic review directory.
 A larger payload reports incomplete delivery and directs the agent
 to the full retained record; it does not silently omit obligations. The handler
 sets `additionalContextLimit: 0` only for its bounded context events. Stop reasons
 retain a concise finding preview and the full delivery record. Host spilling is
 still possible for continuation prompts. Payload preparation, hook execution,
 model receipt, agent response, and verified repair remain separate observations.
+An oversized Stop message with no repair continuation keeps the combined
+verdict and the delivery record path in valid JSON.
 
 Compaction is implemented through `SessionStart(source=compact)`, as described
 by the official reference. `PreCompact` and `PostCompact` are not used as context
@@ -504,13 +522,19 @@ Rust v10 trial; uninterrupted compaction remains unqualified.
 ### Policy and evidence
 
 The optional project file is `.wbc.json`. An absent file selects the complete
-built-in baseline and default tool scope. A present file must use schema version 1.
+built-in baseline and default tool scope. A present file must declare
+`schema_version` as a JSON integer. WBC checks the type before selecting a
+version. Boolean, string, and floating-point values (including `1.0`) produce
+a policy diagnostic and exit 2. The supported versions are integers `1` and `2`.
 Unknown fields, language mismatches, invalid values, and missing declared files
 return incomplete results. No sibling profile or runtime import is required.
 
-Supported fields are `language`, `contracts`, `inputs`, `facts`, `exceptions`,
+Both versions support `language`, `contracts`, `inputs`, `facts`, `exceptions`,
 `go` or `rust`, `timeout_seconds`, `environment_inputs`, `checks`, and the explicit
-`review` configuration described below.
+`review` configuration described below. Schema 2 also accepts `rulesets` and
+`ruleset_exceptions` lists. An omitted or empty `rulesets` list selects only
+the complete language baseline. See the [selection contract](#ruleset-composition)
+and the [optional exception contract](#implemented-rule-identity).
 `contracts` and `inputs` contain existing paths inside the selected root.
 `facts` contains explicit project facts; missing facts are not inferred exclusions.
 Extra environment input names bind hashed values, not raw credentials.
@@ -533,11 +557,14 @@ For example:
 }
 ```
 
-D1 supports explicit whole-root rule exclusions only. Other exception scopes fail
-closed. An excluded rule keeps its original definition and exception record.
+Baseline `exceptions` support explicit whole-root rule exclusions only. Other
+baseline exception scopes fail closed. An excluded rule keeps its original
+definition and exception record.
 Built-in checks remain enabled. A custom check needs a unique `id`, direct `argv`,
 `phase` (`early` or `full`), and baseline `rule_ids`. Its nonzero exit is unknown
 unless the policy explicitly lists that exit in `source_failure_codes`.
+If a custom check changes declared inputs in its work copy, its result is
+unknown. Report that change as the reason and retain the actual command receipt.
 No shell expansion or author assertion supplies a verifier verdict.
 
 Each run retains a frozen snapshot and separate command work copies. The inventory
@@ -603,6 +630,285 @@ Go scope receipt structure follows the reference `adapters/go_check.py` and
 `wbr/defaults.py` and `wbr/engine.py`. The providers use WBC-owned modules under
 separate namespaces. Legacy engines, host hooks, and review workflows were not
 copied. The reference repositories and their uncommitted changes remain untouched.
+
+## Ruleset composition
+
+### Implemented selection
+
+The [built-in resolver](../wbc/rulesets/__init__.py) reads the required Go or
+Rust baseline from its provider. Schema 2 can also select a registered profile
+by ruleset ID, exact version, profile name, and scope. A ruleset ID can appear
+only once. Unknown IDs, unpinned or unknown versions, incompatible profiles,
+and missing or extra scope fields return exit 2. Contracts, custom checks,
+and baseline exceptions keep their schema 1 meaning.
+
+A new Go module can select the direct ServeMux profile with this `.wbc.json`.
+
+```json
+{
+  "schema_version": 2,
+  "language": "go",
+  "rulesets": [{
+    "id": "repository-structure",
+    "version": "1.0.0",
+    "profile": "go-http-servemux",
+    "scope": {
+      "resources": "internal/httpapi",
+      "router": "router/routes.go"
+    }
+  }]
+}
+```
+
+The Rust profile uses the same ID and version. Set `profile` to
+`rust-cargo-library` and use a scope such as `{"resources":"src/endpoints"}`.
+Cargo member selection remains in the existing `rust.members` option.
+Both profiles require project-relative POSIX paths. Absolute paths, parent
+traversal, and symlinks that resolve outside the project are invalid. The
+resources directory and Go router file may be absent before the first resource.
+Existing paths must have the specified kind. Selection creates no project paths.
+Go compares the resolved paths even when both are absent. The resources
+directory cannot equal or descend from the router file. The router file can
+sit inside the resources directory.
+
+Both profiles add three deterministic duties. `prepare` renders the selected
+layout. `install` and `doctor` check setup and tool readiness. Early checks
+inspect the required files. Full checks resolve the active language connections.
+A scoped pass returns 0. Full policy status returns 2 while semantic review
+is missing. A current confirmed violation returns 1 and retains any coverage
+gaps. A stale binding returns 2. Uninstall uses the ownership journal.
+
+`update` operates on the package and takes no project policy.
+
+### Implemented rule identity
+
+A [rule identity](../wbc/rulesets/identity.py) contains the pack ID, pack
+version, rule ID, and scope. A baseline rule uses the whole-root scope `.`.
+Baseline `exceptions` keys and custom checks' `rule_ids` keep their schema 1
+spelling. Core resolves those references within the baseline. An exception
+lookup uses all four identity fields.
+
+The first evidence path covers a single-origin provider check. Its mapping
+can supply qualified rule identities. Core checks them against the selected
+definitions, then retains the check, findings, and rule-specific gaps.
+`status` validates the binding, reads the retained checks, and reconstructs
+the same origins. A wrong version or scope makes the evidence incomplete.
+The baseline-only result keeps schema 1. A selection with additional rule
+definitions uses result schema 2 on this path. Its binding includes a digest
+of the scoped profile definitions. Changing only a definition makes the
+previous result stale. Each repository structure profile adds three deterministic definitions.
+
+The reviewer receives every selected semantic duty, including explicit
+exclusions. Deterministic-only obligations have semantic status `not_required`.
+Their check output can still supply evidence to the reviewer. Bare IDs resolve
+within a baseline-only semantic request. When a selected profile adds semantic
+duties, the request and response both carry all four identity fields. Core
+joins assessments, exceptions, and retained findings by that full identity.
+See the [report and receipt contracts](#reports-freshness-and-acceptance).
+
+Each `ruleset_exceptions` entry excludes one selected optional obligation. Use
+the exact pack ID, pinned pack version, rule ID, and scope from `prepare`. Give
+a non-empty reason. WBC rejects an unknown or unselected duty, an inexact version
+or scope, and a repeated reference, even if the second reason differs. Each
+policy error returns 2. Both structure profiles accept exact scoped exceptions for their three duties.
+
+This policy uses the test fixture that shares `FMT-01` with the Go baseline.
+
+```json
+{
+  "schema_version": 2,
+  "rulesets": [{
+    "id": "fixture-layout", "version": "1.1.0",
+    "profile": "fixture-go", "scope": {"resources": "."}
+  }],
+  "ruleset_exceptions": [{
+    "pack_id": "fixture-layout", "pack_version": "1.1.0",
+    "rule_id": "FMT-01", "scope": ".", "reason": "Accepted fixture layout"
+  }]
+}
+```
+
+The check retains its observed status, diagnostics, and receipts. Core validates
+the origin before applying the exception to findings and gaps. A fully excluded
+check exposes `policy_status: excluded`. A diagnostic with no attributed rule
+remains enforceable. A mixed check may report errors only on excluded duties,
+or fail without identifying which duty failed. In both cases, evidence for
+the remaining duties is unknown. A profile without an evaluator
+keeps its missing-evaluator gap. When it has an exception, the gap lists its
+remaining rule IDs. Human `status` names the excluded duty and its reason.
+Adding or removing an exception makes prior evidence stale. A new check must
+establish current findings.
+
+When a prerequisite check rejects a rule origin, `review` returns incomplete
+with exit 2 and the specific check diagnostic in human and JSON output. It
+discards the rejected rows before review admission. No reviewer runs or review
+receipt is published. With fresh state, the next `status` returns 2 for missing
+check evidence. A current confirmed violation with an independent evidence gap
+still returns 1.
+
+### Combined acceptance for evaluated duties
+
+A built-in profile can register a reader for one named provider check. Core
+requires the completed receipt to list the exact stdout path in `artifacts`.
+It reads stdout once per evaluation and compares the SHA-256 digest of those
+bytes with the recorded digest. The reader receives the selection and that
+same immutable byte buffer. It returns
+explicit observations keyed by pack ID, exact version, rule ID, and scope.
+The [core evidence path](../wbc/rulesets/evidence.py) checks each identity
+against the selected definitions. The run binding includes those definitions,
+the provider check name, and the registered reader identity. The runtime
+fingerprint covers packaged reader code.
+
+Core preserves the raw check and its output artifacts. Each evaluated
+obligation records its `deterministic_status` and reason. An `observation`
+also records the check, observed status, reason, and locations when available.
+An explicit exception can therefore exclude an observed violation while
+another duty passes. A missing receipt, an omitted duty, or an unknown
+observation leaves a qualified gap for each affected applicable duty. A
+confirmed violation keeps its finding and evidence link alongside other gaps.
+If the stdout entry is missing or its digest differs, the fresh check names
+the affected artifact and leaves the duties unknown. An independent current
+violation still gives exit 1 when the overall evidence binding is valid.
+Reuse also checks all listed artifacts. A changed listed artifact invalidates
+the retained record.
+
+The same resolution runs for `check`, retained `status`, and `review`.
+Full deterministic acceptance requires the baseline checks and evidence for
+every applicable optional duty. Only a passing full check admits semantic
+review. Full policy acceptance also requires evidence or an explicit exclusion
+for every selected semantic duty, including the complete language baseline.
+The deterministic Go fixture sends only baseline obligations to semantic
+review. It exercises this contract with two package results from
+a single `go test` receipt. A zero exit with only one observed package
+leaves the second duty unknown.
+
+### Go repository structure profile
+
+Select `repository-structure@1.0.0` and `go-http-servemux` with the schema 2
+policy above. Install and doctor use normal tool readiness. The packaged
+[descriptor](../wbc/rulesets/repository_structure/go-http-servemux.json) supplies
+the roles, filenames, direct registration form and first-resource example.
+The [provider](../wbc/providers/go/structure.py) renders those paths under the
+configured scope. When a candidate example exists, prepare inspects an isolated
+copy with the selected tags. A local example names the resolved registration
+and discovered test. Otherwise the packaged example uses `invoices`.
+
+The resource population includes the immediate child directories of
+`resources`, including empty directories. The binding records their names.
+Early checks inspect both required files and retain the directory listing.
+They report missing paths and observed sibling files. Full checks also inspect
+the declared router and include the expected directory of each resolved
+route, even when its handler lives outside the resource tree. The supported
+pattern is a constant one-segment path such as `/invoices` or `GET /invoices`.
+ASCII spaces and tabs can separate the method from the path. The inspector
+preserves every path byte. A segment containing whitespace leaves a coverage
+gap and cannot supply a local example. For example, `"GET /credits "` serves
+`/credits%20` and does not register `/credits`.
+The path names the resource independently of the handler package. Swapping
+two canonical handlers therefore fails both registrations.
+
+The [Go inspector](../wbc/providers/go/servemux.go) reads the recorded
+`go list -mod=readonly -test -deps -export` inventory with the provider's
+build tags and target. It checks the inventory digest before using it.
+It type-checks the active router file in its package with compiler export data.
+The supported call is a direct `(*net/http.ServeMux).HandleFunc` method call
+with a package function as the handler. Parentheses around the function
+preserve its identity. A function variable remains unresolved. The inspector
+resolves the direct symbol to an active declaration. Each resource needs a
+canonical handler and a resolved call.
+Helper files may contain other functions.
+
+The inspector joins selected internal or external companion declarations
+to the Go-generated test main's test table by package and function. Another
+file's test cannot satisfy the duty. Discovery does not measure assertions
+or endpoint behavior. A checked router with an empty population reports
+verified empty scope. An inactive or unresolved router, unsupported call,
+unavailable build or unreadable test inventory leaves an explicit gap.
+Indirect calls in the declared router and cgo router packages are outside
+the supported resolution. The check establishes a static connection.
+An independent request supplies evidence of HTTP dispatch.
+
+Core reads the inspector output through its verified receipt. One duty can
+contain observations from several resources and unresolved calls. It keeps
+each finding and gap. A violation alongside a gap returns 1 with incomplete
+coverage. A deterministic pass leaves baseline semantic review outstanding.
+The runtime fingerprint includes the Go inspector and descriptor.
+
+### Rust repository structure profile
+
+The [descriptor](../wbc/rulesets/repository_structure/rust-cargo-library.json)
+supplies the entry, companion, helper guidance and three rule definitions.
+The [Rust provider](../wbc/providers/rust/structure.py) uses the selected
+Cargo member and library target. A workspace with multiple members needs one
+explicit `rust.members` selection. Scope paths start at the workspace root.
+For example, `store/src/endpoints` pairs with `store/tests/<resource>_api.rs`
+in member `store`. Prepare shows the packaged example before the first entry.
+It shows a local pair when both the compiled entry and a runnable test resolve.
+
+The resource directory relative to the library source directory names the
+logical endpoint module. For example, `src/endpoints` selects
+`crate::endpoints` for `src/lib.rs`. Each immediate child directory and each
+active child of that module identifies a resource. Helper modules may live
+inside a resource. The early checks retain the file listing. The full check
+compares the union of both populations against the required paths.
+
+Cargo runs `rustc --lib` for the selected member with the provider's feature,
+target, lock and offline flags. It emits active cfg values and library dep-info.
+The [module reader](../wbc/providers/rust/modules.py) follows direct inline and
+file module declarations from the library root. It handles simple file
+`#[path]` overrides and Boolean `cfg` expressions. The resource itself or its
+entry module must resolve to the canonical file in the compiler inputs. A
+text include also appears in dep-info. It supplies no module connection.
+A missing active connection fails. The reader skips an item macro excluded by
+a supported `cfg` expression. An active item macro leaves a coverage gap.
+When its argument group and item terminator identify the end of the call,
+the reader continues with the next declaration. A finding from a sibling
+remains visible in either declaration order. Full check and retained status
+return 1 with incomplete coverage when a confirmed violation and a gap coexist.
+Module re-exports, attribute expansion, unsupported paths and unavailable
+compiler evidence can also leave a coverage gap.
+A completely inspected library with no resources reports verified empty scope.
+
+For each resource, Cargo metadata must identify the required integration source
+in the same member. The provider selects that package and test target explicitly.
+It compares the complete and ignored libtest listings under the active options.
+At least one non-ignored test must remain. A zero-test target fails. Custom
+harnesses and unreadable inventories leave a discovery gap. Each check retains
+the command receipts, compiler outputs and a digest-bound observation report.
+Status verifies the retained artifacts. Compilation and test discovery establish
+neither HTTP dispatch nor the quality of assertions.
+
+| Duty | Implemented Go direct ServeMux profile | Implemented Rust Cargo library profile |
+| --- | --- | --- |
+| `STRUCT-01` Locate the resource entry | `internal/httpapi/<resource>/api.go` owns the registered handler. Other files may hold helpers. | `src/endpoints/<resource>/api.rs` owns the resource entry. Other modules may hold helpers. |
+| `STRUCT-02` Find the required test | Go discovers a runnable test declared in the resource's `api_test.go` for the selected build. | Cargo discovers a runnable test in the selected member's `tests/<resource>_api.rs` integration target. |
+| `STRUCT-03` Verify the active connection | Resolve the declared router's direct registration to the handler in the required file under the active Go build settings. | Resolve the resource module to the required file in the selected library's compiler inputs under the active features. This duty establishes compilation. HTTP dispatch requires separate evidence. |
+
+Paths in the table use the initial project layouts. Each profile names the
+component population it can check. For Go, reconcile resource directories with
+registrations in the declared router. For Rust, reconcile the declared endpoint
+module's active children with the resource directories and selected Cargo
+target. Starting from directories alone would miss entries placed elsewhere.
+An unsupported helper registration, unresolved module, or unavailable inventory
+makes the affected coverage unknown. Report an established empty scope explicitly.
+If WBC cannot enumerate the scope, it must report the gap.
+
+| Operation | Agent-visible contract |
+| --- | --- |
+| `prepare` | Render the selected scope, entry and test patterns, allowed helpers, and one conforming local example when available. Use the packaged example for the first resource. |
+| `check --phase early` | Check observable placement and required files. Name the rule, expected path, actual evidence, and repair. Defer language checks that need a build. |
+| `check --phase full` | Reuse provider build selection and test discovery. Record which entry, registration or build target, and test the tools actually resolved. |
+| `review` and `status` | Send only semantic duties to the reviewer. Report each selected ruleset and combined acceptance. A deterministic structure pass can coexist with incomplete baseline review. |
+
+Identify each obligation and finding by pack ID, version, rule ID, and scope.
+Keep schema 1 baseline exceptions bound to their original pack. Use qualified
+references for ruleset exceptions and findings. Bind evidence to the resolved
+selection, profile content, checker implementation, and project inputs.
+Recompute current evidence after a change. Retain older receipts as history.
+Preserve the existing result contract for baseline-only callers. Version the
+composed result that exposes multiple packs. Use the existing
+[exit-code precedence](#exit-code-precedence) for both. A host hook calls the
+same operation as the CLI. The coding agent owns the repair.
 
 ## Rule coverage assessment
 
@@ -958,23 +1264,53 @@ native coding-agent lifecycle integration. Model availability is account-specifi
 
 ### Reports, freshness, and acceptance
 
-The native reviewer response uses transport schema version 2. Its citation contains
-only `path`, `line`, and `end_line`. The controller accepts only exact citation
-keys and delivered paths with integer ranges. It attaches the hash and exact quote
-from the frozen request, then runs the canonical version 1 validator. It does not
-infer judgments, add citations, or correct a supplied hash or quote. Extra citation
-fields invalidate that row. Both raw wire and canonical reports are retained with
-hashes. Invalid rows still preserve valid sibling violations. This reduces model
-copying; it does not establish a latency or cost improvement.
+The baseline-only reviewer response uses transport schema version 2. A citation
+to a unique path needs only `path`, `line`, and `end_line`. If several items
+share a path, the request gives each a `material_id`. The reviewer must copy
+that ID into its citation. Both review protocols use this rule.
 
-The canonical report uses schema version 1 with a matching `review_id`, `binding_hash`,
+For example, a project can contain a file named `@checks/0/tests.out` while a
+check delivers output with that same name. Each ID identifies an item by its
+origin and zero-based position in the frozen request's `source_files` or
+`evidence_files` list. The controller resolves the path and ID together.
+A missing ID on a shared path or an ID that was never delivered for that
+path invalidates the row. Other valid rows keep their verdicts.
+
+The controller checks the integer line range on the resolved item and takes
+the quote and digest from that item. Only a resolved project source item
+satisfies the source-evidence requirement. A row can also cite command
+output. The reviewer supplies each judgment and chooses each citation.
+Extra wire fields invalidate the row. WBC retains the raw wire report and
+its canonical form with hashes. Baseline wire reports expand to version 1.
+
+The baseline canonical report uses schema version 1 with a matching `review_id`, `binding_hash`,
 and one row for each rule. Each row has `id`, `status`, `reason`, `assessment`,
 `evidence`, `missing_evidence`, `trigger`, and `consequence`. Assessment records
 scope, verification, counterexample search, and limits. Status is `pass`,
 `violation`, `unknown`, `not_applicable`, or `excluded`.
 
+If an optional profile adds semantic duties, request version 2 selects wire
+report version 4 and canonical report version 3. Each row identifies its
+obligation with `pack_id`, `pack_version`, `id`, and `scope`. Both reports
+echo the review ID, project binding hash, and `request_hash`. The last field
+is the SHA-256 digest of the serialized request before adding that field.
+It covers the ordered qualified obligations and definitions, their exceptions,
+the delivered source and check evidence, and the call identity. The controller
+validates citations against the same bytes it hashed for the request.
+
+Row order has no meaning. A bare, missing, duplicated, or unselected identity
+cannot establish that duty. A valid sibling finding survives a row error. A
+report from another request supplies no current assessments. Validated composed
+rows retain their originating review ID and request hash. An incomplete later
+call on the same project binding keeps a prior confirmed violation for the same
+identity and retains its original artifacts. `status` checks the published
+record, request, and matching report and receipt before reusing current rows.
+It compares current assessments with the validated response. For a carried
+violation, it checks the original request, project binding, and assessment.
+
 Each complete semantic verdict needs source citations. Each canonical citation supplies
-`path`, `line`, `end_line`, `sha256`, and the exact quoted lines. WBC validates
+`path`, `line`, `end_line`, `sha256`, and the exact quoted lines. It retains
+the `material_id` for a shared path. WBC validates
 paths against delivered material, ranges against original lines, hashes against
 bytes, and quotes against text. Unknown rows need precise missing evidence.
 Violations need a trigger and consequence. A reviewer cannot invent a project
@@ -1052,9 +1388,16 @@ and host timing remain outside D2.
 `PreModelRequest` and `PostModelRequest` invoke the bundled diagnostic collector.
 It returns `{}` and supplies no model context or decision. The collector writes to
 the call's external `request-receipts` directory, outside the temporary workspace
-and reviewer profile. Each envelope binds review ID, source binding, expected model,
+and reviewer profile. Each envelope binds review ID, call binding, expected model,
 native session/turn, event ID, sequence, timestamp, outcome, and native counters.
-It retains only those allowed fields. Transcript paths, prompts, credentials, and
+For baseline reviews the call binding is the project binding hash. For composed
+reviews it is the exact request hash, which includes that project binding.
+The reservation, execution receipt, and diagnostic events use the same call
+binding. The controller checks it against the dispatched request and verifies
+the event stdout bytes before using them for the report and usage accounting.
+One call can assess many duties. WBC counts its tokens once. Each verdict
+needs its own valid assessment and evidence.
+The collector retains only the allowed fields. Transcript paths, prompts, credentials, and
 arbitrary error text are not copied from the hook input.
 
 Before returning, the collector flushes and fsyncs the record, atomically renames
@@ -1165,10 +1508,13 @@ Do not extend the original artifact's acceptance to these later changes.
 | Observed platform | macOS arm64, Python 3.12; POSIX installation with flock, hard links, directory fsync | Other POSIX platforms need local verification; Windows installation is unsupported |
 | Go tools | Local Go and gofmt; vet/test/race; observed Go 1.27.3 on darwin/arm64 with C compiler and CGO for race | Required toolchain must exist locally; missing race support stays incomplete |
 | Go roots | One module root; declared tags; readonly module resolution | No go.work, nested modules, vendor, local replacements, symlinks, or mixed manifest root |
+| Go structure | Installed `go-http-servemux` profile on Go 1.27.3, darwin/arm64 | Direct ServeMux registration and test discovery. Indirect wiring keeps a gap. |
 | Rust tools | rustup-selected Cargo/rustc/rustdoc, rustfmt, Clippy; observed 1.99.1 aarch64-apple-darwin | Install required components and dependencies first; offline defaults need cached dependencies |
+| Rust structure | Installed `rust-cargo-library` on Cargo/rustc 1.99.1, darwin/arm64 | One selected library, direct module declarations and standard libtest discovery. Unsupported expansion leaves a gap. |
 | Rust roots | Cargo workspace root; members and path dependencies inside root; explicit members/features/target | No inherited member root, external Cargo paths, Cargo config or arbitrary wrappers; no alternate-matrix inference |
 | Reviewer | One fresh read-only `codex exec`; explicit model/reasoning/allowances; normal authentication and exact diagnostic-hook trust | Model availability is account-specific; unavailable tools, missing trust, limits, or unknown usage stay incomplete |
 | Codex lifecycle | 0.167.2 D4 qualification; 0.169.0 actual native deterministic controls; separate Go/Rust roots and normal folder/hook trust | Real-model receipt and interpretation were not retested on 0.169.0. Other versions, remote/subagent lifecycle, and uninterrupted compaction remain unqualified |
+| Structure guidance and checks in coding sessions | Codex CLI 0.170.0, gpt-6.2-astra at low reasoning effort, through the explicit installed CLI bridge. Both arms passed first-resource creation, extension and drift repair on Go 1.27.3 and Cargo/rustc 1.99.1 on macOS arm64. | Five of six original pairs completed and tied. A separate Go first-resource guidance-only run tied the retained checks run. Native product-hook delivery and full policy acceptance require separate evidence. [Stage 6 results](DEVELOPMENT-PLAN.md#stage-6-installed-agent-trial) |
 | Other agents | Explicit CLI operations | No qualified automatic lifecycle adapter |
 | Acceptance | Selected checks and source-backed semantic assessments with complete usage | No mixed-language aggregate/interface acceptance, protected merge gate, general semantic accuracy, quality gain, cost saving, or spending guarantee |
 

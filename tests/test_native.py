@@ -47,6 +47,115 @@ class NativeTests(unittest.TestCase):
             save(self.base / f"observation-{self.calls}-{language}-{op}.json", result)
         return result
 
+    def profile_cli(self):
+        from wbc import __file__ as runtime
+        entry = f"import sys; sys.path.insert(0, {str(Path(runtime).parents[1])!r}); from wbc.cli import main; sys.exit(main())"
+        return [sys.executable, "-c", entry]
+
+    def test_go_servemux_profile(self):
+        from go_structure_trial import trial
+        trial(self.profile_cli(), self.base)
+
+    def test_rust_cargo_profile(self):
+        from rust_structure_trial import trial
+        trial(self.profile_cli(), self.base)
+
+    def test_rust_item_macro_cfg_and_sibling_order(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
+                     "scope": {"resources": "src/endpoints"}}
+        save(self.rust / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        entry = Path("src/endpoints/credits/api.rs")
+        other = entry.with_name("handlers.rs")
+        companion = Path("tests/credits_api.rs")
+        (self.rust / entry.parent).mkdir(parents=True)
+        (self.rust / companion.parent).mkdir()
+        for source in (entry, other):
+            (self.rust / source).write_text("pub const VALUE: u8 = 7;\n")
+        (self.rust / companion).write_text("#[test]\nfn resource() {\n    assert_eq!(wbc_test::endpoints::credits::api::VALUE, 7);\n}\n")
+        (self.rust / "src/lib.rs").write_text("pub mod endpoints;\n")
+        credits = "pub mod credits;\n"
+        definition = "macro_rules! nothing {\n    () => {};\n}\n"
+        active = definition + "nothing!();\n"
+        cases = [
+            ("clean", credits, False, 0),
+            ("inactive", "#[cfg(any())]\nmissing_macro!();\n" + credits, False, 0),
+            ("inactive qualified", "#[cfg(any())]\ncrate::missing![\n    mod decoy;\n];\n" + credits, False, 0),
+            ("active conforming", definition + "nothing! {}\n" + credits, False, 2),
+            ("active first", active + credits, True, 1),
+            ("active last", credits + active, True, 1),
+        ]
+        for label, code, misplaced, expected in cases:
+            with self.subTest(label=label):
+                (self.rust / "src/endpoints/mod.rs").write_text(code)
+                override = '#[path = "handlers.rs"]\n' if misplaced else ""
+                (self.rust / entry.with_name("mod.rs")).write_text(override + "pub mod api;\n")
+                prepared = self.call("rust", "prepare")
+                self.assertEqual(prepared["exit_code"], 0)
+                example = prepared["structure_guidance"]["example"]
+                self.assertEqual(example["source"], "packaged" if misplaced else "local")
+                if not misplaced:
+                    self.assertEqual((example["entry"], example["companion"]), (str(entry), str(companion)))
+
+                checked = self.call("rust", phase="full")
+                retained = self.call("rust", "status")
+                self.assertEqual(checked["exit_code"], expected, checked["gaps"])
+                self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
+                self.assertEqual(checked["assessment_complete"], expected == 0)
+                self.assertFalse(retained["assessment_complete"])
+                self.assertEqual(retained["evidence_path"], checked["evidence_path"])
+                for result in (checked, retained):
+                    self.assertEqual(result["freshness"], "current")
+                    rows = [r for r in result["obligations"] if r["pack_id"] == selection["id"]]
+                    duties = [r["deterministic_status"] for r in rows]
+                    gaps = [g for g in result["gaps"] if g.get("pack_id") == selection["id"]]
+                    if expected == 0:
+                        self.assertEqual(duties, ["pass"] * 3)
+                        self.assertEqual(gaps, [])
+                    else:
+                        self.assertEqual(duties, ["violation", "unknown", "violation"] if misplaced else ["unknown"] * 3)
+                        self.assertCountEqual([g["rule_ids"] for g in gaps], [[r["id"]] for r in rows])
+                        for gap in gaps:
+                            self.assertIn("nothing!", gap["reason"])
+                    findings = [(f["rule_ids"], f["locations"]) for f in result["findings"]]
+                    self.assertCountEqual(findings, [([rule], [str(entry), str(other)])
+                                                     for rule in ("STRUCT-01", "STRUCT-03")] if misplaced else [])
+
+    def test_servemux_pattern_bytes_and_handler_identity(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
+                     "scope": {"resources": "features", "router": "transport/routes.go"}}
+        save(self.go / ".wbc.json", {"schema_version": 2, "rulesets": [selection]})
+        resource = self.go / "features/credits"
+        resource.mkdir(parents=True)
+        (resource / "api.go").write_text('package credits\nimport "net/http"\nfunc Handle(w http.ResponseWriter, r *http.Request) {}\n')
+        (resource / "api_test.go").write_text('package credits\nimport "testing"\nfunc TestCredits(t *testing.T) {}\n')
+        router = self.go / "transport/routes.go"
+        router.parent.mkdir()
+        cases = [
+            ("ordinary", "GET /credits", "credits.Handle", None),
+            ("trailing space", "GET /credits ", "credits.Handle", 'path "/credits "'),
+            ("method separator", "GET\t  /credits", "credits.Handle", None),
+            ("parentheses", "GET /credits", "((credits.Handle))", None),
+            ("function variable", "GET /credits", "(indirect)", "Unresolved direct handler"),
+        ]
+        for label, pattern, handler, gap in cases:
+            with self.subTest(label=label):
+                router.write_text('package transport\nimport ("net/http"; "example.test/check/features/credits")\n'
+                                  'var indirect = credits.Handle\nfunc Routes() *http.ServeMux { mux := http.NewServeMux()\n'
+                                  f'mux.HandleFunc({json.dumps(pattern)}, {handler})\nreturn mux\n}}\n')
+                subprocess.run(["gofmt", "-w", str(resource), str(router)], check=True)
+                prepared = self.call("go", "prepare")
+                self.assertEqual(prepared["exit_code"], 0)
+                example = prepared["structure_guidance"]["example"]
+                self.assertEqual(example["source"], "packaged" if gap else "local")
+                checked = self.call("go")
+                self.assertEqual(checked["exit_code"], 2 if gap else 0, checked["gaps"])
+                route = next(r for r in checked["obligations"] if r["id"] == "STRUCT-03")
+                self.assertEqual(route["deterministic_status"], "unknown" if gap else "pass")
+                if gap:
+                    self.assertIn(gap, route["reason"])
+                else:
+                    self.assertIn("features/credits/api.go", route["observation"]["locations"])
+
     def test_clean_tools_are_not_semantic_acceptance(self):
         for lang, names in (("go", ["format", "vet", "tests", "race"]), ("rust", ["format", "clippy", "tests"])):
             with self.subTest(language=lang):
@@ -69,18 +178,81 @@ class NativeTests(unittest.TestCase):
             with self.subTest(language=lang):
                 root = getattr(self, lang)
                 (root / name).write_text(text)
-                save(root / ".wbc.json", {"schema_version": 1, "checks": [{"id": "unavailable", "argv": ["wbc-absent-checker"],
-                      "phase": "full", "rule_ids": ["DEP-01"]}]})
+                format_rule = "FMT-01" if lang == "go" else "API-01"
+                save(root / ".wbc.json", {"schema_version": 1, "exceptions": {
+                    format_rule: {"scope": ".", "reason": "Exercise the whole-root semantic exclusion", "exclude": True}},
+                    "checks": [{"id": "unavailable", "argv": ["wbc-absent-checker"],
+                                "phase": "full", "rule_ids": ["DEP-01"]}]})
                 result = self.call(lang)
                 self.assertEqual(result["exit_code"], 1, result)
                 self.assertFalse(result["assessment_complete"])
                 self.assertEqual(result["checks"][0]["status"], "violation")
                 self.assertEqual(result["checks"][-1]["status"], "unknown")
-                self.assertTrue(result["findings"])
+                self.assertTrue(any(f["check_id"] == "format" and f["rule_ids"] == [format_rule]
+                                    for f in result["findings"]))
+                row = next(r for r in result["obligations"] if r["id"] == format_rule)
+                self.assertEqual(row["semantic_status"], "excluded")
                 self.assertEqual(self.call(lang, "status")["exit_code"], 1)
                 (root / "new-input.txt").write_text("shell write")
                 stale = self.call(lang, "status")
                 self.assertEqual(stale["exit_code"], 2)
+                self.assertFalse(stale["findings"])
+
+    def test_cli_custom_check_phase_attribution_and_policy_change(self):
+        for lang, rule in (("go", "CTX-01"), ("rust", "ASYNC-02")):
+            with self.subTest(language=lang):
+                root = getattr(self, lang)
+                exit_three = [sys.executable, "-c", "raise SystemExit(3)"]
+                policy = {"schema_version": 1, "checks": [
+                    {"id": "early-probe", "phase": "early", "rule_ids": [rule],
+                     "argv": [sys.executable, "-c", "pass"]},
+                    {"id": "contract", "phase": "full", "rule_ids": [rule],
+                     "argv": exit_three, "source_failure_codes": [3]},
+                    {"id": "unclassified", "phase": "full", "rule_ids": ["DEP-01"], "argv": exit_three},
+                ]}
+                save(root / ".wbc.json", policy)
+
+                def cli(operation, *options, expected):
+                    command = [sys.executable, "-m", "wbc", operation, "--project", str(root),
+                               "--language", lang, "--state", str(self.state), *options]
+                    process = subprocess.run(command, capture_output=True, text=True, timeout=180)
+                    self.assertEqual(process.returncode, expected, process.stderr or process.stdout)
+                    if "--json" not in options:
+                        return process.stdout
+                    result = json.loads(process.stdout)
+                    self.assertEqual(result["exit_code"], expected)
+                    return result
+
+                early = cli("check", "--phase", "early", "--json", expected=0)
+                builtins = ["format", "vet", "tests", "race"] if lang == "go" else ["format", "clippy", "tests"]
+                self.assertCountEqual([c["id"] for c in early["checks"]], builtins[:2] + ["early-probe"])
+                full = cli("check", "--phase", "full", "--json", expected=1)
+                checks = {c["id"]: c for c in full["checks"]}
+                self.assertCountEqual(checks, builtins + ["early-probe", "contract", "unclassified"])
+                for name in builtins + ["early-probe"]:
+                    self.assertEqual(checks[name]["status"], "pass")
+                self.assertEqual(checks["contract"]["status"], "violation")
+                self.assertEqual(checks["unclassified"]["status"], "unknown")
+                finding, = full["findings"]
+                self.assertEqual((finding["check_id"], finding["rule_ids"], finding["scope"],
+                                  finding["pack_id"], finding["pack_version"]),
+                                 ("contract", [rule], ".", f"write-better-{lang}-baseline", "1.1.0"))
+                status = cli("status", "--json", expected=1)
+                self.assertFalse(status["assessment_complete"])
+                self.assertEqual(status["verdict"], "failed")
+                self.assertEqual(status["findings"], [finding])
+                gap, = [gap for gap in status["gaps"] if gap.get("check_id") == "unclassified"]
+                self.assertEqual(gap["rule_ids"], ["DEP-01"])
+                rendered = cli("status", expected=1)
+                self.assertIn("status: failed (exit 1)", rendered)
+                self.assertIn("Assessment complete: False", rendered)
+                for item in status["gaps"]:
+                    self.assertIn("Gap: " + json.dumps(item, sort_keys=True), rendered)
+
+                del policy["checks"][1]["source_failure_codes"]
+                save(root / ".wbc.json", policy)
+                stale = cli("status", "--json", expected=2)
+                self.assertEqual(stale["freshness"], "stale")
                 self.assertFalse(stale["findings"])
 
     def test_actual_test_failures_and_compiler_diagnostics(self):
@@ -269,6 +441,20 @@ class NativeTests(unittest.TestCase):
         for pid in json.loads(ready.read_text()):
             state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
             self.assertTrue(not state or state.startswith("Z"), (pid, state))
+
+    def test_install_keeps_existing_schema1_policy_bytes(self):
+        for language in ("go", "rust"):
+            with self.subTest(language=language):
+                policy = getattr(self, language) / ".wbc.json"
+                original = b'{ "schema_version": 1, "facts": {"workload": "declared"} }\n'
+                policy.write_bytes(original)
+                installed = self.call(language, "install")
+                self.assertEqual(installed["exit_code"], 0, installed["gaps"])
+                self.assertEqual(installed["pack"], {"id": f"write-better-{language}-baseline", "version": "1.1.0"})
+                self.assertFalse(installed["installation"]["created_configuration"])
+                self.assertEqual(policy.read_bytes(), original)
+                self.assertEqual(self.call(language, "uninstall")["exit_code"], 0)
+                self.assertEqual(policy.read_bytes(), original)
 
     def test_installation_readiness_and_real_unsupported_scopes(self):
         for language in ("go", "rust"):

@@ -1,7 +1,8 @@
 """D2 protocol controls. Fake transport output is not model calibration."""
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from copy import deepcopy
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -14,8 +15,12 @@ import time
 import unittest
 from unittest.mock import patch
 
-from wbc.common import file_hash, run, save
-from wbc.core import operate
+from baseline_duties import assert_baseline_duties
+import evaluated_profile as layout
+from wbc import codex
+from wbc.cli import main
+from wbc.common import digest, file_hash, run, save
+from wbc.core import operate, read_pack
 from wbc import review_protocol, reviewer, review_usage, review_receipts
 
 OPTIONS = {"model": "protocol-fixture", "reasoning": "medium", "max_calls": 5,
@@ -27,8 +32,11 @@ def report_for(request, status="pass"):
     source = next(f for f in request["source_files"] if f["path"].endswith((".go", ".rs")))
     citation = {"path": source["path"], "sha256": source["sha256"], "line": 1, "end_line": 1,
                 "quote": source["text"].splitlines()[0]}
-    return {"schema_version": 1, "review_id": request["review_id"], "binding_hash": request["binding_hash"],
-            "rules": [{"id": r["id"], "status": "excluded" if r["exception"] else status,
+    composed = request.get("schema_version") == 2
+    return {"schema_version": 3 if composed else 1, "review_id": request["review_id"], "binding_hash": request["binding_hash"],
+            **({"request_hash": request["request_hash"]} if composed else {}),
+            "rules": [{"id": r["id"], **({k: r[k] for k in ("pack_id", "pack_version", "scope")} if composed else {}),
+                       "status": "excluded" if r["exception"] else status,
                        "reason": "Protocol assertion; not a calibrated semantic judgment",
                        "assessment": {k: "Protocol assessment only" for k in ("scope", "verification", "counterexample_search", "limits")},
                        "evidence": [] if r["exception"] else [deepcopy(citation)], "missing_evidence": [],
@@ -46,13 +54,225 @@ def events(report, usage=True):
 
 def wire_report(report):
     wire = deepcopy(report)
-    wire["schema_version"] = 2
+    wire["schema_version"] = 4 if report["schema_version"] == 3 else 2
     for row in wire["rules"]:
-        row["evidence"] = [{k: c[k] for k in ("path", "line", "end_line")} for c in row["evidence"]]
+        row["evidence"] = [{k: v for k, v in c.items() if k in ("path", "line", "end_line", "material_id")}
+                           for c in row["evidence"]]
     return wire
 
 
 class ReviewTests(unittest.TestCase):
+    def test_one_bare_pass_cannot_cover_two_selected_semantic_duties(self):
+        with self.protocol():
+            self.cli("review")
+        request = deepcopy(self.requests[0])
+        baseline = next(r for r in request["obligations"] if r["id"] == "FMT-01")
+        request["obligations"] = [baseline, {**baseline, "pack_id": layout.PACK}]
+        report = report_for(request)
+        report["rules"].pop()
+        rows, issues = review_protocol.validate(report, request)
+        self.assertEqual(([r["status"] for r in rows], bool(issues)), (["unknown", "unknown"], True))
+        self.assertEqual({r["pack_id"] for r in rows}, {baseline["pack_id"], layout.PACK})
+
+    @contextmanager
+    def composed(self, execute=None, alter_receipt=None):
+        self.config.update(schema_version=2, rulesets=[deepcopy(layout.SEMANTIC_SELECTION), layout.SELECTION])
+        self.write_config()
+        layout.roles(self.root, "entry", "routes")
+        self.use_wire = True
+        descriptor = layout.semantic_profile()
+        with self.protocol(execute), layout.registered(layout.profile(), alter_receipt=alter_receipt), \
+             patch.dict(layout.CATALOG, {layout.SEMANTIC_PACK: {layout.VERSION: {"fixture-go": descriptor}}}):
+            yield descriptor
+
+    def test_composed_review_order_retention_and_freshness(self):
+        reverse = False
+        def transform(report):
+            optional, = [r for r in report["rules"] if r["pack_id"] == layout.SEMANTIC_PACK]
+            optional["status"] = "violation"
+            if reverse:
+                report["rules"].reverse()
+            return report
+        self.transform = transform
+        with self.composed() as descriptor:
+            self.assertEqual(self.cli("check")["exit_code"], 0)
+            for reverse in (False, True):
+                reviewed = self.cli("review")
+                request = self.requests[-1]
+                self.assertEqual(request["request_hash"], digest({k: v for k, v in request.items() if k != "request_hash"}))
+                self.assertEqual(len(request["obligations"]), 31)
+                self.assertNotIn(layout.PACK, {r["pack_id"] for r in request["obligations"]})
+                self.assertEqual(reviewed["call_usage"]["pre_requests"], 1)
+                self.assertEqual(reviewed["call_usage"]["complete_total"], 150)
+                for result in (reviewed, self.cli("status")):
+                    self.assertEqual(result["exit_code"], 1, result["gaps"])
+                    self.assertTrue(result["report_valid"])
+                    self.assertEqual(result["request_hash"], request["request_hash"])
+                    rows = {r["pack_id"]: r for r in result["semantic_assessments"] if r["id"] == "FMT-01"}
+                    for pack_id, status in ((layout.SEMANTIC_PACK, "violation"), (request["pack"]["id"], "pass")):
+                        row = rows[pack_id]
+                        self.assertEqual((row["status"], row["pack_version"], row["scope"]), (status, layout.VERSION, "."))
+                        self.assertEqual(row["request_hash"], request["request_hash"])
+                    finding, = result["findings"]
+                    self.assertEqual(finding["pack_id"], layout.SEMANTIC_PACK)
+            event = {"hook_event_name": "SessionStart", "session_id": "composed", "source": "startup", "cwd": str(self.root)}
+            output = codex.handle(event, self.root, "go", self.state)
+            current = json.loads(output["hookSpecificOutput"]["additionalContext"])["current"]
+            self.assertEqual(current["findings"], reviewed["findings"])
+            self.assertTrue(Path(current["review_evidence_path"], "report.json").is_file())
+            self.config["rulesets"][0]["scope"]["resources"] = "internal"
+            self.write_config()
+            for change in ("scope", "definition"):
+                if change == "definition":
+                    self.config["rulesets"][0] = layout.SEMANTIC_SELECTION
+                    self.write_config()
+                    descriptor.rules[0]["title"] = "Changed fixture duty"
+                stale = self.cli("status")
+                self.assertEqual((stale["exit_code"], stale["freshness"], stale["findings"]), (2, "stale", []))
+
+    def test_invalid_composed_rows_keep_the_valid_sibling(self):
+        def transform(report):
+            sibling = next(r for r in report["rules"] if r["id"] == "FMT-01" and r["pack_id"] != layout.SEMANTIC_PACK)
+            sibling["status"] = "violation"
+            duty = next(r for r in report["rules"] if r["pack_id"] == layout.SEMANTIC_PACK)
+            if case == "missing":
+                report["rules"].remove(duty)
+            elif case == "duplicate":
+                report["rules"].append(deepcopy(duty))
+            elif case == "bare":
+                for field in ("pack_id", "pack_version", "scope"):
+                    del duty[field]
+            elif case == "citation":
+                duty["evidence"][0]["path"] = "absent.go"
+            else:
+                duty[case] = "unselected"
+            return report
+        self.transform = transform
+        with self.composed():
+            for case in ("missing", "duplicate", "bare", "pack_id", "pack_version", "scope", "citation"):
+                with self.subTest(case=case):
+                    self.state = self.base / case
+                    for result in (self.cli("review"), self.cli("status")):
+                        self.assertEqual((result["exit_code"], result["assessment_complete"], result["report_valid"]), (1, False, False))
+                        finding, = result["findings"]
+                        self.assertEqual(finding["pack_id"], result["pack"]["id"])
+                        self.assertTrue(any(g.get("pack_id") == layout.SEMANTIC_PACK and g["rule_ids"] == ["FMT-01"]
+                                            for g in result["gaps"]))
+
+    def test_incomplete_composed_review_retains_original_finding_and_receipt(self):
+        def transform(report):
+            row = next(r for r in report["rules"] if r["pack_id"] == layout.SEMANTIC_PACK)
+            if self.calls == 1:
+                row["status"] = "violation"
+            else:
+                report["rules"].pop(0)
+            return report
+        self.transform = transform
+        with self.composed():
+            first = self.cli("review")
+            second = self.cli("review")
+            for result in (second, self.cli("status")):
+                self.assertEqual((result["exit_code"], result["report_valid"]), (1, False))
+                row, = [r for r in result["semantic_assessments"] if r["status"] == "violation"]
+                self.assertEqual((row["pack_id"], row["review_id"], row["request_hash"]),
+                                 (layout.SEMANTIC_PACK, first["review_id"], first["request_hash"]))
+                self.assertNotEqual(row["request_hash"], result["request_hash"])
+            self.assertIn(first["review_receipt"]["stdout"], second["retained_semantic_artifacts"]["artifacts"])
+
+    def test_foreign_composed_report_or_call_receipt_cannot_establish_acceptance(self):
+        def execute(request, options, tool, folder, timeout, **kwargs):
+            nonlocal prior
+            receipt = self.execute(request, options, tool, folder, timeout, **kwargs)
+            if prior is None:
+                prior = receipt
+            elif case == "execution":
+                return prior
+            elif case in ("durable", "durable_binding"):
+                receipt["request_receipts"] = prior["request_receipts"]
+            else:
+                # A foreign report arrives on a correctly bound new call.
+                Path(receipt["stdout"]).write_bytes(Path(prior["stdout"]).read_bytes())
+                receipt["artifacts"][receipt["stdout"]] = file_hash(receipt["stdout"])
+            return receipt
+        for case in ("execution", "durable", "report", "binding", "durable_binding"):
+            with self.subTest(case=case), self.composed(execute):
+                prior = None
+                self.state = self.base / case
+                self.assertEqual(self.cli("review")["exit_code"], 0)
+                if case in ("binding", "durable_binding"):
+                    self.config["facts"] = {"changed": case}
+                    self.write_config()
+                for result in (self.cli("review"), self.cli("status")):
+                    self.assertEqual((result["exit_code"], result["report_valid"], result["findings"]), (2, False, []))
+                    self.assertEqual({r["status"] for r in result["semantic_assessments"]}, {"unknown"})
+
+    def test_composed_exclusions_and_current_deterministic_failure(self):
+        self.config["ruleset_exceptions"] = [{"pack_id": layout.SEMANTIC_PACK, "pack_version": layout.VERSION,
+                                             "rule_id": "FMT-01", "scope": ".", "reason": "Scoped fixture exception"}]
+        fail_routes = False
+        def change_observation(receipt):
+            if fail_routes:
+                path = Path(receipt["stdout"])
+                path.write_text(path.read_text().replace(f"ok  {layout.MODULE}/{layout.SCOPE}/routes  0.001s",
+                                                         f"?   {layout.MODULE}/{layout.SCOPE}/routes  [no test files]"))
+                receipt["artifacts"][str(path)] = file_hash(path)
+        with self.composed(alter_receipt=change_observation):
+            reviewed = self.cli("review")
+            self.assertEqual(reviewed["exit_code"], 0, reviewed["gaps"])
+            rows = {r["pack_id"]: r for r in reviewed["semantic_assessments"] if r["id"] == "FMT-01"}
+            self.assertEqual(rows[layout.SEMANTIC_PACK]["status"], "excluded")
+            self.assertEqual(rows[reviewed["pack"]["id"]]["status"], "pass")
+            self.assertEqual(self.cli("status")["exit_code"], 0)
+            fail_routes = True
+            self.assertEqual(self.cli("check")["exit_code"], 1)
+            status = self.cli("status")
+            self.assertTrue(status["report_valid"])
+            self.assertEqual(status["semantic_status"], "pass")
+            self.assertEqual(status["exit_code"], 1)
+            self.assertEqual([r["pack_id"] for r in status["findings"]], [layout.PACK])
+            self.assertEqual(self.calls, 1)
+
+    def test_request_hash_mismatch_or_missing_duty_without_a_violation_is_incomplete(self):
+        with self.composed():
+            for case in ("hash", "missing", "fabricated_exclusion"):
+                def transform(report):
+                    if case == "hash":
+                        report["request_hash"] = "from another obligation set"
+                    elif case == "missing":
+                        report["rules"].pop()
+                    else:
+                        report["rules"][-1]["status"] = "excluded"
+                    return report
+                self.transform = transform
+                for result in (self.cli("review"), self.cli("status")):
+                    self.assertEqual((result["exit_code"], result["findings"], result["report_valid"]), (2, [], False))
+            request = deepcopy(self.requests[-1])
+            report = report_for(request)
+            request["obligations"].pop()
+            self.assertTrue(review_protocol.validate(report, request)[1])
+
+    def test_status_rejects_a_foreign_retained_call_even_with_intact_artifacts(self):
+        with self.composed():
+            first = self.cli("review")
+            second = self.cli("review")
+            self.assertEqual((first["exit_code"], second["exit_code"]), (0, 0))
+            run = Path(second["evidence_path"])
+            pointer = run.parents[1] / "latest-review.json"
+            original = json.loads(pointer.read_text())["record"]
+            for part in ("review_receipt", "request_receipts", "semantic_assessments"):
+                with self.subTest(part=part):
+                    record = deepcopy(original)
+                    if part == "request_receipts":
+                        record["review_receipt"][part] = first["review_receipt"][part]
+                    else:
+                        record[part] = first[part]
+                    envelope = {"sha256": digest(record), "record": record}
+                    for path in (pointer, run / "result.json"):
+                        save(path, envelope)
+                    status = self.cli("status")
+                    self.assertEqual((status["exit_code"], status["findings"]), (2, []))
+                    self.assertIn("does not match the composed request", str(status["gaps"]))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="wbc-review-protocol-")
         self.base = Path(self.temp.name)
@@ -88,12 +308,14 @@ class ReviewTests(unittest.TestCase):
         stderr.write_text("")
         receipts = folder / "request-receipts"
         payload = {"session_id": "fresh-fixture", "turn_id": "turn-fixture", "model": options["model"]}
-        review_receipts.capture({**payload, "hook_event_name": "PreModelRequest"}, receipts, request["review_id"], request["binding_hash"], options["model"])
+        call = reviewer.call_binding(request, options["model"])
+        review_receipts.capture({**payload, "hook_event_name": "PreModelRequest"}, receipts, request["review_id"], call["binding_hash"], options["model"])
         if self.include_usage:
             review_receipts.capture({**payload, "hook_event_name": "PostModelRequest", "status": "completed",
                  "token_usage": {"input_tokens": 100, "cached_input_tokens": 20, "output_tokens": 50, "total_tokens": 150}},
-                 receipts, request["review_id"], request["binding_hash"], options["model"])
-        return {**({"response_schema_version": 2} if self.use_wire else {}), "request_receipts": str(receipts), "diagnostic_binding": {"review_id": request["review_id"], "binding_hash": request["binding_hash"], "model": options["model"]}, "status": "completed", "exit_code": 0, "stdout": str(stdout), "stderr": str(stderr),
+                 receipts, request["review_id"], call["binding_hash"], options["model"])
+        return {**({"response_schema_version": report["schema_version"]} if self.use_wire else {}),
+                "request_receipts": str(receipts), "diagnostic_binding": call, "status": "completed", "exit_code": 0, "stdout": str(stdout), "stderr": str(stderr),
                 "artifacts": {str(p): file_hash(p) for p in (stdout, stderr)}}
 
     @contextmanager
@@ -109,20 +331,243 @@ class ReviewTests(unittest.TestCase):
     def call(self, operation="review", **kwargs):
         return operate(operation, self.root, "go", state=self.state, **kwargs)
 
+    def cli(self, operation, language="go"):
+        with redirect_stdout(io.StringIO()) as stream:
+            code = main([operation, "--project", str(self.root), "--language", language,
+                         "--state", str(self.state), "--json"])
+        result = json.loads(stream.getvalue())
+        self.assertEqual(code, result["exit_code"])
+        return result
+
     def test_complete_report_status_and_full_baseline(self):
         with self.protocol():
-            result = self.call()
+            result = self.cli("review")
             status = self.call("status")
         self.assertEqual(result["exit_code"], 0, result["gaps"])
         self.assertEqual(status["exit_code"], 0, status["gaps"])
         self.assertEqual(len(result["obligations"]), 30)
-        self.assertEqual(len(self.requests[0]["obligations"]), 30)
+        assert_baseline_duties(self, self.requests[0], "go", {})
         self.assertEqual(self.requests[0]["tools"], {"fixture": True})
         self.assertIn("PATH", self.requests[0]["environment_bindings"])
         self.assertTrue(result["report_valid"])
         self.assertEqual(result["usage"]["known_tokens"]["total_tokens"], 150)
         self.assertEqual(result["usage"]["known_tokens"]["cached_input_tokens"], 20)
         self.assertEqual(self.calls, 1)
+
+    def test_evaluated_duties_and_current_baseline_review_pass_together(self):
+        descriptor = layout.profile()
+        self.config.update(schema_version=2, rulesets=[layout.SELECTION])
+        self.write_config()
+        layout.roles(self.root, "entry", "routes")
+        with self.protocol(), layout.registered(descriptor):
+            checked = self.cli("check")
+            record = json.loads((Path(checked["evidence_path"]) / "result.json").read_text())["record"]
+            self.assertEqual(checked, record)
+            self.assertEqual(checked["exit_code"], 0, checked["gaps"])
+            self.assertEqual(self.cli("status")["full_policy_acceptance"]["exit_code"], 2)
+            self.assertEqual(self.cli("review")["exit_code"], 0)
+            status = self.cli("status")
+            self.assertEqual(status["full_policy_acceptance"]["exit_code"], 0)
+            self.assertEqual(status["exit_code"], 0)
+            duties = [r for r in status["obligations"] if r["pack_id"] == layout.PACK]
+            self.assertEqual([r["deterministic_status"] for r in duties], ["pass", "pass"])
+            self.assertTrue(all(r["semantic_status"] == "not_required" for r in duties))
+            self.assertEqual(self.calls, 1)
+            assert_baseline_duties(self, self.requests[0], "go", {})
+            self.assertEqual({r["pack_id"] for r in self.requests[0]["obligations"]}, {status["pack"]["id"]})
+            event = {"hook_event_name": "SessionStart", "session_id": "fixture", "source": "startup",
+                     "cwd": str(self.root)}
+            output = codex.handle(event, self.root, "go", self.state)
+            current = json.loads(output["hookSpecificOutput"]["additionalContext"])["current"]
+            self.assertEqual(current["full_policy_acceptance"], status["full_policy_acceptance"])
+            self.assertTrue(Path(current["review_evidence_path"], "result.json").is_file())
+
+            self.config["facts"] = {"layout_changed": True}
+            self.write_config()
+            for change in ("policy", "definition"):
+                if change == "definition":
+                    del self.config["facts"]
+                    self.write_config()
+                    descriptor.rules[0]["title"] = "Changed role definition"
+                stale = self.cli("status")
+                self.assertEqual((stale["freshness"], stale["exit_code"], stale["findings"]), ("stale", 2, []))
+
+    def test_receipt_covers_only_observed_optional_duties(self):
+        self.config.update(schema_version=2, rulesets=[layout.SELECTION])
+        self.write_config()
+        with self.protocol(), layout.registered(layout.profile()):
+            for content, code in (("entry", 2), ("wrong", 1)):
+                layout.roles(self.root, content, None)
+                checked = self.cli("check")
+                stored = json.loads((Path(checked["evidence_path"]) / "result.json").read_text())["record"]
+                for result in (checked, stored, self.cli("status"), self.cli("review")):
+                    self.assertEqual((result["exit_code"], result["assessment_complete"]), (code, False))
+                    inventory = next(c for c in result["checks"] if c["id"] == layout.CHECK_ID)
+                    self.assertEqual(inventory["receipt"]["exit_code"], 0)
+                    gap, = (g for g in result["gaps"] if g.get("check_id") == layout.CHECK_ID)
+                    self.assertEqual(gap, {**layout.ROUTES.origin(), "rule_ids": [layout.ROUTES.rule_id],
+                                           "check_id": layout.CHECK_ID, "reason": "Check receipt has no observation for this duty"})
+                    if code == 1:
+                        finding, = result["findings"]
+                        self.assertEqual({k: finding[k] for k in layout.ENTRY.origin()}, layout.ENTRY.origin())
+                        self.assertEqual(finding["rule_ids"], [layout.ENTRY.rule_id])
+                        self.assertEqual(finding["evidence"], inventory["receipt"]["artifacts"])
+                    else:
+                        self.assertFalse(result["findings"])
+            self.assertEqual(self.calls, 0)
+            layout.roles(self.root, "wrong", "routes")
+            # A complete assessment can still fail. A passing transport cannot admit review.
+            self.assertEqual(self.cli("review")["exit_code"], 1)
+            self.assertEqual(self.calls, 0)
+            entry = {**layout.ENTRY._asdict(), "reason": "Accepted fixture entry"}
+            self.config["ruleset_exceptions"] = [entry]
+            self.write_config()
+            checked = self.cli("check")
+            self.assertEqual(checked["exit_code"], 0)
+            self.assertFalse(checked["findings"])
+            reviewed = self.cli("review")
+            self.assertEqual(reviewed["exit_code"], 0)
+            for result in (checked, reviewed, self.cli("status")):
+                first, second = [r for r in result["obligations"] if r["pack_id"] == layout.PACK]
+                self.assertEqual((first["deterministic_status"], first["reason"], first["observation"]["status"]),
+                                 ("excluded", entry["reason"], "violation"))
+                self.assertEqual((second["deterministic_status"], second["observation"]["status"]), ("pass", "pass"))
+            self.assertEqual(self.calls, 1)
+
+    def test_optional_duties_require_the_recorded_stdout(self):
+        self.config.update(schema_version=2, rulesets=[layout.SELECTION])
+        layout.roles(self.root, "entry", "routes")
+        for case in ("omitted", "changed", "independent"):
+            self.state = self.base / case
+            if case == "independent":
+                self.config["checks"] = [{"id": "contract", "phase": "full", "rule_ids": ["DEP-01"],
+                    "argv": [sys.executable, "-c", "raise SystemExit(3)"], "source_failure_codes": [3]}]
+            self.write_config()
+
+            def alter(receipt):
+                path = receipt["stdout"]
+                if case == "changed":
+                    with Path(path).open("ab") as stream:
+                        stream.write(b"\n")
+                else:
+                    del receipt["artifacts"][path]
+
+            with self.subTest(case=case), self.protocol(), layout.registered(layout.profile(), alter_receipt=alter):
+                checked = self.cli("check")
+                self.assertEqual([r["deterministic_status"] for r in checked["obligations"]
+                                  if r["pack_id"] == layout.PACK], ["unknown", "unknown"])
+                receipt = next(c["receipt"] for c in checked["checks"] if c["id"] == layout.CHECK_ID)
+                stdout = Path(receipt["stdout"])
+                if case == "omitted":
+                    stdout.write_text(f"?  {layout.MODULE}/{layout.SCOPE}/entry  [no test files]\n")
+                for result in (checked, self.cli("status"), self.cli("review"), self.cli("status")):
+                    self.assertEqual(result["exit_code"], 1 if case == "independent" else 2)
+                    self.assertFalse(result["assessment_complete"])
+                    self.assertEqual([f["check_id"] for f in result["findings"]],
+                                     ["contract"] if case == "independent" else [])
+                    self.assertTrue(any(stdout.name in g["reason"] for g in result["gaps"]), result["gaps"])
+                self.assertEqual(self.calls, 0)
+
+    def test_reader_consumes_the_verified_bytes_when_stdout_path_changes(self):
+        self.config.update(schema_version=2, rulesets=[layout.SELECTION])
+        self.write_config()
+        layout.roles(self.root, "entry", "routes")
+        descriptor = layout.profile()
+        stdout_path = None
+
+        def remember(receipt):
+            nonlocal stdout_path
+            stdout_path = Path(receipt["stdout"])
+
+        def replace_before_parsing(selection, stdout):
+            stdout_path.write_text(f"?  {layout.MODULE}/{layout.SCOPE}/entry  [no test files]\n")
+            try:
+                return layout.observations(selection, stdout)
+            finally:
+                stdout_path.write_bytes(stdout)
+
+        evaluator = descriptor.evaluator._replace(observations=replace_before_parsing)
+        with self.protocol(), layout.registered(descriptor._replace(evaluator=evaluator), alter_receipt=remember):
+            checked = self.cli("check")
+            self.assertEqual(checked["exit_code"], 0, checked["gaps"])
+            self.assertEqual([r["observation"]["status"] for r in checked["obligations"]
+                              if r["pack_id"] == layout.PACK], ["pass", "pass"])
+            self.assertEqual(self.cli("review")["exit_code"], 0)
+            self.assertEqual(self.cli("status")["exit_code"], 0)
+
+    def test_editing_unlisted_stderr_preserves_a_current_optional_pass(self):
+        self.config.update(schema_version=2, rulesets=[layout.SELECTION])
+        self.write_config()
+        layout.roles(self.root, "entry", "routes")
+
+        def omit_stderr(receipt):
+            del receipt["artifacts"][receipt["stderr"]]
+
+        with self.protocol(), layout.registered(layout.profile(), alter_receipt=omit_stderr):
+            checked = self.cli("check")
+            self.assertEqual(checked["exit_code"], 0)
+            self.assertEqual(self.cli("review")["exit_code"], 0)
+            self.assertEqual(self.cli("status")["exit_code"], 0)
+            receipt = next(c["receipt"] for c in checked["checks"] if c["id"] == layout.CHECK_ID)
+            Path(receipt["stderr"]).write_text(f"?  {layout.MODULE}/{layout.SCOPE}/entry  [no test files]\n")
+            status = self.cli("status")
+            self.assertEqual((status["exit_code"], status["freshness"], status["findings"]), (0, "current", []))
+            self.assertEqual(self.calls, 1)
+
+    def test_evaluator_rejects_an_observation_from_an_unselected_origin(self):
+        self.config.update(schema_version=2, rulesets=[layout.SELECTION])
+        self.write_config()
+        layout.roles(self.root, "entry", "routes")
+        descriptor = layout.profile()
+        for mismatch in ({"pack_version": "2.0.0"}, {"pack_id": read_pack("go")["id"]}, {"scope": "."}):
+            def wrong_origin(selection, stdout):
+                obs = layout.observations(selection, stdout)
+                obs[layout.ENTRY._replace(**mismatch)] = obs.pop(layout.ENTRY)
+                return obs
+            evaluator = descriptor.evaluator._replace(observations=wrong_origin)
+            with self.subTest(mismatch=mismatch), self.protocol(), layout.registered(descriptor._replace(evaluator=evaluator)):
+                for result in (self.cli("check"), self.cli("status"), self.cli("review")):
+                    self.assertEqual((result["exit_code"], result["findings"]), (2, []))
+                    self.assertTrue(any("unselected duty" in gap["reason"] for gap in result["gaps"]))
+        self.assertEqual(self.calls, 0)
+
+    def test_reviewer_receives_only_semantic_duties_even_within_one_pack(self):
+        pack = read_pack("go")
+        rule = next(r for r in pack["rules"] if r["id"] == "FMT-01")
+        rule["duty"] = "deterministic"
+        with patch("wbc.rulesets.read_pack", return_value=pack), self.protocol():
+            result = self.cli("review")
+            status = self.call("status")
+        self.assertEqual(self.calls, 1)
+        sent = self.requests[0]["obligations"]
+        self.assertEqual([r["id"] for r in sent], [r["id"] for r in pack["rules"] if r["id"] != "FMT-01"])
+        for observed in (result, status):
+            self.assertEqual(observed["exit_code"], 0, observed["gaps"])
+            self.assertNotIn("FMT-01", [r["id"] for r in observed["semantic_assessments"]])
+            duty = next(r for r in observed["obligations"] if r["id"] == "FMT-01")
+            self.assertEqual(duty["semantic_status"], "not_required")
+
+    def test_unavailable_go_inspection_keeps_clean_and_failed_baseline_evidence_distinct(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
+                     "scope": {"resources": "internal/httpapi", "router": "router/routes.go"}}
+        with self.protocol():
+            self.assertEqual(self.call()["exit_code"], 0)
+        self.config.update(schema_version=2, rulesets=[selection])
+        self.write_config()
+        with self.protocol():
+            stale = self.call("status")
+            self.assertEqual((stale["exit_code"], stale["freshness"]), (2, "stale"))
+            self.assertEqual(stale["configuration"]["rulesets"], [selection])
+        for check_status, expected in (("pass", 2), ("violation", 1)):
+            with self.subTest(check_status=check_status), self.protocol(check_status=check_status):
+                for operation in ("check", "status", "review"):
+                    result = self.call(operation)
+                    self.assertEqual(result["exit_code"], expected, result["gaps"])
+                    self.assertFalse(result["assessment_complete"])
+                    self.assertEqual(bool(result["findings"]), expected == 1)
+                    self.assertEqual(result["full_policy_acceptance"]["exit_code"], expected)
+                    self.assertTrue(any("Go is unavailable" in g["reason"] for g in result["gaps"]))
+                self.assertEqual(self.calls, 1)  # Only the original baseline review ran.
 
     def test_v2_wire_roundtrip_retains_raw_and_canonical_and_rejects_mutation(self):
         self.transform = wire_report
@@ -146,6 +591,72 @@ class ReviewTests(unittest.TestCase):
             stale = self.call("status")
         self.assertEqual(result["exit_code"], 0)
         self.assertEqual(stale["exit_code"], 2)
+
+    def test_citation_origins_survive_review_and_status(self):
+        path = "@checks/0/tests.out"
+        source = self.root / path
+        source_text = "project-owned citation control\n"
+        layout.roles(self.root, "entry", "routes")
+        self.use_wire = True
+
+        def transform(report):
+            request = self.requests[-1]
+            command, = [f for f in request["evidence_files"] if f["path"] == path]
+            refs = [{"path": path, "line": 1, "end_line": 1}]
+            if "material_id" in command and mode != "ambiguous":
+                refs[0]["material_id"] = command["material_id"]
+            if mode in ("both", "mixed"):
+                project, = [f for f in request["source_files"] if f["path"] == path]
+                refs.insert(0, {**refs[0], "material_id": project["material_id"]})
+            for row in report["rules"]:
+                row["evidence"] = deepcopy(refs)
+                if mode == "mixed":
+                    if row.get("pack_id") == layout.SEMANTIC_PACK:
+                        row["status"] = "violation"
+                    else:
+                        del row["evidence"][0]["material_id"]
+            return report
+
+        self.transform = transform
+        with self.protocol(), layout.registered(layout.profile()), patch.dict(layout.CATALOG, {
+                layout.SEMANTIC_PACK: {layout.VERSION: {"fixture-go": layout.semantic_profile()}}}):
+            for composed in (False, True):
+                if composed:
+                    self.config.update(schema_version=2, rulesets=[layout.SEMANTIC_SELECTION, layout.SELECTION])
+                    self.write_config()
+                source.unlink(missing_ok=True)
+                modes = ["command", "same-name-command", "ambiguous", "both"]
+                if composed:
+                    modes.append("mixed")
+                for mode in modes:
+                    with self.subTest(composed=composed, mode=mode):
+                        if mode == "same-name-command":
+                            source.parent.mkdir(parents=True, exist_ok=True)
+                            source.write_text(source_text)
+                        self.state = self.base / f"state-{composed}-{mode}"
+                        calls = self.calls
+                        review = self.cli("review")
+                        status = self.cli("status")
+                        self.assertEqual(self.calls, calls + 1)
+                        expected = {"both": 0, "mixed": 1}.get(mode, 2)
+                        self.assertEqual((review["exit_code"], status["exit_code"]), (expected, expected))
+                        rows = status["semantic_assessments"]
+                        self.assertEqual(rows, review["semantic_assessments"])
+                        self.assertEqual(len(rows), 31 if composed else 30)
+                        if mode == "both":
+                            project, command = rows[0]["evidence"]
+                            stdout = next(f for f in self.requests[-1]["evidence_files"] if f["path"] == path)
+                            self.assertNotEqual(project["material_id"], command["material_id"])
+                            self.assertEqual((project["quote"], project["sha256"]), (source_text.strip(), file_hash(source)))
+                            self.assertEqual((command["quote"], command["sha256"]), (stdout["text"].splitlines()[0], stdout["sha256"]))
+                        elif mode == "mixed":
+                            finding, = status["findings"]
+                            self.assertEqual((finding["pack_id"], finding["pack_version"], finding["rule_ids"], finding["scope"]),
+                                             (layout.SEMANTIC_PACK, layout.VERSION, ["FMT-01"], "."))
+                            self.assertTrue(all(r["status"] == "unknown" for r in rows if r["pack_id"] != layout.SEMANTIC_PACK))
+                        else:
+                            diagnostic = "Ambiguous citation path" if mode == "ambiguous" else "needs source evidence"
+                            self.assertTrue(all(r["status"] == "unknown" and diagnostic in r["reason"] for r in rows))
 
     def test_v2_invalid_citations_keep_sibling_violation(self):
         with self.protocol():
@@ -177,6 +688,37 @@ class ReviewTests(unittest.TestCase):
                 self.assertEqual(rows[-1]["status"], "unknown")
                 self.assertEqual(wire, before_wire)
                 self.assertEqual(request, before_request)
+
+    def test_canonical_citation_checks_the_range_and_bytes_of_the_named_item(self):
+        with self.protocol():
+            self.cli("review")
+        request = self.requests[0]
+        source = next(f for f in request["source_files"] if f["path"] == "source.go")
+        source["material_id"] = f"source:{request['source_files'].index(source)}"
+        command = {**source, "material_id": "command:0", "text": "command output\n", "line_count": 1,
+                   "sha256": hashlib.sha256(b"command output\n").hexdigest()}
+        request["evidence_files"] = [command]
+        for case, diagnostic in (("unknown ID", "not delivered"), ("wrong hash", "hash differs"),
+                                 ("wrong quote", "quote differs"), ("wrong range", "range is outside")):
+            with self.subTest(case=case):
+                report = report_for(request)
+                for row in report["rules"]:
+                    row["evidence"][0]["material_id"] = source["material_id"]
+                citation = {**report["rules"][0]["evidence"][0], "material_id": command["material_id"],
+                            "sha256": command["sha256"], "quote": "command output"}
+                if case == "unknown ID":
+                    citation["material_id"] = "source:999"
+                elif case == "wrong hash":
+                    citation["sha256"] = source["sha256"]
+                elif case == "wrong quote":
+                    citation["quote"] = source["text"].splitlines()[0]
+                else:
+                    citation["end_line"] = 2
+                report["rules"][0]["evidence"].append(citation)
+                rows, issues = review_protocol.validate(report, request)
+                self.assertEqual(rows[0]["status"], "unknown")
+                self.assertEqual(len(issues), 1)
+                self.assertIn(diagnostic, issues[0])
 
     def test_v2_identity_rows_and_versions_remain_strict(self):
         with self.protocol():
@@ -438,17 +980,19 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(self.calls, 1)
 
     def test_rust_pack_and_project_exception_are_complete(self):
+        self.root = self.base / "rust"
+        (self.root / "src").mkdir(parents=True)
         (self.root / "Cargo.toml").write_text('[package]\nname = "protocol"\nversion = "0.1.0"\nedition = "2021"\n')
-        (self.root / "lib.rs").write_text("pub fn value() -> u32 { 42 }\n")
+        (self.root / "src/lib.rs").write_text("pub fn value() -> u32 { 42 }\n")
         self.config["exceptions"] = {"ASYNC-01": {"scope": ".", "reason": "No async executor in this fixture", "exclude": True}}
         self.write_config()
         with self.protocol(), patch("wbc.providers.rust.identities", return_value={"fixture": True}), \
              patch("wbc.providers.rust.scope", return_value=({"scope": "protocol"}, [])), \
              patch("wbc.providers.rust.execute", side_effect=lambda *a: {"status": "pass", "reason": "Protocol checker"}):
-            result = operate("review", self.root, "rust", state=self.state)
+            result = self.cli("review", "rust")
         self.assertEqual(result["exit_code"], 0, result["gaps"])
         self.assertEqual(len(result["obligations"]), 21)
-        self.assertEqual(len(self.requests[0]["obligations"]), 21)
+        assert_baseline_duties(self, self.requests[0], "rust", self.config["exceptions"])
         self.assertEqual(next(r for r in result["semantic_assessments"] if r["id"] == "ASYNC-01")["status"], "excluded")
 
     def test_spawn_failure_releases_only_an_unstarted_reservation(self):

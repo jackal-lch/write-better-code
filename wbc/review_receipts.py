@@ -55,6 +55,7 @@ def measure(folder, review_id, binding_hash, model, session_ids):
     known = dict.fromkeys(FIELDS, 0)
     issues, opened, completed_turns, seen, artifacts = [], {}, set(), set(), {}
     posts = pres = 0
+    identity_mismatch = False
     paths = sorted(folder.glob("*.json"))
     if not paths:
         issues.append("No durable request receipts were recorded")
@@ -76,12 +77,14 @@ def measure(folder, review_id, binding_hash, model, session_ids):
                     record["review_id"] != review_id or record["binding_hash"] != binding_hash or
                     record["expected_model"] != model or record["sequence"] != index or
                     record["event_id"] in seen):
+                identity_mismatch = True
                 raise ValueError("Request receipt identity, sequence, or hash is invalid")
             seen.add(record["event_id"])
             event = record["event"]
             if (not isinstance(event.get("session_id"), str) or not isinstance(event.get("turn_id"), str)
                     or not event["turn_id"] or event["session_id"] not in session_ids or event.get("model") != model
                     or event.get("agent_id") is not None):
+                identity_mismatch = True
                 raise ValueError("Native request session, turn, or model does not match this reviewer")
             key = (event["session_id"], event["turn_id"])
             kind = event["hook_event_name"]
@@ -113,13 +116,12 @@ def measure(folder, review_id, binding_hash, model, session_ids):
     if opened or pres != posts:
         issues.append("Started requests do not match completed request receipts")
     return {"complete": bool(paths) and pres > 0 and not issues, "known_tokens": known,
-            "pre_requests": pres, "post_requests": posts, "issues": issues, "artifacts": artifacts}
+             "pre_requests": pres, "post_requests": posts, "issues": issues, "artifacts": artifacts,
+             "identity_mismatch": identity_mismatch}
 
 
-def reconcile(receipt, native, review_id, binding_hash, model):
+def reconcile(receipt, native, review_id, binding_hash, model, *, raw):
     """A completed request receipt can survive an outer failure. Semantics stay separate."""
-    with Path(receipt["stdout"]).open("rb") as stream:
-        raw = stream.read(receipt.get("output_limit_bytes", 4 * 1024 * 1024))
     sessions = []
     terminal, malformed = False, False
     for line in raw.splitlines():
@@ -147,7 +149,7 @@ def reconcile(receipt, native, review_id, binding_hash, model):
              "native_known_tokens": native_known, "request_known_tokens": request["known_tokens"],
              "complete_total": known["total_tokens"] if complete else None,
              "pre_requests": request["pre_requests"], "post_requests": request["post_requests"]}
-    return usage, issues, request["artifacts"]
+    return usage, issues, request["artifacts"], request["identity_mismatch"]
 
 
 def main():

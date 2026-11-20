@@ -214,26 +214,46 @@ for event in ('PreModelRequest','PostModelRequest'):
     if event=='PostModelRequest': value.update(status='completed',token_usage={'input_tokens':100,'cached_input_tokens':20,'output_tokens':50,'total_tokens':150})
     result=subprocess.run(shlex.split(hooks[event][0]['hooks'][0]['command']),input=json.dumps(value),text=True,capture_output=True)
     assert result.returncode==0,result.stderr
-if os.environ['WBC_REVIEW_MODEL']!='normal': time.sleep(30)
+if os.environ['WBC_REVIEW_MODEL'] not in ('normal','composed'): time.sleep(30)
 print(json.dumps({'type':'item.completed','item':{'type':'agent_message','text':'{"rules":[]}'}}),flush=True)
 print(json.dumps({'type':'turn.completed','usage':{'input_tokens':100,'cached_input_tokens':20,'output_tokens':50}}),flush=True)
 ''')
         fake.chmod(0o755)
         profile = reviewer.prepare_diagnostics(self.base / "profile", check_trust=False)
-        for mode in ("normal", "timeout", "cancelled", "inflight"):
+        for mode in ("normal", "composed", "timeout", "cancelled", "inflight"):
+            request = self.request
+            if mode == "composed":
+                request = {**request, "schema_version": 2, "obligations": [
+                    {"pack_id": pack, "pack_version": "1.1.0", "id": "FMT-01", "scope": "."} for pack in ("baseline", "optional")]}
+                for collection, origin in (("source_files", "source"), ("evidence_files", "command")):
+                    request[collection] = [{"path": "@checks/0/tests.out", "material_id": f"{origin}:0"}]
+                request["request_hash"] = receipts.digest(request)
             cancel = threading.Event()
             timer = threading.Timer(0.5, cancel.set) if mode == "cancelled" else None
             if timer: timer.start()
             try:
-                execution = reviewer.execute(self.request, {"model": mode}, {"path": str(fake)}, self.base / mode,
-                                             0.5 if mode != "normal" else 5, cancel=cancel, diagnostics=profile)
+                execution = reviewer.execute(request, {"model": mode}, {"path": str(fake)}, self.base / mode,
+                                             5 if mode in ("normal", "composed") else 0.5, cancel=cancel, diagnostics=profile)
             finally:
                 if timer: timer.join()
             self.assertFalse(Path(execution["cwd"]).exists())
             self.assertTrue(Path(execution["request_receipts"]).is_dir())
-            report, usage, _ = reviewer.parse_events(execution)
+            expected = None
+            if mode == "composed":
+                expected = {"review_id": "review-id", "binding_hash": request["request_hash"], "model": mode}
+                self.assertEqual(execution["diagnostic_binding"], expected)
+                schema = json.loads((self.base / mode / "response.schema.json").read_text())["properties"]
+                self.assertEqual(schema["schema_version"]["enum"], [4])
+                self.assertEqual(schema["request_hash"]["enum"], [request["request_hash"]])
+                fields = schema["rules"]["items"]["properties"]
+                self.assertEqual(fields["pack_id"]["enum"], ["baseline", "optional"])
+                self.assertTrue({"pack_id", "pack_version", "id", "scope"} <= fields.keys())
+                forms = fields["evidence"]["items"]["anyOf"]
+                self.assertEqual([set(form["required"]) for form in forms],
+                                 [{"path", "line", "end_line"}, {"path", "line", "end_line", "material_id"}])
+            report, usage, _ = reviewer.parse_events(execution, expected_binding=expected)
             self.assertEqual(usage["status"], "partial" if mode == "inflight" else "complete")
-            if mode != "normal": self.assertIsNone(report)
+            if mode not in ("normal", "composed"): self.assertIsNone(report)
             self.assertFalse((Path(profile["home"]) / "auth.json").exists())
 
 

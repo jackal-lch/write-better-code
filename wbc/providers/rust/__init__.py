@@ -80,6 +80,18 @@ def flags(root, options):
     return (["--locked"] if options.get("locked", (root / "Cargo.lock").exists()) else []) + (["--offline"] if options.get("offline", True) else [])
 
 
+def build_flags(root, options):
+    argv = flags(root, options)
+    for option in ("all_features", "no_default_features"):
+        if options.get(option):
+            argv += ["--" + option.replace("_", "-")]
+    if options.get("features"):
+        argv += ["--features", ",".join(options["features"])]
+    if options.get("target"):
+        argv += ["--target", options["target"]]
+    return argv
+
+
 def scope(root, env, tools, options, folder, timeout):
     if not tools["cargo"]["available"]:
         return {}, []
@@ -122,14 +134,7 @@ def execute(action, root, files, env, tools, options, folder, timeout):
             argv += ["--workspace"]
         if action == "clippy":
             argv += ["--all-targets"]
-        argv += flags(root, options)
-        for option in ("all_features", "no_default_features"):
-            if options.get(option):
-                argv += ["--" + option.replace("_", "-")]
-        if options.get("features"):
-            argv += ["--features", ",".join(options["features"])]
-        if options.get("target"):
-            argv += ["--target", options["target"]]
+        argv += build_flags(root, options)
         argv += ["--message-format=json"]
         if action == "clippy":
             argv += ["--", "-D", "warnings"]
