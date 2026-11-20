@@ -170,9 +170,11 @@ entry path, companion test and an example. Run `wbc check --project . --language
 to check placement. Run it again with `--phase full` to check the registration
 and discover tests. Use the same `--state` as setup if you selected a custom path.
 
-For Rust, use `rust-cargo-library`, set the scope to
-`{"resources":"src/endpoints"}`, and run the commands with `--language rust`.
-Select one library member with `rust.members` in a multi-member workspace.
+For Rust, use `rust-cargo-library` and run the commands with `--language rust`
+from the Cargo workspace root. The `resources` path is relative to that root.
+For a library at the root, use `{"resources":"src/endpoints"}`. For a member
+named `other` in the `other/` directory, set `rust.members` to `["other"]` and
+use `{"resources":"other/src/endpoints"}` as the profile scope.
 Both profiles add three duties to the complete language baseline.
 See the [selection contract](docs/ARCHITECTURE.md#implemented-selection).
 
