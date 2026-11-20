@@ -61,9 +61,7 @@ def placement(root, directories, folder, *, scope, selection):
                "input_scope": {"artifacts": {str(listing): file_hash(listing)}}}
 
 
-def cargo_output(argv, root, env, folder, timeout, receipts):
-    receipt = run(argv, root, env, folder, timeout)
-    receipts.append(receipt)
+def cargo_output(receipt):
     require(receipt["status"] == "completed" and receipt["exit_code"] == 0, execution_reason(receipt))
     from ...rulesets.evidence import verified_stdout
     return verified_stdout(receipt).decode()
@@ -73,7 +71,9 @@ def library_modules(root, resources, library, command, flags, env, folder, timeo
     cfg_path, deps = folder / "active-cfg.txt", folder / "library.d"
     argv = [command[0], "rustc", *command[1:], "--lib", *flags, "--"]
     for path, option in ((cfg_path, "--print=cfg="), (deps, "--emit=dep-info=")):
-        cargo_output([*argv, option + str(path)], root, env, folder / path.stem, timeout, receipts)
+        receipt = run([*argv, option + str(path)], root, env, folder / path.stem, timeout)
+        receipts.append(receipt)
+        cargo_output(receipt)
         artifacts[str(path)] = file_hash(path)
     cfg = set(cfg_path.read_text().splitlines())
     # rustc writes one phony Make rule per input. Accept only unambiguous paths.
@@ -85,11 +85,10 @@ def library_modules(root, resources, library, command, flags, env, folder, timeo
             source = (root / name).resolve()
             require(source.is_relative_to(root), f"Library compiler input is outside the snapshot: {name}")
             inputs.add(source.relative_to(root))
-    active, gap = entries(root, library, resources, cfg, inputs)
-    return active, gap, cfg
+    return entries(root, library, resources, cfg, inputs)
 
 
-def discover(root, package, workspace, companion, command, flags, cfg, env, folder, timeout, receipts):
+def discover(root, package, workspace, companion, command, flags, env, folder, timeout, receipts):
     targets = [t for t in package["targets"] if t["kind"] == ["test"]
                and Path(t["src_path"]).relative_to(workspace) == companion]
     if not targets:
@@ -99,13 +98,18 @@ def discover(root, package, workspace, companion, command, flags, cfg, env, fold
     manifest = root / Path(package["manifest_path"]).relative_to(workspace)
     spec = next((t for t in tomllib.loads(manifest.read_text()).get("test", []) if t["name"] == target["name"]), {})
     require(spec.get("harness", True), f"Custom test harness for {companion} has no supported test inventory")
-    if cfg is not None and any(f'feature="{f}"' not in cfg for f in target.get("required-features", [])):
-        return "violation", f"Integration target {companion} is inactive under the selected features."
     argv = [command[0], "test", *command[1:], *flags, "--test", target["name"], "--", "--list"]
     lists = []
     for mode in ("all", "ignored"):
-        stdout = cargo_output(argv + (["--ignored"] if mode == "ignored" else []),
-                              root, env, folder / mode, timeout, receipts)
+        receipt = run(argv + (["--ignored"] if mode == "ignored" else []), root, env, folder / mode, timeout)
+        receipts.append(receipt)
+        if mode == "all" and receipt["status"] == "completed" and receipt["exit_code"] == 101:
+            from ...rulesets.evidence import verified_output
+            required = ", ".join(f"`{f}`" for f in target.get("required-features", []))
+            diagnostic = f"error: target `{target['name']}` in package `{package['name']}` requires the features: {required}"
+            if required and diagnostic in verified_output(receipt, "stderr").decode().splitlines():
+                return "violation", f"Integration target {companion} is inactive. Cargo requires {required}."
+        stdout = cargo_output(receipt)
         lines = [line for line in stdout.splitlines() if line]
         summary = re.fullmatch(r"(\d+) tests?, (\d+) benchmarks?", lines.pop()) if lines else None
         tests = {line.removesuffix(": test") for line in lines if line.endswith(": test")}
@@ -138,10 +142,10 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope):
     command = [tools["cargo"]["path"], "--package", package["name"]]
     env = {**env, "CARGO_TARGET_DIR": str(folder / "target")}
     flags = build_flags(root, options)
-    active, cfg, gap = {}, None, None
+    active, gap = {}, None
     try:
-        active, gap, cfg = library_modules(root, resources, library, command, flags, env, folder,
-                                               timeout, receipts, artifacts)
+        active, gap = library_modules(root, resources, library, command, flags, env, folder,
+                                      timeout, receipts, artifacts)
     except (OSError, ValueError, RecursionError) as error:
         gap = f"Cannot enumerate active modules in {library}: {error}"
     if gap:
@@ -166,7 +170,7 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope):
                       f"Connect the {name} module to {entry} in {library}. Observed {observed or 'no active resource module'}.")
             row("STRUCT-03", "pass" if connected else "violation", reason, entry, *([observed] if observed else []))
         try:
-            status, reason = discover(root, package, workspace, companion, command, flags, cfg, env,
+            status, reason = discover(root, package, workspace, companion, command, flags, env,
                                       folder / "discovery" / name, timeout, receipts)
         except (OSError, ValueError) as error:
             status, reason = "unknown", f"Cannot discover tests at {companion}: {error}"

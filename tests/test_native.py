@@ -60,6 +60,50 @@ class NativeTests(unittest.TestCase):
         from rust_structure_trial import trial
         trial(self.profile_cli(), self.base)
 
+    def test_rust_integration_target_dependency_feature(self):
+        selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
+                     "scope": {"resources": "src/endpoints"}}
+        save(self.rust / ".wbc.json", {"schema_version": 2, "rust": {"members": ["wbc-test"]}, "rulesets": [selection]})
+        entry = self.rust / "src/endpoints/credits/api.rs"
+        entry.parent.mkdir(parents=True)
+        entry.write_text("pub const VALUE: usize = 1;\n")
+        (self.rust / "src/lib.rs").write_text("pub mod endpoints { pub mod credits { pub mod api; } }\n")
+        flags = self.rust / "flags"
+        (flags / "src").mkdir(parents=True)
+        (flags / "src/lib.rs").write_text("")
+        (flags / "Cargo.toml").write_text('[package]\nname="flags"\nversion="0.1.0"\nedition="2021"\n[features]\nhttp=[]\n')
+        target = self.rust / "tests/credits_api.rs"
+        target.parent.mkdir()
+        target.write_text("".join(f"#[test]\nfn {name}() {{}}\n" for name in ("first", "second", "third")))
+        manifest = self.rust / "Cargo.toml"
+        config = (manifest.read_text() + '\n[[test]]\nname="credits_api"\nrequired-features=["flags/http"]\n'
+                  + '\n[dependencies]\nflags={ path="flags", features=["http"] }\n')
+        manifest.write_text(config)
+        subprocess.run(["cargo", "fmt", "--all"], cwd=self.rust, check=True)
+        listed = subprocess.check_output(["cargo", "test", "--offline", "-p", "wbc-test", "--test", "credits_api",
+                                          "--", "--list"], cwd=self.rust, text=True)
+        self.assertIn("3 tests, 0 benchmarks", listed)
+        enabled = self.call("rust")
+        self.assertEqual(enabled["exit_code"], 0, enabled["findings"])
+        duty = enabled["obligations"][-2]
+        self.assertEqual(duty["deterministic_status"], "pass")
+        self.assertIn("first, second, third", duty["reason"])
+
+        manifest.write_text(config.replace(', features=["http"]', ''))
+        disabled = self.call("rust")
+        self.assertEqual(disabled["exit_code"], 1)
+        duty = disabled["obligations"][-2]
+        self.assertEqual(duty["deterministic_status"], "violation")
+        self.assertIn("inactive", duty["reason"])
+        self.assertIn("flags/http", duty["reason"])
+
+        manifest.write_text(config)
+        target.write_text('compile_error!("inventory unavailable");\n')
+        failed = self.call("rust")
+        duty = failed["obligations"][-2]
+        self.assertEqual(duty["deterministic_status"], "unknown")
+        self.assertIn("inventory unavailable", duty["reason"])
+
     def test_rust_item_macro_cfg_and_sibling_order(self):
         selection = {"id": "repository-structure", "version": "1.0.0", "profile": "rust-cargo-library",
                      "scope": {"resources": "src/endpoints"}}
