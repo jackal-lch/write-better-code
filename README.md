@@ -10,6 +10,8 @@ and repair. WBC keeps passing tools separate from full policy acceptance.
 
 - Preserves all 30 Go rules and 21 Rust rules, with explicit project exceptions.
 - Runs Go format, vet, tests, and race checks; or Rust format, Clippy, and tests.
+- Guides file placement and verifies tests and wiring for an optional
+  [Go or Rust structure profile](#select-a-repository-structure-profile).
 - Binds evidence to source, policy, tools, environment, and selected build scope.
 - Offers one fresh read-only reviewer when explicitly requested and admitted.
 - Installs reversible project configuration and optional Codex 0.167.2/0.169.0 hooks.
@@ -169,13 +171,17 @@ From the project root, run `wbc prepare --project . --language go` to see the
 entry path, companion test and an example. Run `wbc check --project . --language go --phase early`
 to check placement. Run it again with `--phase full` to check the registration
 and discover tests. Use the same `--state` as setup if you selected a custom path.
+Use a literal single-segment route such as `GET /credits` for this profile.
+Percent-encoded patterns such as `GET /cred%69ts` leave a structure coverage gap.
 
 For Rust, use `rust-cargo-library` and run the commands with `--language rust`
 from the Cargo workspace root. The `resources` path is relative to that root.
 For a library at the root, use `{"resources":"src/endpoints"}`. For a member
 named `other` in the `other/` directory, set `rust.members` to `["other"]` and
 use `{"resources":"other/src/endpoints"}` as the profile scope.
-Both profiles add three duties to the complete language baseline.
+Both profiles add three duties to the complete language baseline. After a repair,
+run the full check again. A source edit makes the previous evidence stale.
+Use `wbc status` to see which policy duties still need evidence.
 See the [selection contract](docs/ARCHITECTURE.md#implemented-selection).
 
 ## Request semantic review

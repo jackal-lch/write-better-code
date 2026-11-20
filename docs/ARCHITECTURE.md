@@ -806,7 +806,11 @@ pattern is a constant one-segment path such as `/invoices` or `GET /invoices`.
 ASCII spaces and tabs can separate the method from the path. The inspector
 preserves every path byte. A segment containing whitespace leaves a coverage
 gap and cannot supply a local example. For example, `"GET /credits "` serves
-`/credits%20` and does not register `/credits`.
+`/credits%20` and does not register `/credits`. A percent sign in the
+declared segment also leaves a coverage gap. For example, ServeMux dispatches
+`GET /cred%69ts` for a request to `/credits`. The inspector reports the
+encoded pattern as unresolved and uses the packaged example if it has no
+other verified registration.
 The path names the resource independently of the handler package. Swapping
 two canonical handlers therefore fails both registrations.
 
@@ -814,17 +818,34 @@ The [Go inspector](../wbc/providers/go/servemux.go) reads the recorded
 `go list -mod=readonly -test -deps -export` inventory with the provider's
 build tags and target. It checks the inventory digest before using it.
 It type-checks the active router file in its package with compiler export data.
+Go can list the configured router as a dependency even when `./...` skips
+its directory. For example, an application can import `_transport`.
+The inspector accepts the router when the selected package lists that file in
+`GoFiles`. A router absent from the active inventory leaves a coverage gap.
+The router may allocate its mux with `http.NewServeMux()`,
+`new(http.ServeMux)`, or `&http.ServeMux{}`. The inspector resolves the
+predeclared `new` by identity. A registration through a variable named
+`new` still leaves a coverage gap.
 The supported call is a direct `(*net/http.ServeMux).HandleFunc` method call
-with a package function as the handler. Parentheses around the function
-preserve its identity. A direct instantiation such as `credits.Handle[int]`
-resolves to the package function and its declaration file. A function variable remains unresolved. The inspector
-resolves the direct symbol to an active declaration. Each resource needs a
-canonical handler and a resolved call.
+with a package function as the handler. Both `mux.HandleFunc(...)` and
+`(mux.HandleFunc)(...)` resolve to the same method. Parentheses around
+the handler also preserve its identity. A direct instantiation such as
+`credits.Handle[int]` resolves to the package function and its declaration file.
+Calling a method stored in a variable or passing a handler through a function
+variable leaves a coverage gap. Each resource needs a canonical handler and a
+resolved call.
 Helper files may contain other functions.
 
 The inspector joins selected internal or external companion declarations
 to the Go-generated test main's test table by package and function. Another
-file's test cannot satisfy the duty. Discovery does not measure assertions
+file's test cannot satisfy the duty. For a resource with an entry or companion
+file, the provider checks whether Go matched the directory with `./...`.
+If Go omitted it (for example, `resources/_credits`), the provider queries
+that package directly with the same build settings. Each direct query has
+its own receipt. The inspector verifies the digest of each inventory it uses.
+An unavailable inventory for an existing companion leaves a discovery gap.
+A successful inventory with no matching test produces a violation.
+Discovery does not measure assertions
 or endpoint behavior. A checked router with an empty population reports
 verified empty scope. An inactive or unresolved router, unsupported call,
 unavailable build or unreadable test inventory leaves an explicit gap.
@@ -859,18 +880,42 @@ compares the union of both populations against the required paths.
 Cargo runs `rustc --lib` for the selected member with the provider's feature,
 target, lock and offline flags. It emits active cfg values and library dep-info.
 The [module reader](../wbc/providers/rust/modules.py) follows direct inline and
-file module declarations from the library root. It handles simple file
+file module declarations from the library root. It reads Unicode module
+identifiers, strips the raw identifier prefix `r#` from module names, and
+compares identifiers in NFC. The reader opens path overrides with their literal
+spelling. It uses the NFC spelling of a path component for comparison only
+when the filesystem identifies both spellings as the same object. This lets
+the provider count a resource directory once while preserving distinct directories.
+A Unicode inline helper can appear before or after the endpoint declaration.
+The reader handles simple file
 `#[path]` overrides and Boolean `cfg` expressions. The resource itself or its
 entry module must resolve to the descriptor's entry file in the compiler inputs. A
 text include also appears in dep-info. It supplies no module connection.
 A missing active connection fails. The reader skips an item macro excluded by
-a supported `cfg` expression. An active item macro leaves a coverage gap.
+a supported `cfg` expression, including its other outer attributes.
+At the entry module boundary it checks leading inner attributes (`#![...]`).
+An outer attribute on the first item, such as a struct's `#[derive(Debug)]`,
+belongs to that item. An unresolved inner attribute leaves a coverage gap.
+An active item macro leaves a coverage gap.
 When its argument group and item terminator identify the end of the call,
 the reader continues with the next declaration. A finding from a sibling
 remains visible in either declaration order. Full check and retained status
 return 1 with incomplete coverage when a confirmed violation and a gap coexist.
 Module re-exports, attribute expansion, unsupported paths and unavailable
 compiler evidence can also leave a coverage gap.
+When an outer attribute can transform an item, the reader skips its
+declaration and continues at a recognized item boundary. For a struct such
+as `struct Marker<const N: usize = { 1 + 2 }>;`, the braces belong to the
+generic parameter. The semicolon ends the declaration. The reader can
+inspect a directly declared endpoint before or after this struct, including
+when the struct has `#[derive(Debug)]`. Type aliases, named constants and
+statics end at their top-level semicolon. A block in a constant initializer
+can be followed by more of the expression. For a function, trait or
+`impl`, braces inside generic parameters or arguments belong to its header.
+The reader skips the item body and continues with the next declaration.
+Inside the namespace, an
+unresolved expansion can introduce other resources. The check reports that
+gap alongside any independently verified misplaced entry.
 A completely inspected library with no resources reports verified empty scope.
 
 For each resource, Cargo metadata must identify the required integration source
@@ -1502,7 +1547,7 @@ It owns milestone state, dependencies, and completion evidence.
 This matrix separates the package requirement from observed qualification.
 The accepted D6 artifact retained the D5 runtime. The later project-skill change
 modified installer runtime; its verification is recorded in the
-[current plan](archive/MAINTENANCE-HISTORY.md#project-local-agent-skill). The
+[project-skill maintenance record](archive/MAINTENANCE-HISTORY.md#project-local-agent-skill). The
 [D6 record](archive/DEVELOPMENT-HISTORY.md#d6-implementation-2026-11-12) remains
 historical artifact evidence. Later runtime changes have separate records for
 [Go attribution](archive/MAINTENANCE-HISTORY.md#go-diagnostic-attribution-implementation),
@@ -1510,7 +1555,8 @@ historical artifact evidence. Later runtime changes have separate records for
 [package updates](archive/MAINTENANCE-HISTORY.md#hosted-package-update),
 [Codex 0.169.0](archive/MAINTENANCE-HISTORY.md#codex-01690-compatibility), and
 [integration refresh](archive/MAINTENANCE-HISTORY.md#owned-integration-refresh).
-Do not extend the original artifact's acceptance to these later changes.
+The [installed profile verification](DEVELOPMENT-PLAN.md#installed-profile-verification)
+records the later Go and Rust structure checks.
 
 | Area | Qualified path or requirement | Boundary and fallback |
 | --- | --- | --- |

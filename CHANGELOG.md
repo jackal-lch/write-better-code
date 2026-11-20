@@ -2,10 +2,16 @@
 
 ## Unreleased
 
-- Add schema 2 opt-in for the Go ServeMux and Rust Cargo library structure
-  profiles. `prepare` shows the entry and test layout. Early checks and retained
-  status report missing paths. Full checks resolve direct generic Go handlers,
-  active Rust entry modules and tests under the selected Cargo features.
+- Add two optional repository structure profiles in schema 2. `prepare` gives
+  the entry path and companion test before the first resource exists. Early
+  checks report misplaced or missing files. Full checks verify runnable tests
+  and wiring. Each profile adds three duties to the existing language baseline.
+- The Go profile resolves direct ServeMux registrations, including generic
+  handlers. It checks selected packages that Go omits from wildcard discovery.
+  The Rust profile checks the selected Cargo library, test target and features.
+  It preserves endpoint findings across helper declarations and disabled items.
+  See the [profile contract](docs/ARCHITECTURE.md#implemented-selection) for
+  supported cases and coverage gaps.
 
 - Host optional development skills under `wbc-stack/` with separate host-level
   installation. Exclude them from WBC distributions and leave WBC's installer unchanged.

@@ -6,7 +6,9 @@ WBC has completed D0–D6 within their declared acceptance scopes. Later mainten
 is implemented as listed below. The methodology adoption assessment is closed.
 Stages 1 through 6 of the repository structure refactor are complete for the
 tested explicit CLI scope. Five of six original pairs completed. A separate
-Go first-resource session closed the remaining observation.
+Go first-resource session closed the remaining observation. The
+[installed profile verification](#installed-profile-verification) records the
+subsequent provider fixes and repair checks.
 
 The [PRD](PRD.md) owns requirements. The [architecture](ARCHITECTURE.md) owns
 technical contracts and the support matrix. This document owns delivery status.
@@ -517,6 +519,98 @@ the profile entry filename for module resolution. The installed-package
 controls cover the Go inspector and the project skill. The Stage 6 agent
 results above apply to the explicit CLI on the recorded artifact.
 
+An installed Go CLI replay verified that parentheses around `mux.HandleFunc`
+preserve the local example and all three structure passes. The old checker
+reported unknown for that spelling. Moving the handler to `handlers.go`
+still failed placement and registration. Calling the method through a variable
+still produced a coverage gap. All four cases served `GET /credits` with
+status 200 and body `credits`. The paired results are at
+`../.wbc-evaluations/servemux-selector-fix-0PKDAVul/replay.json`.
+
+The Rust regression now covers an ASCII resource and a Unicode resource
+declared with a raw, decomposed identifier. For each resource, placing a
+Unicode inline helper before or after the declaration gives the same result.
+The canonical entry passes all three duties. A module wired to `handlers.rs`
+fails `STRUCT-01` and `STRUCT-03` in both check and retained status. The Go
+profile documents the coverage gap for percent-encoded route patterns.
+The regression and CLI evidence is in
+`../.wbc-evaluations/rust-ident-fix-pGUfZMiH/`.
+
+Three native Rust regressions now cover the follow-up audit findings. On the
+tested macOS filesystem, a decomposed directory name and its composed Rust
+identifier selected one resource. All three structure duties passed. A disabled
+macro with a second attribute left the same two findings for a misplaced
+entry in either declaration order. A leading inner lint attribute followed
+by a derive on a struct preserved the local example and the module pass.
+An unresolved inner attribute still left the module duty unknown.
+The before and after records are in
+`../.wbc-evaluations/rust-structure-repairs-PHWYD6wr/`.
+
+Native regressions reproduced two further issues on the previous installation.
+The Go profile now discovers a runnable companion in `resources/_credits`
+by querying the package explicitly. An empty companion failed discovery.
+A companion that could not compile left discovery unknown.
+The Rust profile reported the same misplaced entry in both declaration orders
+when a helper struct had a derive attribute. Expansion inside the selected
+endpoint namespace retained a coverage gap alongside the placement findings.
+The focused controls and CLI evidence are in
+`../.wbc-evaluations/structure-discovery-fixes-MvxLFNsQ/`.
+
+Two native regressions reproduced four failing cases on the previous
+installation. Both regressions now pass. Go resolves the configured router
+in an imported `_transport` package. Removing its only import leaves the
+router unselected and reports a gap. Rust preserves endpoint findings on
+either side of a struct with a braced const generic default. In both
+languages, full check and retained status identify the misplaced entry
+and its connection. The before and after logs are in
+`../.wbc-evaluations/router-struct-repair-PXZKRAAW/`.
+
+The next audit reproduced two coverage gaps with the installed CLI.
+The Go regression now exercises a direct registration on
+`new(http.ServeMux)` and an indirect registration through a variable named
+`new`. The Rust regression places a type alias with a braced const argument
+on either side of a correct or misplaced endpoint. Both regressions check
+the retained rule results. The audit and repair records are in
+`../.wbc-evaluations/profile-reaudit-sMMqdKkQ/` and
+`../.wbc-evaluations/alias-mux-fixes-w8Tpz3Gb/`.
+
+The Rust native regression now checks functions, traits, implementations
+and constant initializers with braces before and after an endpoint.
+It checks correct and misplaced entries through full check and retained
+status. Package smoke also runs the document checker in the extracted
+source archive. The reproduction and verification records are in
+`../.wbc-evaluations/rust-item-boundaries-UJmAPE16/`.
+
+#### Installed profile verification
+
+The source checkout and the independently installed wheel each passed all 270
+native-enabled regression tests. The audit matched all 31 runtime files and
+replayed 33 Go cases, 30 Rust cases, two Rust source-role controls and 24 Rust
+declaration-order cases with the installed CLI.
+
+In both languages, moving an active entry to the wrong file produced a current
+violation (exit 1). Repairing the source made the retained evidence stale
+(exit 2). A new full check passed all three structure duties (exit 0).
+Full policy status still returned 2 because the baseline semantic review had
+not run. The audit records these steps and the tested wheel digest in
+`../.wbc-evaluations/wbc-implementation-audit-ZNcK4Z5m/verification.json`.
+
+### Go retrieval pilot
+
+On candidate `8a9401f`, four fresh Codex CLI 0.170.0 sessions completed two
+paired tasks with `gpt-6.2-astra` and Go 1.27.3. Both services had 16 endpoints
+and the same initial HTTP behavior. One grouped handlers and tests in a single
+package with resource-named files. The other used the Go structure profile.
+
+The pilot counted distinct off-target files opened before the first edit that
+passed the independent HTTP checks. Both layouts scored one for refund
+validation and zero for the closed-credit fix. All four first edits passed
+44 HTTP checks. Five additional sessions stopped before editing and have
+no retrieval score. Each task had one completed session per layout. The
+effect on retrieval in larger repositories remains unmeasured.
+The case scores and session traces are at
+`../.wbc-evaluations/go-retrieval-reJ3mD8o/report.md`.
+
 ## Maintenance and later work
 
 Custom checks that change declared inputs now report the change as the reason
@@ -567,7 +661,7 @@ The personal Codex symlink is redirected to the new source. The old independent
 repository and its complete Git bundle are retained as migration evidence outside
 the active project. There is one active source of truth. WBC package discovery and
 source packaging explicitly exclude the stack. Optional remote installation uses
-the existing skill installer after this commit is pushed; no new installer is added.
+the existing skill installer with a revision available on the remote.
 
 Verification results and migration identities are retained at
 `/Users/jackal-work/Developer/.wbc-evaluations/stack-migration-20261117-01`.
@@ -579,10 +673,14 @@ and synthetic review/native controls. The first build attempt lacked setuptools;
 the successful retry used an isolated build environment. Both logs are retained.
 The migration check confirmed that the existing skill link resolved to the new
 source with unchanged body and metadata. WBC runtime files were unchanged; the full product suite was not repeated
-for this repository-layout and packaging change. Remote installation was not run
-because the new path is not pushed yet. No paid model calls ran.
+for this repository-layout and packaging change. The migration rehearsal used a local install. At that checkpoint the new path
+was available only in the local checkout. No paid model calls ran.
 
-The subsequent [Launchpad pilot](../wbc-stack/evaluations/launchpad-pilot.md)
+The repository checkout contains the companion reports in
+`wbc-stack/evaluations/`. The [WBC Stack guide](../README.md#optional-wbc-stack)
+identifies the companion catalog.
+
+The subsequent Launchpad pilot (`launchpad-pilot.md`)
 supported three narrow skill clarifications: trace related current paths, state
 verification boundaries, and inspect test substitutes for contract bypass.
 Project-specific details remain in the evaluation record. The skill's scope,
@@ -593,11 +691,11 @@ The companion skill is now named `wbc-prevent`. Its directory, invocation metada
 installation examples, and local personal symlink use that name. The rename does
 not change its behavior or add a WBC CLI dependency.
 
-The [verification-guide pilot](../wbc-stack/evaluations/verification-guide-pilot.md)
+The verification-guide pilot (`verification-guide-pilot.md`)
 ran the same real CLI journey through existing resources and a temporary guide.
 Both sets of 12 operations and file assertions passed. That did not evaluate skill
 value. The adoption recommendation based on it is withdrawn. The
-[replacement experiment](../wbc-stack/evaluations/verification-skill-results.md)
+replacement experiment (`verification-skill-results.md`)
 completed 24 independent runs with qualified oracles and separate scoring. Both
 arms detected all four assigned defects, with no false alarms or unsupported
 completion claims. No repeated quality gain met the general-skill adoption

@@ -32,7 +32,7 @@ are not disposable campaign output.
 | --- | --- |
 | `check_docs.py` | Check local Markdown links and heading anchors offline |
 | `refresh_trial.py` | Rehearse two installed versions with real Go/Rust tools; verify skill/hook refresh and retained policy/state |
-| `package_smoke.py` | Build sdist and wheel; exclude optional stack content; verify isolated installation, real tools, and synthetic review/native controls |
+| `package_smoke.py` | Build the wheel from the sdist. Check document links in the extracted sdist and stack exclusion in both artifacts. Verify isolated installation, real tools, and synthetic review/native controls. |
 | [go_structure_trial.py](go_structure_trial.py) | Run the Go CLI matrix with real ServeMux registrations, test discovery, exceptions and HTTP requests |
 | [rust_structure_trial.py](rust_structure_trial.py) | Run the Rust CLI matrix with Cargo members, module and text inputs, feature selection and libtest discovery |
 | `d5_installed_regressions.py` | Compare package files across the source, wheel and installation. Run the native-enabled suite against that wheel. |
