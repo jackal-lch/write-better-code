@@ -3,7 +3,7 @@ import hashlib
 from pathlib import Path
 
 from ..common import require
-from . import Observation, scoped_rules, selected_profiles, structure_selection
+from . import STRUCTURE_PROVIDERS, Observation, scoped_rules, selected_profiles, structure_selection
 from .identity import RuleIdentity
 
 
@@ -46,6 +46,22 @@ def read_observations(evaluator, selection, check, duties):
         return {}, f"Cannot read duty observations: {error}"
 
 
+def early_placement(checks, selection, identity):
+    for name in STRUCTURE_PROVIDERS[selection["profile"]].FILE_CHECKS:
+        check = checks.get(name)
+        if not check or identity.rule_id not in check["rule_ids"]:
+            continue
+        if any(check.get(k) != v for k, v in identity.origin().items()):
+            continue
+        if check["status"] == "violation":
+            errors = [Observation("violation", d["message"], tuple(d["locations"]))
+                      for d in check.get("diagnostics", []) if d["level"] == "error" and identity.rule_id in d["rule_ids"]]
+            if errors:
+                return name, errors
+        return name, [Observation("unknown", check["reason"] + " Full language evidence is pending.")]
+    return None, None
+
+
 def apply_duty_evidence(result, policy, valid, deferred):
     """Use the same qualified evidence for check, review and retained status."""
     statuses = []
@@ -62,14 +78,19 @@ def apply_duty_evidence(result, policy, valid, deferred):
         check = checks.get(evaluator.check_id)
         observations, missing = (read_observations(evaluator, selection, check, duties) if valid else
                                  ({}, "Current evidence binding is unavailable"))
+        early = selection == structure_selection(policy) and result.get("evidence_scope") == "early" and check is None
         for identity in duties:
             row = obligations[identity]
             seen = observations.get(identity)
+            check_id = evaluator.check_id
+            if early and valid:
+                placement_id, seen = early_placement(checks, selection, identity)
+                check_id = placement_id or check_id
             items = seen if isinstance(seen, list) else [seen or Observation("unknown", missing)]
             status = next((s for s in ("violation", "unknown") if any(o.status == s for o in items)), "pass")
             reason = " ".join(o.reason for o in items)
             if seen is not None:
-                row["observation"] = {"check_id": evaluator.check_id, "status": status, "reason": reason,
+                row["observation"] = {"check_id": check_id, "status": status, "reason": reason,
                                       "locations": list(dict.fromkeys(p for o in items for p in o.locations))}
                 if isinstance(seen, list):
                     row["observation"]["items"] = [o._asdict() for o in items]
@@ -78,15 +99,15 @@ def apply_duty_evidence(result, policy, valid, deferred):
                 statuses.append("excluded")
                 continue
             row.update(deterministic_status=status, reason=reason)
-            attribution = {**identity.origin(), "rule_ids": [identity.rule_id], "check_id": evaluator.check_id}
+            attribution = {**identity.origin(), "rule_ids": [identity.rule_id], "check_id": check_id}
             for item in items:
-                if selection == structure_selection(policy) and result.get("evidence_scope") == "early" and check is None:
+                if early:
                     deferred.append(item.status)
                 else:
                     statuses.append(item.status)
                 if item.status == "unknown":
                     result["gaps"].append({**attribution, "reason": item.reason})
-                elif item.status == "violation":
+                elif item.status == "violation" and not early:  # Placement checks already supply their findings.
                     result["findings"].append({**attribution, "kind": "checker_source_failure",
                         "locations": list(item.locations), "trigger": item.reason,
                         "consequence": "The selected deterministic duty failed.",

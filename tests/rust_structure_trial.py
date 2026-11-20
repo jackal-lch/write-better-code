@@ -98,7 +98,17 @@ def trial(cli, base, root=None):
     decl = entry.with_name("mod.rs")
     entry.rename(misplaced)
     decl.write_text('#[path = "handlers.rs"]\npub mod api;\n')
-    call("early-misplaced", 1, "check", "--phase", "early")
+    early = call("early-misplaced", 1, "check", "--phase", "early")
+    retained = call("early-misplaced-status", 1, "status")
+    assert early["evidence_path"] == retained["evidence_path"]
+    for result in (early, retained):
+        entry_duty, companion_duty, connection_duty = result["obligations"][-3:]
+        assert entry_duty["deterministic_status"] == "violation"
+        assert str(entry.relative_to(root)) in entry_duty["observation"]["locations"]
+        findings = [f for f in result["findings"] if f["check_id"] == entry_duty["observation"]["check_id"]]
+        assert len(findings) == 1 and findings[0]["trigger"] == entry_duty["reason"]
+        assert findings[0]["locations"] == entry_duty["observation"]["locations"]
+        assert companion_duty["deterministic_status"] == connection_duty["deterministic_status"] == "unknown"
     failed = check("misplaced", 1, "violation pass violation")
     for rule in ("STRUCT-01", "STRUCT-03"):
         observations = items(failed, rule)

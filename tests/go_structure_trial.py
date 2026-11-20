@@ -76,13 +76,34 @@ def trial(cli, base):
     tests = good["obligations"][-2]["observation"]["items"]
     assert len(tests) == 2 and all("TestResource" in t["reason"] for t in tests)
     assert check("local-example", 0, "prepare")["structure_guidance"]["example"]["source"] == "local"
-    assert check("early-valid", 0, "check", "--phase", "early")["full_policy_acceptance"]["exit_code"] == 2
+    valid = check("early-valid", 0, "check", "--phase", "early")
+    assert valid["full_policy_acceptance"]["exit_code"] == 2
+    assert [r["deterministic_status"] for r in valid["obligations"][-3:]] == ["unknown"] * 3
 
     credit = root / dirs["credits"]
     entry, misplaced = credit / "api.go", credit / "handlers.go"
     entry.rename(misplaced)
     early = check("early-misplaced", 1, "check", "--phase", "early")
     assert any("handlers.go" in r["trigger"] for r in rows(early, "findings", "STRUCT-01"))
+    retained = check("early-misplaced-status", 1, "status")
+    assert early["evidence_path"] == retained["evidence_path"]
+    for result in (early, retained):
+        entry_duty, companion_duty, connection_duty = result["obligations"][-3:]
+        assert entry_duty["deterministic_status"] == "violation"
+        assert str(entry.relative_to(root)) in entry_duty["observation"]["locations"]
+        findings = [f for f in result["findings"] if f["check_id"] == entry_duty["observation"]["check_id"]]
+        assert len(findings) == 1 and findings[0]["trigger"] == entry_duty["reason"]
+        assert findings[0]["locations"] == entry_duty["observation"]["locations"]
+        assert companion_duty["deterministic_status"] == connection_duty["deterministic_status"] == "unknown"
+    exception = {"pack_id": entry_duty["pack_id"], "pack_version": entry_duty["pack_version"],
+                 "scope": entry_duty["scope"], "rule_id": entry_duty["id"], "reason": "Accepted legacy entry"}
+    config.write_text(json.dumps({**policy, "ruleset_exceptions": [exception]}))
+    excluded = check("early-excluded", 0, "check", "--phase", "early")
+    assert excluded["obligations"][-3]["deterministic_status"] == "excluded"
+    assert excluded["obligations"][-3]["observation"]["status"] == "violation"
+    assert not rows(excluded, "findings", "STRUCT-01")
+    assert check("early-excluded-status", 2, "status")["evidence_path"] == excluded["evidence_path"]
+    config.write_text(json.dumps(policy))
     failed = check("misplaced", 1)
     assert any("Move Handle" in r["trigger"] and "credits/handlers.go" in r["locations"][1]
                for r in rows(failed, "findings", "STRUCT-01") if r["check_id"] == "go-servemux")
