@@ -163,7 +163,11 @@ func (s *inspection) declaration(p *pkg, name string) (string, error) {
 }
 
 func object(info *types.Info, expr ast.Expr) types.Object {
-	switch n := expr.(type) {
+	switch n := ast.Unparen(expr).(type) {
+	case *ast.IndexExpr:
+		return object(info, n.X)
+	case *ast.IndexListExpr:
+		return object(info, n.X)
 	case *ast.Ident:
 		return info.Uses[n]
 	case *ast.SelectorExpr:
@@ -214,7 +218,7 @@ func (s *inspection) call(call *ast.CallExpr, info *types.Info) {
 	}
 	dir := filepath.Join(s.parent, resource)
 	s.resources[dir] = true
-	handler, ok := object(info, ast.Unparen(call.Args[1])).(*types.Func)
+	handler, ok := object(info, call.Args[1]).(*types.Func)
 	if !ok || handler.Pkg() == nil || handler.Type().(*types.Signature).Recv() != nil {
 		s.gaps = append(s.gaps, "Unresolved direct handler at "+location)
 		return

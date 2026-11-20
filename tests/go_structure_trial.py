@@ -135,6 +135,28 @@ func main() {{
     repaired = check("repaired", 0)
     assert repaired["freshness"] == "current" and repaired["evidence_path"] != failed["evidence_path"]
     request("http-after")
+    ordinary_source = entry.read_text()
+    entry.write_text(ordinary_source.replace("func Handle(", "func Handle[T any]("))
+    registration = root / router
+    ordinary_route = registration.read_text()
+    generic_route = ordinary_route.replace("credits.Handle)", "credits.Handle[int])")
+    registration.write_text(generic_route)
+    generic = check("generic-handler", 0)
+    for duty in (generic["obligations"][-3], generic["obligations"][-1]):
+        assert "credits.Handle[int]" in duty["reason"]
+        assert str(entry.relative_to(root)) in duty["observation"]["locations"]
+    entry.rename(misplaced)
+    entry.write_text("package credits\n")
+    wrong = check("misplaced-generic-handler", 1)
+    for rule in ("STRUCT-01", "STRUCT-03"):
+        assert any(str(misplaced.relative_to(root)) in f["locations"] for f in rows(wrong, "findings", rule))
+    misplaced.replace(entry)
+    registration.write_text(generic_route.replace("credits.Handle[int])", "indirect)") +
+                            "\nvar indirect = credits.Handle[int]\n")
+    indirect = check("indirect-generic-handler", 2)
+    assert any("Unresolved direct handler" in g["reason"] for g in rows(indirect, "gaps", "STRUCT-03"))
+    entry.write_text(ordinary_source)
+    registration.write_text(ordinary_route)
     companion = credit / "api_test.go"
     original = companion.read_text()
     companion.unlink()
