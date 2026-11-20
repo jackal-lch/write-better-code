@@ -103,6 +103,10 @@ in current consumers and verified an authorized repair. It informed narrow check
 for related callers, verification boundaries, and test substitutes. It does not
 establish improvement over work without the skill or validate the revised wording.
 
+A later [paired assessment of WBC Prevent](evaluations/prevention-skill-comparison.md)
+tested the revised instructions. With and without the skill, agents identified
+the four exposed consumers and left the cause of two review timeouts open.
+
 The [verification-guide pilot](evaluations/verification-guide-pilot.md) tested a
 CLI journey through a shared driver. It did not evaluate skill value. Its adoption
 recommendation is withdrawn. The [replacement experiment](evaluations/verification-skill-results.md)

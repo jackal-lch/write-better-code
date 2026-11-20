@@ -1,4 +1,4 @@
 interface:
   display_name: "WBC Prevent"
   short_description: "Turn repeated defects into proven constraints"
-  default_prompt: "Use $wbc-prevent to assess repeated mistakes in this project and propose the smallest evidence-backed prevention."
+  default_prompt: "Use $wbc-prevent to assess repeated mistakes in this project and determine whether a preventive change is warranted."

@@ -29,23 +29,23 @@ and the mechanism that allowed it. Use two independent occurrences to support a
 recurrence claim. Two mentions of one event, repeated reviews of the same source,
 and researcher-authored variants do not establish two real incidents.
 
-Separate these outcomes:
+Classify what the incidents establish:
 
 - **Recurring cause supported:** independent incidents share an evidenced mechanism.
 - **Repeated symptom, cause unresolved:** investigate or propose a discriminating
   check; do not turn a guessed cause into architecture or a lint rule.
 - **Single incident:** it can justify its own repair, but not a recurrence claim.
-- **Already addressed:** inspect the current enforcement and its verification;
-  do not recreate a retired workaround from old instructions.
 
 A user correction is useful evidence, but establish the intended contract rather
 than treating every preference as a universal rule. Missing PR access or history
 is a stated limit. Do not fabricate incidents to complete the table.
 
-When history shows a repair, trace the demonstrated mechanism to related current
-callers or equivalent paths within scope. Distinguish repaired, still affected,
-and unexamined paths. Similar code alone does not prove the same defect or justify
-a repository-wide migration.
+Record repair status separately for each relevant path. A past fix can protect
+one caller while another still has the same defect. Trace the mechanism to
+related callers within scope. Similar code alone does not establish a defect.
+Identify which paths are verified as repaired,
+which remain affected, and which are unexamined. If existing enforcement covers
+the affected paths, report that evidence and close the assessment.
 
 ## Choose the smallest effective prevention
 
@@ -95,7 +95,7 @@ workflow is implied by this skill.
 
 ## Report
 
-Use a short table: incident evidence, recurrence status, selected prevention,
-verification result, and remaining limit. For assessment-only work, give the
-concrete proposed change and why it is preferable to a reminder. If no supported
-recurring cause remains, say so; a no-change result is valid.
+Summarize the incident evidence, the recurrence finding, the status of affected
+paths, and the verification limits. Propose a change when the evidence shows
+a gap it would prevent. If the cause is unresolved, name an observation that
+could distinguish plausible causes, or explain why the assessment can close.
