@@ -673,7 +673,9 @@ sit inside the resources directory.
 
 Both profiles add three deterministic duties. `prepare` renders the selected
 layout. `install` and `doctor` check setup and tool readiness. Early checks
-inspect the required files. Full checks resolve the active language connections.
+inspect the required files. A missing file supplies the same violation and path
+to the finding and the duty summary in both check and retained status. File
+presence establishes placement only. Full checks resolve the active language connections.
 A scoped pass returns 0. Full policy status returns 2 while semantic review
 is missing. A current confirmed violation returns 1 and retains any coverage
 gaps. A stale binding returns 2. Uninstall uses the ownership journal.
@@ -748,11 +750,12 @@ still returns 1.
 
 ### Combined acceptance for evaluated duties
 
-A built-in profile can register a reader for one named provider check. Core
-requires the completed receipt to list the exact stdout path in `artifacts`.
-It reads stdout once per evaluation and compares the SHA-256 digest of those
-bytes with the recorded digest. The reader receives the selection and that
-same immutable byte buffer. It returns
+A built-in profile registers a reader for a named provider check. The Go reader
+uses stdout from the completed inspector receipt. The Rust reader uses
+`observations.json` from the provider's `duty_report`. The corresponding
+artifact map must contain the exact output path and its SHA-256 digest.
+Core reads that file once per evaluation, verifies the digest and passes the
+same bytes and the selection to the reader. The reader returns
 explicit observations keyed by pack ID, exact version, rule ID, and scope.
 The [core evidence path](../wbc/rulesets/evidence.py) checks each identity
 against the selected definitions. The run binding includes those definitions,
@@ -766,7 +769,7 @@ An explicit exception can therefore exclude an observed violation while
 another duty passes. A missing receipt, an omitted duty, or an unknown
 observation leaves a qualified gap for each affected applicable duty. A
 confirmed violation keeps its finding and evidence link alongside other gaps.
-If the stdout entry is missing or its digest differs, the fresh check names
+If the selected output is missing or its digest differs, the fresh check names
 the affected artifact and leaves the duties unknown. An independent current
 violation still gives exit 1 when the overall evidence binding is valid.
 Reuse also checks all listed artifacts. A changed listed artifact invalidates
@@ -813,7 +816,8 @@ build tags and target. It checks the inventory digest before using it.
 It type-checks the active router file in its package with compiler export data.
 The supported call is a direct `(*net/http.ServeMux).HandleFunc` method call
 with a package function as the handler. Parentheses around the function
-preserve its identity. A function variable remains unresolved. The inspector
+preserve its identity. A direct instantiation such as `credits.Handle[int]`
+resolves to the package function and its declaration file. A function variable remains unresolved. The inspector
 resolves the direct symbol to an active declaration. Each resource needs a
 canonical handler and a resolved call.
 Helper files may contain other functions.
@@ -857,7 +861,7 @@ target, lock and offline flags. It emits active cfg values and library dep-info.
 The [module reader](../wbc/providers/rust/modules.py) follows direct inline and
 file module declarations from the library root. It handles simple file
 `#[path]` overrides and Boolean `cfg` expressions. The resource itself or its
-entry module must resolve to the canonical file in the compiler inputs. A
+entry module must resolve to the descriptor's entry file in the compiler inputs. A
 text include also appears in dep-info. It supplies no module connection.
 A missing active connection fails. The reader skips an item macro excluded by
 a supported `cfg` expression. An active item macro leaves a coverage gap.
@@ -872,6 +876,9 @@ A completely inspected library with no resources reports verified empty scope.
 For each resource, Cargo metadata must identify the required integration source
 in the same member. The provider selects that package and test target explicitly.
 It compares the complete and ignored libtest listings under the active options.
+A required feature can belong to a dependency. Cargo can reject the selected
+test target with a diagnostic naming the package, target and required features.
+That diagnostic establishes inactivity. Other inventory failures leave a gap.
 At least one non-ignored test must remain. A zero-test target fails. Custom
 harnesses and unreadable inventories leave a discovery gap. Each check retains
 the command receipts, compiler outputs and a digest-bound observation report.

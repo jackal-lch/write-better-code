@@ -31,13 +31,15 @@ def main():
     manifest = {}
     with zipfile.ZipFile(wheel) as archive:
         for name in archive.namelist():
-            if name.startswith("wbc/") and name.endswith((".py", ".json")):
+            if name.startswith("wbc/") and not name.endswith("/"):
                 data = archive.read(name)
                 assert data == (repository / name).read_bytes(), name
                 assert data == (package.parent / name).read_bytes(), name
                 manifest[name] = sha256(data)
-    assert set(manifest) == {"wbc/" + path.relative_to(package).as_posix()
-                             for path in package.rglob("*") if path.suffix in (".py", ".json")}
+    for tree in (repository / "wbc", package):
+        expected = {p.relative_to(tree.parent).as_posix() for p in tree.rglob("*")
+                    if p.is_file() and "__pycache__" not in p.relative_to(tree).parts and p.name != ".DS_Store"}
+        assert set(manifest) == expected, (tree, set(manifest) ^ expected)
     controls = destination / "tests"
     shutil.copytree(repository / "tests", controls, ignore=shutil.ignore_patterns("__pycache__"))
     python = args.smoke / "venv/bin/python"

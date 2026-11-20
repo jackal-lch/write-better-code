@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add schema 2 opt-in for the Go ServeMux and Rust Cargo library structure
+  profiles. `prepare` shows the entry and test layout. Early checks and retained
+  status report missing paths. Full checks resolve direct generic Go handlers,
+  active Rust entry modules and tests under the selected Cargo features.
+
 - Host optional development skills under `wbc-stack/` with separate host-level
   installation. Exclude them from WBC distributions and leave WBC's installer unchanged.
 

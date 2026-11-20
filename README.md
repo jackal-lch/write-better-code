@@ -149,9 +149,36 @@ A clean `check` can return 0 while `status` returns 2 because semantic evidence 
 missing. Stale evidence cannot authorize current findings. The
 [precedence table](docs/ARCHITECTURE.md#exit-code-precedence) defines mixed results.
 
+### Select a repository structure profile
+
+In the project's `.wbc.json`, set `schema_version` to 2 and add a pinned
+`rulesets` entry. Keep the project's existing policy fields. For a Go service,
+use this selection with the paths for its resources and router.
+
+```json
+{
+  "schema_version": 2,
+  "rulesets": [{
+    "id": "repository-structure", "version": "1.0.0", "profile": "go-http-servemux",
+    "scope": {"resources": "internal/httpapi", "router": "router/routes.go"}
+  }]
+}
+```
+
+From the project root, run `wbc prepare --project . --language go` to see the
+entry path, companion test and an example. Run `wbc check --project . --language go --phase early`
+to check placement. Run it again with `--phase full` to check the registration
+and discover tests. Use the same `--state` as setup if you selected a custom path.
+
+For Rust, use `rust-cargo-library`, set the scope to
+`{"resources":"src/endpoints"}`, and run the commands with `--language rust`.
+Select one library member with `rust.members` in a multi-member workspace.
+Both profiles add three duties to the complete language baseline.
+See the [selection contract](docs/ARCHITECTURE.md#implemented-selection).
+
 ## Request semantic review
 
-Add an explicit `review` object to schema-version-1 `.wbc.json`. Use the
+Add an explicit `review` object to `.wbc.json` under schema 1 or 2. Use the
 [review configuration](docs/ARCHITECTURE.md#d2-explicit-review-contract) to select
 the model, reasoning, deadlines, call allowance, and token reservation. Review
 covers the full current language root and requires normal authentication and

@@ -33,7 +33,9 @@ are not disposable campaign output.
 | `check_docs.py` | Check local Markdown links and heading anchors offline |
 | `refresh_trial.py` | Rehearse two installed versions with real Go/Rust tools; verify skill/hook refresh and retained policy/state |
 | `package_smoke.py` | Build sdist and wheel; exclude optional stack content; verify isolated installation, real tools, and synthetic review/native controls |
-| `d5_installed_regressions.py` | Run the durable suite against an installed smoke wheel |
+| [go_structure_trial.py](go_structure_trial.py) | Run the Go CLI matrix with real ServeMux registrations, test discovery, exceptions and HTTP requests |
+| [rust_structure_trial.py](rust_structure_trial.py) | Run the Rust CLI matrix with Cargo members, module and text inputs, feature selection and libtest discovery |
+| `d5_installed_regressions.py` | Compare package files across the source, wheel and installation. Run the native-enabled suite against that wheel. |
 | `d6_adoption.py` | Rehearse reversible Go/Rust adoption with a supplied smoke installation and reference packs |
 | `go_lint_feasibility.py` | Offline Go vet plain/JSON, exit semantics, exact attribution, and mixed-output experiment; no model calls |
 | `lint_feasibility.py` | Offline Rust lint selection and attribution experiment; compares real tools with unchanged WBC; no model calls |

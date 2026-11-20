@@ -506,6 +506,15 @@ Supplemental evidence is in
 To remove the opt-in, drop its policy selection and rerun verification for
 the remaining baseline.
 
+### Post-structure audit follow-up
+
+The Rust profile now asks Cargo to list tests for the selected target when it
+requires a dependency feature. The early duty summary uses the placement
+diagnostics for both languages. Go resolves direct generic handlers. Rust uses
+the profile entry filename for module resolution. The installed-package
+controls cover the Go inspector and the project skill. The Stage 6 agent
+results above apply to the explicit CLI on the recorded artifact.
+
 ## Maintenance and later work
 
 Custom checks that change declared inputs now report the change as the reason
