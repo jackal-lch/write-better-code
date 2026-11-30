@@ -38,6 +38,26 @@ class InstallationTests(unittest.TestCase):
     def scope(self):
         return patch("wbc.providers.go.scope", return_value=({"selection": "protocol_fixture"}, []))
 
+    def test_install_with_active_repository_environment(self):
+        environment = self.root / ".venv-wbc"
+        environment.mkdir()
+        (environment / "python3").symlink_to(sys.executable)
+        (environment / "tool-data").write_text("local tool data\n")
+        (self.root / ".gitignore").write_text(".venv-wbc/\n")
+        alias = self.base / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        with self.protocol(), self.scope():
+            self.assertIn("Unsupported symlink: .venv-wbc/python3", str(self.call()["gaps"]))
+            with patch("wbc.common.sys.prefix", str(alias / environment.name)):
+                self.config.write_text(json.dumps({"schema_version": 1, "inputs": [".venv-wbc/tool-data"]}))
+                self.assertIn("Declared inputs must stay outside the WBC environment", str(self.call()["gaps"]))
+                self.config.unlink()
+                for operation in ("install", "doctor"):
+                    result = self.call(operation)
+                    self.assertEqual(result["exit_code"], 0, result["gaps"])
+                (self.root / "source-link").symlink_to(self.root / "main.go")
+                self.assertIn("Unsupported symlink: source-link", str(self.call("doctor")["gaps"]))
+
     def test_fresh_repeat_remove_repeat_preserves_neighbors_and_legacy(self):
         protected = [self.root / "AGENTS.md", self.root / ".wbg.json", self.root / ".wbr.json",
                      self.root / "hooks.json", self.base / "neighbor.json", self.base / "user-config"]

@@ -46,6 +46,24 @@ python3.12 -m venv /absolute/wbc-venv
 Add the environment's `bin` directory to PATH, or use the absolute `wbc` path.
 Neither an editable checkout nor the former WBG/WBR repositories is required.
 
+### Install in a Go or Rust repo
+
+From the Go module or Cargo workspace root, create a dedicated `.venv-wbc`
+and call its CLI directly. This example uses Go and existing GitHub SSH access.
+Keep the environment out of version control.
+
+```sh
+python3.12 -m venv .venv-wbc
+.venv-wbc/bin/python -m pip install 'git+ssh://git@github.com/jackal-lch/write-better-code.git@main'
+.venv-wbc/bin/wbc install --project . --language go
+.venv-wbc/bin/wbc doctor --project . --language go
+```
+
+Once installed, continue using that executable for project commands. WBC omits
+the active root `.venv-wbc` from snapshots. Keep source and build inputs outside it.
+For any other virtual environment name, place the environment outside the checked
+root. Git ignore rules do not control WBC's inventory.
+
 ## Update an existing installation
 
 Finish active WBC checks and reviews, then run:

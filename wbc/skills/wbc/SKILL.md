@@ -12,7 +12,9 @@ priorities, repair, and evidence-backed rebuttal with the existing coding agent.
 
 Use the selected WBC environment and canonical Go module or Cargo workspace root.
 Resolve ambiguous roots before checking; separate Go/Rust passes do not establish
-mixed-language acceptance. If WBC is missing, use an already authorized setup
+mixed-language acceptance. Set `WBC_CLI` to the selected WBC executable. Use
+`$WBC_PROJECT_ROOT/.venv-wbc/bin/wbc` for a repo-local installation, or `wbc`
+when the selected environment is already on PATH. If WBC is missing, use an already authorized setup
 method or report the missing command.
 
 Use the project's declared external state, or the CLI default
@@ -25,7 +27,7 @@ Use this pattern for project operations. Replace `OPERATION` from the table and 
 from the actual root, language (`go` or `rust`), and external state:
 
 ```sh
-wbc OPERATION --project "$WBC_PROJECT_ROOT" --language "$WBC_LANGUAGE" --state "$WBC_EVIDENCE_STATE" --json
+"$WBC_CLI" OPERATION --project "$WBC_PROJECT_ROOT" --language "$WBC_LANGUAGE" --state "$WBC_EVIDENCE_STATE" --json
 ```
 
 | Operation | When to use it |
@@ -64,8 +66,8 @@ Codex 0.167.2 and 0.169.0 hooks require normal trust and allow at most two WBC r
 continuations per originating turn. This skill neither activates hooks nor proves
 model receipt. Use explicit CLI operations when lifecycle delivery is unsupported
 or uncertain; skill discovery does not qualify another host.
-When package maintenance is requested, `wbc update --check` previews the hosted
-commit and `wbc update` updates the package. These commands take no project,
+When package maintenance is requested, `"$WBC_CLI" update --check` previews the
+hosted commit and `"$WBC_CLI" update` updates the package. These commands take no project,
 language, state, or JSON options. They do not refresh repo files or upgrade Codex.
 
 After a package update, use `doctor` to inspect the selected repo. Repeat `install`

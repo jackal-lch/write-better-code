@@ -649,6 +649,19 @@ This cleanup adds no product behavior or support qualification. Removing an unus
 runtime import changes runtime hashes, so prior evidence is historical and requires
 fresh verification before reuse under the existing freshness contract.
 
+## Repo-local WBC environment
+
+WBC skips the active root `.venv-wbc` in source snapshots. Other symlinks in
+the input inventory still block verification. The packaged project skill
+shows how to call the local executable without a global PATH entry.
+
+An installed wheel completed `install`, `doctor`, and full checks in separate
+Go and Rust roots with real repo-local virtual environments. Capsule accepted
+the package, and project setup reached the missing Go manifest.
+
+The standard suite passed. The native suite reported one Go ServeMux diagnostic
+assertion failure. The focused test passed on both the baseline and the fix.
+
 ## Optional WBC Stack
 
 The user chose one repository with separate installations. The personal skill

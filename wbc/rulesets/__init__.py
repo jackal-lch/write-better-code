@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import NamedTuple
 
-from ..common import Gap, keys, require
+from ..common import Gap, keys, project_environment, require
 from .identity import RuleIdentity
 from ..providers.go import structure as servemux
 from ..providers.rust import structure as cargo_library
@@ -77,6 +77,9 @@ def resolve_path(root, name, value):
     except (OSError, RuntimeError) as error:
         raise Gap(f"Cannot resolve ruleset scope {name}: {value}") from error
     require(resolved.is_relative_to(root), f"Ruleset scope {name} resolves outside the project: {value}")
+    if environment := project_environment(root):
+        require(not path.is_relative_to(environment) and not resolved.is_relative_to(environment),
+                f"Ruleset scope {name} must stay outside the WBC environment: {value}")
     return resolved
 
 

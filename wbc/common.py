@@ -8,6 +8,7 @@ import shutil
 import signal
 import stat
 import subprocess
+import sys
 import time
 
 
@@ -58,6 +59,14 @@ def strings(value):
     return isinstance(value, list) and all(isinstance(x, str) and x and not x.startswith("-") for x in value)
 
 
+def project_environment(root):
+    path = root / ".venv-wbc"
+    if (sys.prefix != sys.base_prefix and not path.is_symlink() and path.is_dir()
+            and Path(sys.prefix).resolve() == path.resolve()):
+        return path
+    return None
+
+
 def inventory(root, language):
     require(root.is_dir(), f"Project directory is missing: {root}")
     files = {}
@@ -67,6 +76,8 @@ def inventory(root, language):
         base = Path(directory)
         if base == root:
             omitted = {".git"} | ({"target"} if language == "rust" else set())
+            if environment := project_environment(root):
+                omitted.add(environment.name)
             dirs[:] = [name for name in dirs if name not in omitted]
             names = [name for name in names if name not in omitted]
         for name in dirs + names:

@@ -5,7 +5,7 @@ import re
 import uuid
 
 from .common import (Gap, UnsupportedScope, copy_inputs, execution_reason, digest, executable, file_hash, inventory, keys,
-                     output, read, require, run, save, strings)
+                     output, project_environment, read, require, run, save, strings)
 from .providers import PROVIDERS
 from .rulesets import evaluation_gaps, profile_definitions, read_pack, resolve, rule_definitions, ruleset_exceptions, selected_profiles
 from .providers.structure import directories, restore_directories
@@ -45,11 +45,17 @@ def load_policy(root, language):
     require(other not in raw, f"Unexpected {other} configuration in {language} scope")
     for name in ("contracts", "inputs", "environment_inputs"):
         require(strings(raw.get(name, [])), f"Invalid {name}")
+    environment = project_environment(root)
     for name in ("contracts", "inputs"):
         for value in raw.get(name, []):
             path = root / value
-            require(not Path(value).is_absolute() and path.resolve().is_relative_to(root) and path.is_file(),
-                    f"Declared {name} must be existing project files: {value}")
+            reason = f"Declared {name} must be existing project files: {value}"
+            require(not Path(value).is_absolute(), reason)
+            resolved = path.resolve()
+            require(resolved.is_relative_to(root) and path.is_file(), reason)
+            if environment:
+                require(not (path.is_relative_to(environment) or resolved.is_relative_to(environment)),
+                        f"Declared {name} must stay outside the WBC environment: {value}")
     timeout = raw.get("timeout_seconds", 120)
     require(type(timeout) in (int, float) and 0 < timeout <= 3600, "Invalid timeout_seconds")
     require(isinstance(raw.get("facts", {}), dict), "facts must be an object")

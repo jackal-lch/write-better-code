@@ -569,8 +569,12 @@ No shell expansion or author assertion supplies a verifier verdict.
 
 Each run retains a frozen snapshot and separate command work copies. The inventory
 hashes file bytes and modes, including untracked files, deletions, configuration,
-and checked-in generated files. Only root `.git` is omitted for Go; Rust also omits
-root `target`. Symlinks and special files are unsupported. WBC binds packaged code,
+and checked-in generated files. Both providers omit root `.git`. Rust also omits
+root `target`. Both omit a real root `.venv-wbc` directory when it is the active
+Python virtual environment running WBC. Keep declared contracts, inputs, ruleset
+scope, and build inputs outside that tool environment. Git ignore rules do not
+affect inventory. Symlinks and special files in the inventory are unsupported.
+WBC binds packaged code,
 rule data, resolved tools, policy, and relevant environment. It checks the binding
 again before publishing results and on every `status`. It validates the retained
 record digest, snapshot, and output hashes before reusing evidence. Old runs remain
