@@ -77,10 +77,17 @@ location. It refuses an existing destination; inspect that installation before
 replacing it. Updates are explicit through the skill installation mechanism,
 not `wbc update` or `wbc install`. No stack installer or CLI is added here.
 
-For this local checkout, the existing personal skill is a symlink to the source
-directory. Local edits are visible through that link. Removing a linked installation
-means removing only that link, not its source. A downloaded copy does not track
-checkout edits. Other host layouts and bulk stack installation are not configured.
+To use the companion skill only in this checkout, link its source from the
+checkout root:
+
+```sh
+mkdir -p .agents/skills
+ln -s ../../wbc-stack/skills/wbc-prevent .agents/skills/wbc-prevent
+```
+
+Keep the link local to the checkout. Codex discovers the skill from this repo,
+and source edits are visible through the link. Remove the link to remove this
+installation. A downloaded copy does not track checkout edits.
 
 ## Validation and lifecycle
 

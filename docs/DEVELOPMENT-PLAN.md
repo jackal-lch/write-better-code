@@ -657,9 +657,9 @@ The initial stack contains `wbc-prevent`, its task map, provenance,
 and the read-only pilot. That migration kept the skill body and invocation metadata unchanged.
 This packaging decision does not establish additional skill effectiveness.
 
-The personal Codex symlink is redirected to the new source. The old independent
-repository and its complete Git bundle are retained as migration evidence outside
-the active project. There is one active source of truth. WBC package discovery and
+The initial migration redirected the personal Codex symlink to the new source.
+The old repository and its complete Git bundle are retained as migration evidence
+outside the active project. There is one active source of truth. WBC package discovery and
 source packaging explicitly exclude the stack. Optional remote installation uses
 the existing skill installer with a revision available on the remote.
 
@@ -688,8 +688,13 @@ invocation metadata, and WBC product responsibilities remain unchanged. The pilo
 was controller-led; effectiveness of the revised wording remains unmeasured.
 
 The companion skill is now named `wbc-prevent`. Its directory, invocation metadata,
-installation examples, and local personal symlink use that name. The rename does
-not change its behavior or add a WBC CLI dependency.
+and installation examples use that name. The rename does not change its behavior
+or add a WBC CLI dependency.
+
+This checkout uses a local Codex skill link under `.agents/skills/wbc-prevent`
+and runs the CLI from `.venv/bin/wbc`. The home-directory links were removed.
+Codex discovered the skill from the checkout and omitted it in a separate
+directory. A fresh shell outside the checkout could not resolve the CLI.
 
 The verification-guide pilot (`verification-guide-pilot.md`)
 ran the same real CLI journey through existing resources and a temporary guide.
