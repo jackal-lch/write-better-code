@@ -94,7 +94,7 @@ def main():
         full = run('check', extra=('--phase', 'full'))
         assert all(c['status'] == 'pass' for c in full['checks'])
         run('review', 2)  # Missing review policy is an honest incomplete result.
-        run('status', 2)
+        assert run('status')['full_policy_acceptance']['exit_code'] == 2
         policy['review'] = {'model': 'protocol-fixture', 'max_calls': 1, 'token_budget': 1000,
                             'reservation_tokens': 1000, 'timeout_seconds': 10,
                             'deadline_seconds': 120, 'request_bytes': 524288}
@@ -112,7 +112,7 @@ def main():
         source.write_text(good_source)
         repaired = run('check', extra=('--phase', 'full'))
         assert all(c['status'] == 'pass' for c in repaired['checks'])
-        run('status', 2)  # Review binding changed; no fabricated fresh semantic pass.
+        assert run('status')['full_policy_acceptance']['exit_code'] == 2
         run('uninstall')  # Pre-existing policy stays, including owner edits.
         assert config.exists()
         assert all(digest(Path(p).read_bytes()) == h for p, h in preserved.items())

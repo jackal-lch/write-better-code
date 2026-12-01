@@ -15,6 +15,14 @@ from .rulesets.identity import RuleIdentity
 
 SCHEMA_VERSION = 1
 
+ITERATION_REVIEW = (
+    "After every coding iteration that changes code or tests, the coding agent must perform a semantic review "
+    "before continuing or reporting completion. Apply the prepared WBC obligations to the changed behavior. "
+    "Trace the public entry point, ownership, and a failure or cleanup path. Record the verdict and code or "
+    "test evidence in the session. Review the changed revision again after a repair. "
+    "Report this assessment separately from the independent WBC review verdict."
+)
+
 
 def verdict(statuses, valid=True):
     """Apply the architecture table once, within the caller's requested scope."""
@@ -28,9 +36,9 @@ def verdict(statuses, valid=True):
     return {"verdict": "passed", "exit_code": 0, "assessment_complete": True}
 
 
-def load_policy(root, language):
+def load_policy(root, language, missing_policy=None):
     path = root / ".wbc.json"
-    raw = read(path) if path.exists() else {"schema_version": 1}
+    raw = read(path) if path.exists() else (missing_policy if missing_policy is not None else {"schema_version": 1})
     require(isinstance(raw, dict), "Configuration must be an object")
     version = raw.get("schema_version")
     require(type(version) is int, ".wbc.json schema_version must be an integer")
@@ -111,12 +119,12 @@ def runtime_identity():
             if p.suffix in (".py", ".json", ".go")}
 
 
-def context(project, language):
+def context(project, language, missing_policy=None):
     root = Path(project).resolve()
     require(language in PROVIDERS, "Select go or rust")
     provider = PROVIDERS[language]
     files = inventory(root, language)
-    policy, pack = load_policy(root, language)
+    policy, pack = load_policy(root, language, missing_policy)
     options = policy.get(language, {})
     provider.validate(root, files, options)
     env = provider.environment(os.environ, options)
@@ -227,9 +235,6 @@ def resolve_result(result, policy, pack, provider, phase, valid=True):
             rule["reason"] = row["reason"]
         semantic_statuses.append("pass" if rule["semantic_status"] in ("pass", "not_applicable", "excluded") else
                                  "violation" if rule["semantic_status"] == "violation" else "unknown")
-    full_statuses = statuses + deferred + semantic_statuses
-    if result.get("review_issues") or result.get("usage", {}).get("status") == "partial":
-        full_statuses.append("unknown")
     if assessments:
         result["semantic_status"] = "violation" if "violation" in semantic_statuses else "unknown" if "unknown" in semantic_statuses else "pass"
         for identity, row in assessments.items():
@@ -241,22 +246,34 @@ def resolve_result(result, policy, pack, provider, phase, valid=True):
                 result["gaps"].append({**rule_attribution(pack, [identity], result["schema_version"]),
                                        "reason": row["reason"], "missing_evidence": row["missing_evidence"]})
     expected = expected_checks(provider, policy)
-    if expected - {c["id"] for c in checks}:
+    deterministic_full = statuses + deferred
+    if missing_checks := expected - {c["id"] for c in checks}:
+        deterministic_full.append("unknown")
+        result["gaps"].append({"reason": "Full deterministic checks are missing", "checks": sorted(missing_checks)})
+    full_statuses = deterministic_full + semantic_statuses
+    if result.get("review_issues") or result.get("usage", {}).get("status") == "partial":
         full_statuses.append("unknown")
-        result["gaps"].append({"reason": "Full deterministic checks are missing", "checks": sorted(expected - {c["id"] for c in checks})})
     result["full_policy_acceptance"] = verdict(full_statuses, valid)
-    missing = {}
-    for rule in result["obligations"]:
-        if rule["semantic_status"] == "not_run":
-            ref = RuleIdentity.obligation(rule)
-            missing.setdefault((ref.pack_id, ref.pack_version, ref.scope), []).append(ref)
-    for group in missing.values():
-        result["gaps"].append({"reason": "Semantic review has not run", **rule_attribution(pack, group, result["schema_version"])})
-    requested = full_statuses if result["operation"] in ("status", "review") else statuses
-    if result["operation"] == "prepare":
-        requested = ["pass"]
+    independent = result["operation"] == "review" or (
+        result["operation"] == "status" and ("review_id" in result or bool(result.get("review_issues"))))
+    if independent:
+        missing = {}
+        for rule in result["obligations"]:
+            if rule["semantic_status"] == "not_run":
+                ref = RuleIdentity.obligation(rule)
+                missing.setdefault((ref.pack_id, ref.pack_version, ref.scope), []).append(ref)
+        for group in missing.values():
+            result["gaps"].append({"reason": "Semantic review has not run", **rule_attribution(pack, group, result["schema_version"])})
+    if independent:
+        requested, scope = full_statuses, "full_policy"
+    elif result["operation"] == "status":
+        requested, scope = deterministic_full, "deterministic_full"
+    elif result["operation"] == "prepare":
+        requested, scope = ["pass"], "guidance"
+    else:
+        requested, scope = statuses, f"deterministic_{phase}"
     result.update(verdict(requested, valid))
-    result["requested_scope"] = "guidance" if result["operation"] == "prepare" else "full_policy" if result["operation"] in ("status", "review") else f"deterministic_{phase}"
+    result["requested_scope"] = scope
     return result
 
 
@@ -392,7 +409,10 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                                                                  policy.get("timeout_seconds", 120))
                 if gap := result["structure_guidance"].get("scope_gap"):
                     result["gaps"].append({"ruleset": selection, "reason": gap})
-            result["feedback_instructions"] = "Return rule, current location, trigger, consequence, and evidence. Keep unknown reasons visible. The coding agent owns repair. Prepared guidance is not model receipt."
+            result["feedback_instructions"] = (
+                ITERATION_REVIEW + " Return rule, current location, trigger, consequence, and evidence. "
+                "Keep unknown reasons visible. The coding agent owns repair. Prepared guidance is not model receipt."
+            )
             return resolve_result(result, policy, pack, provider, phase)
         if operation == "status":
             from .codex import status_observation
@@ -413,7 +433,7 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                           checks=record["checks"], evidence_scope=record["evidence_scope"],
                           evidence_path=record["evidence_path"], snapshot=record["snapshot"])
             from .review import attach_current
-            attach_current(result, location, binding)
+            attach_current(result, location, binding, configured="review" in policy)
             add_findings(result, pack)
             return resolve_result(result, policy, pack, provider, record["evidence_scope"])
         require(operation == "check" and phase in ("early", "full"), "Unsupported operation or check phase")

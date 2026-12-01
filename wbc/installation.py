@@ -248,9 +248,36 @@ def project_skill(operation, root, language, location):
     return {**result, "status": "installed", "sync_status": sync_status}
 
 
-def inspect_scope(root, language, location):
+def initial_policy(language):
+    if language == "go":
+        options = {"tags": [], "test_timeout": "90s"}
+    else:
+        # Cargo.lock, the active toolchain, and the host determine the other defaults.
+        options = {"offline": True, "features": [], "all_features": False,
+                   "no_default_features": False, "members": []}
+    return {
+        "schema_version": 2,
+        "language": language,
+        language: options,
+        "contracts": [],
+        "inputs": [],
+        "facts": {},
+        "exceptions": {},
+        "checks": [],
+        "timeout_seconds": 120,
+        "environment_inputs": [],
+        "rulesets": [],
+        "ruleset_exceptions": [],
+    }
+
+
+def policy_bytes(policy):
+    return (json.dumps(policy, indent=2) + "\n").encode()
+
+
+def inspect_scope(root, language, location, missing_policy=None):
     from .core import context
-    root, provider, policy, pack, env, binding = context(root, language)
+    root, provider, policy, pack, env, binding = context(root, language, missing_policy)
     require(not ((root / "go.mod").exists() and (root / "Cargo.toml").exists()),
             "Both go.mod and Cargo.toml are present; mixed-language roots are unsupported. Select a separate language root")
     if language == "rust":
@@ -331,7 +358,19 @@ def operate_installation(operation, project, language, state, *, host=None):
                     require(record is not None and record["status"] == "installed",
                             "No completed CLI installation in this state location; run install")
                     require(path.is_file(), "Installed project configuration is missing: .wbc.json")
-                policy, pack, tools = inspect_scope(root, language, location)
+                new_policy = None
+                data = None
+                if operation == "install" and not path.exists():
+                    if record and record["status"] == "pending" and record["created"]:
+                        # Older journals only recorded the digest of the two-field template.
+                        data = (record["initial_policy"].encode() if "initial_policy" in record
+                                else policy_bytes({"schema_version": 1, "language": language}))
+                        require(record["sha256"] == hashlib.sha256(data).hexdigest(),
+                                "Pending configuration differs from its ownership record")
+                    else:
+                        data = policy_bytes(initial_policy(language))
+                    new_policy = json.loads(data)
+                policy, pack, tools = inspect_scope(root, language, location, new_policy)
                 missing_evaluators = evaluation_gaps(policy)
                 result["gaps"].extend(missing_evaluators)
                 result["pack"] = pack_identity(pack)
@@ -343,22 +382,23 @@ def operate_installation(operation, project, language, state, *, host=None):
                         "reason": "ASYNC-01 applicability is unknown; setup does not infer an exclusion"}]
                 if operation == "install":
                     if not record or record["status"] == "removed":
-                        created = not path.exists()
-                        data = (json.dumps({"schema_version": 1, "language": language}, indent=2) + "\n").encode()
+                        created = data is not None
+                        require(created != path.exists(), "Policy changed during setup. Repeat install")
                         record = {"schema_version": 1, "project": str(root), "language": language,
                                   "status": "pending", "created": created,
                                   "sha256": hashlib.sha256(data).hexdigest() if created else file_hash(path),
                                   "mode": 0o600 if created else stat.S_IMODE(path.stat().st_mode),
                                   "temporary": f".wbc-install-{uuid.uuid4().hex}.tmp" if created else None}
+                        if created:
+                            record["initial_policy"] = data.decode()
                         save_journal(record_path, record)
                     if record["created"] and not path.exists():
-                        data = (json.dumps({"schema_version": 1, "language": language}, indent=2) + "\n").encode()
+                        require(data is not None, "Inspected configuration disappeared. Repeat install")
                         publish(path, data, root / record["temporary"])
                     require(path.is_file(), "Project configuration disappeared during installation")
                     if record["created"]:
                         record["publication"] = publication_identity(path, root, record)
                     current, _ = load_policy(root, language)
-                    # A new default file makes the selected CLI language explicit.
                     require(digest({**current, "language": language}) == digest({**policy, "language": language}),
                             "Policy changed after readiness inspection. Repeat install with a stable .wbc.json. "
                             "If pending setup conflicts, run uninstall first")

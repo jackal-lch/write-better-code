@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Write the full editable schema 2 policy on first installation for Go and Rust.
+  Include the language defaults. Default status reports full deterministic checks.
+  The coding agent can complete its review in the session without a second model.
+
+- Require the coding agent to review each Go or Rust code or test iteration.
+  The project skill, CLI guidance, and Codex feedback carry the same default.
+
 - Add two optional repository structure profiles in schema 2. `prepare` gives
   the entry path and companion test before the first resource exists. Early
   checks report misplaced or missing files. Full checks verify runnable tests

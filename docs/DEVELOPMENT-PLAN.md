@@ -42,6 +42,25 @@ was migrated by the adoption rehearsals. See the
 Codex 0.169.0 deterministic lifecycle trials do not requalify full real-model
 lifecycle receipt, interpretation, or uninterrupted compaction.
 
+## Fresh project configuration
+
+First installation now publishes the expanded schema 2 policy for Go or Rust.
+Isolated wheel installs produced both templates. Real Go and Rust projects
+passed installation, preparation, full checks, repeat installation, and removal.
+The prepared policies included 30 Go rules and 21 Rust rules. Installation
+regressions cover existing policy and recovery of the previous template.
+
+## Default coding-agent review
+
+The packaged skill, CLI preparation guidance, and Codex feedback instruct the
+coding agent to review each code or test iteration, including repairs. The agent
+records its verdict and evidence in the session. A fresh installation omits the
+independent reviewer. Default status evaluates full deterministic checks. A
+retained independent review attempt for the current inputs selects full-policy
+status. In a Go project with its existing two-field policy, the old CLI passed
+all four checks and returned 2 from status for missing independent review.
+The corrected CLI passed the same checks and returned 0 from status.
+
 ## Methodology adoption decision
 
 Keep the existing WBC skill, complete rule baselines, reviewer prompt, and CLI

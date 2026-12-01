@@ -153,7 +153,7 @@ class CodexProtocolTests(CodexFixture):
             output = self.event("SessionStart", source=source)
             value = self.value(output)
             self.assertEqual(len(value["guidance"]["obligations"]), 30)
-            self.assertIn("feedback_instructions", value)
+            self.assertIn("After every coding iteration", value["feedback_instructions"])
             self.assertEqual(value["delivery"]["model_receipt"], "not_observed")
             self.assertIn("not qualified", value["lifecycle_limit"])
         self.assertEqual(self.calls, [])

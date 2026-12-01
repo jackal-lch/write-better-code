@@ -87,8 +87,8 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), b"unrelated content\r\n")
 
     def test_install_and_doctor_report_the_pack_from_policy_inspection(self):
-        def select_pack(root, language):
-            policy, pack = load_policy(root, language)
+        def select_pack(root, language, missing_policy=None):
+            policy, pack = load_policy(root, language, missing_policy)
             return policy, {**pack, "version": "inspection-fixture"}
 
         with self.protocol(), self.scope(), patch("wbc.core.load_policy", side_effect=select_pack):
@@ -121,6 +121,50 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(self.call()["exit_code"], 0)
             self.assertEqual(self.call("uninstall")["exit_code"], 0)
         self.assertEqual(self.config.read_bytes(), original)
+
+    def test_new_language_templates_select_the_complete_baseline(self):
+        for language, options, count in (
+                ("go", {"tags": [], "test_timeout": "90s"}, 30),
+                ("rust", {"offline": True, "features": [], "all_features": False,
+                          "no_default_features": False, "members": []}, 21)):
+            root = self.base / language
+            root.mkdir()
+            with self.subTest(language=language), patch(f"wbc.providers.{language}.identities",
+                    return_value={"environment": {"CGO_ENABLED": "1"}}), patch(
+                    f"wbc.providers.{language}.scope", return_value=({"selection": "fixture"}, [])):
+                if language == "go":
+                    (root / "go.mod").write_text("module example.test/defaults\n")
+                else:
+                    (root / "Cargo.toml").write_text('[package]\nname="defaults"\nversion="0.1.0"\n')
+                result = operate("install", root, language, state=self.state)
+                self.assertEqual(result["exit_code"], 0, result["gaps"])
+                policy, pack = load_policy(root, language)
+                self.assertEqual(len(pack["rules"]), count)
+                self.assertEqual(policy["schema_version"], 2)
+                self.assertEqual(policy["language"], language)
+                self.assertEqual(policy[language], options)
+                self.assertEqual(policy["timeout_seconds"], 120)
+                for key in ("rulesets", "ruleset_exceptions", "checks", "environment_inputs", "contracts", "inputs"):
+                    self.assertEqual(policy[key], [])
+                self.assertEqual(policy["facts"], {})
+                self.assertEqual(policy["exceptions"], {})
+                self.assertNotIn("review", policy)
+                self.assertEqual(result["usage"]["paid_calls"], 0)
+
+    def test_pending_legacy_install_recovers_original_template(self):
+        legacy = {"schema_version": 1, "language": "go"}
+        original = (json.dumps(legacy, indent=2) + "\n").encode()
+        with self.protocol(), self.scope():
+            with patch("wbc.installation.initial_policy", return_value=legacy), patch(
+                    "wbc.installation.publish", side_effect=KeyboardInterrupt):
+                self.assertEqual(self.call()["exit_code"], 2)
+            journal = state_location(self.root, "go", self.state) / "installation.json"
+            record = json.loads(journal.read_text())
+            del record["initial_policy"]
+            save_journal(journal, record)
+            self.assertEqual(self.call()["exit_code"], 0)
+            self.assertEqual(self.config.read_bytes(), original)
+            self.assertEqual(self.call("uninstall")["exit_code"], 0)
 
     def test_install_revalidates_policy_before_committing_ownership(self):
         self.config.write_text('{"schema_version":1}')
@@ -372,7 +416,7 @@ from wbc import installation
 from wbc.core import load_policy, operate
 root, state, stage = sys.argv[1:]
 original = installation.publish
-installation.inspect_scope = lambda root, language, location: (*load_policy(root, language), {})
+installation.inspect_scope = lambda root, language, location, missing_policy: (*load_policy(root, language, missing_policy), {})
 def stopped(path, data, temporary):
     if stage == "staged":
         temporary.write_bytes(data)

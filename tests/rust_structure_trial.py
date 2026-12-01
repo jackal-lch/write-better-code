@@ -73,8 +73,8 @@ def trial(cli, base, root=None):
     call("first-early", 0, "check", "--phase", "early")
     empty = check("verified-empty", 0, "pass pass pass")
     assert all("Verified empty scope" in r["reason"] for r in empty["obligations"][-3:])
-    status = call("empty-status", 2, "status")
-    assert len(next(g for g in status["gaps"] if g["reason"] == "Semantic review has not run")["rule_ids"]) == 21
+    status = call("empty-status", 0, "status")
+    assert sum(r["semantic_status"] == "not_run" for r in status["obligations"]) == 21
 
     write("src/lib.rs", "pub mod endpoints;\n")
     modules = write("src/endpoints/mod.rs", "pub mod credits;\npub mod invoices;\n")
@@ -121,7 +121,7 @@ def trial(cli, base, root=None):
     assert call("repair-stale", 2, "status")["freshness"] == "stale"
     repaired = check("repaired", 0, "pass pass pass")
     assert repaired["freshness"] == "current" and repaired["evidence_path"] != failed["evidence_path"]
-    assert call("repaired-status", 2, "status")["full_policy_acceptance"]["exit_code"] == 2
+    assert call("repaired-status", 0, "status")["full_policy_acceptance"]["exit_code"] == 2
 
     modules.write_text("pub mod invoices;\n")
     check("orphan", 1, "pass pass violation")

@@ -246,17 +246,24 @@ class EvidenceTests(unittest.TestCase):
                 self.assertIn(diagnostic, result["gaps"][0]["reason"])
 
     def test_narrow_pass_full_unknown_and_prepare(self):
-        with self.protocol():
+        with self.protocol(), patch("wbc.reviewer.identity", side_effect=AssertionError("Unexpected reviewer lookup")):
             prepared = self.call("prepare")
+            self.call(phase="early")
+            early = self.call("status")
+            self.assertEqual(early["exit_code"], 2)
+            self.assertIn("Full deterministic checks are missing", human(early))
             checked = self.call()
             status = self.call("status")
         self.assertEqual(prepared["exit_code"], 0)
         self.assertEqual(len(prepared["obligations"]), 30)
+        self.assertIn("After every coding iteration", prepared["feedback_instructions"])
+        self.assertIn(prepared["feedback_instructions"], human(prepared))
         self.assertEqual(checked["exit_code"], 0)
         self.assertEqual(checked["full_policy_acceptance"]["exit_code"], 2)
-        self.assertEqual(status["exit_code"], 2)
+        self.assertEqual((status["requested_scope"], status["exit_code"]), ("deterministic_full", 0))
+        self.assertEqual(status["full_policy_acceptance"]["exit_code"], 2)
         self.assertEqual(status["semantic_status"], "not_run")
-        self.assertIn("Semantic review has not run", human(status))
+        self.assertNotIn("Semantic review has not run", human(status))
 
     def test_support_limits_reach_human_json_and_native_context(self):
         from wbc.codex import context_value

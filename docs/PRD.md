@@ -11,8 +11,8 @@ and do not add requirements.
 ## Purpose and scope
 
 Help the user's existing coding agent follow declared engineering rules. The agent
-owns implementation and repair. WBC provides guidance, current checks, semantic
-review when requested, and actionable evidence. Go and Rust are the first packs.
+owns implementation and repair. WBC supplies rules for each coding iteration,
+current checks, and independent review on request. Go and Rust are the first packs.
 
 Preserve all 30 Go and 21 Rust baseline obligations. Scheduling a semantic review
 explicitly does not disable those obligations. A tool-only result cannot establish
@@ -51,6 +51,9 @@ CLI. A qualified Codex integration adds native timing and delivery. Other agents
 can call the CLI; their automatic integrations need separate qualification.
 Installation must be scoped, reversible, and preserve unrelated user configuration.
 It selects supported language rules; it does not launch or generate a project.
+On first setup, the user can inspect and edit the default settings for the
+selected language in the generated project policy. The coding agent reviews
+changes in its session. This workflow requires no reviewer model or allowance.
 
 Users must be able to update the WBC package from its official hosted source with
 one command. Use the existing package installer and preserve the environment,
@@ -104,14 +107,15 @@ above. A rehearsal does not authorize a real project's integration change.
 | --- | --- | --- |
 | Start or resume | Deliver authoritative rules, scope, and the feedback contract | No reviewer call |
 | Actual relevant input change | Coalesce identical bindings; return cheap deterministic diagnostics | No reviewer call |
+| Each coding iteration that changes code or tests | The coding agent reviews the changed behavior against the prepared obligations and records evidence before continuing. Repeat after a repair. | Current coding session |
 | Source-changing turn about to settle | Run the configured broader deterministic checks | No reviewer call |
 | Explicit agent or human review request | Check current prerequisites, then use one fresh read-only reviewer | Bounded paid review |
 | New supported finding | Return evidence to the same agent for repair or rebuttal | At most two repair continuations per originating turn |
 | Unknown, unavailable evidence, or limit | Report the precise gap and current incomplete status | No forced acknowledgment-only continuation |
 
-Automatic semantic review is opt-in. It needs an explicit project policy, declared
-scope, usable evidence, and a bounded allowance. Do not enable it merely because a
-host has a Stop hook. Background semantic timing is not part of the default.
+The coding agent uses its current session for each iteration review. A separate
+reviewer requires an explicit request, project settings, current evidence, and
+a bounded allowance. Installing hooks or configuring a model does not request a review.
 
 An unchanged discussion does not trigger automatic checks or paid review. An
 explicit request may review unchanged source. Observe actual files, including
@@ -185,6 +189,9 @@ history, not current repair instructions. A completed repair needs fresh evidenc
 
 Keep separate results for deterministic execution, semantic assessment, delivery,
 usage, and full policy acceptance. Passing tools is not full semantic acceptance.
+The default status must report whether the full deterministic checks passed.
+An independent review requires an explicit request. Its absence must not block
+the agent from completing a task after its own review and current checks.
 A valid report format is not a correct judgment. Prepared guidance is not receipt.
 A host exiting zero is not a harness pass.
 

@@ -80,7 +80,7 @@ class NativeTests(unittest.TestCase):
                 checked = self.call("go")
                 retained = self.call("go", "status")
                 self.assertEqual(checked["exit_code"], code, checked["findings"])
-                self.assertEqual(retained["exit_code"], 1 if code == 1 else 2)
+                self.assertEqual(retained["exit_code"], code)
                 self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
                 self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]], ["pass", expected, "pass"])
                 check = next(c for c in checked["checks"] if c["id"] == "go-servemux")
@@ -127,7 +127,7 @@ class NativeTests(unittest.TestCase):
                 checked = self.call("go")
                 retained = self.call("go", "status")
                 self.assertEqual(checked["exit_code"], code)
-                self.assertEqual(retained["exit_code"], 1 if code == 1 else 2)
+                self.assertEqual(retained["exit_code"], code)
                 self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
                 rows = checked["obligations"][-3:]
                 expected = {"active": ["pass"] * 3, "misplaced": ["violation", "pass", "violation"],
@@ -268,9 +268,9 @@ class NativeTests(unittest.TestCase):
                 retained = self.call("rust", "status")
                 expected = 1 if misplaced else 2 if macro_gap else 0
                 self.assertEqual(checked["exit_code"], expected, checked["gaps"])
-                self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
+                self.assertEqual(retained["exit_code"], checked["exit_code"])
                 self.assertEqual(checked["assessment_complete"], not macro_gap)
-                self.assertFalse(retained["assessment_complete"])
+                self.assertEqual(retained["assessment_complete"], not macro_gap)
                 self.assertEqual(retained["evidence_path"], checked["evidence_path"])
                 for result in (checked, retained):
                     self.assertEqual(result["freshness"], "current")
@@ -321,7 +321,7 @@ class NativeTests(unittest.TestCase):
                         checked = operate("check", project, "rust", phase="full", state=self.state)
                         retained = operate("status", project, "rust", state=self.state)
                         self.assertEqual(checked["exit_code"], int(misplaced), checked["gaps"])
-                        self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
+                        self.assertEqual(retained["exit_code"], checked["exit_code"])
                         for result in (checked, retained):
                             duties = result["obligations"][-3:]
                             self.assertEqual([r["deterministic_status"] for r in duties],
@@ -372,7 +372,7 @@ class NativeTests(unittest.TestCase):
                 self.assertEqual(prepared["structure_guidance"]["example"]["source"],
                                  "local" if expected == "pass" else "packaged")
                 self.assertEqual(checked["exit_code"], 0 if expected == "pass" else 2)
-                self.assertEqual(retained["exit_code"], 2)
+                self.assertEqual(retained["exit_code"], 0 if expected == "pass" else 2)
                 self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
                 self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]],
                                  ["pass", "pass", expected])
@@ -400,7 +400,7 @@ class NativeTests(unittest.TestCase):
                     retained = self.call("rust", "status")
                     self.assertEqual(prepared["structure_guidance"]["example"]["source"], "local" if code == valid else "packaged")
                     self.assertEqual(checked["exit_code"], 0 if code == valid else 1)
-                    self.assertEqual(retained["exit_code"], 2 if code == valid else 1)
+                    self.assertEqual(retained["exit_code"], 0 if code == valid else 1)
                     self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
                     for result in (checked, retained):
                         findings = [f for f in result["findings"] if f.get("pack_id") == "repository-structure"]
@@ -444,7 +444,7 @@ class NativeTests(unittest.TestCase):
                     retained = self.call("rust", "status")
                     self.assertEqual(prepared["structure_guidance"]["example"]["source"], "packaged" if misplaced else "local")
                     self.assertEqual(checked["exit_code"], 1 if misplaced else 0)
-                    self.assertEqual(retained["exit_code"], 1 if misplaced else 2)
+                    self.assertEqual(retained["exit_code"], checked["exit_code"])
                     self.assertEqual(checked["obligations"][-3:], retained["obligations"][-3:])
                     self.assertEqual([r["deterministic_status"] for r in checked["obligations"][-3:]],
                                      ["violation", "pass", "violation"] if misplaced else ["pass"] * 3)
@@ -502,7 +502,7 @@ class NativeTests(unittest.TestCase):
                 self.assertEqual([c["id"] for c in result["checks"]], names)
                 self.assertTrue(all(c["status"] == "pass" for c in result["checks"]))
                 self.assertEqual(result["full_policy_acceptance"]["exit_code"], 2)
-                self.assertEqual(self.call(lang, "status")["exit_code"], 2)
+                self.assertEqual(self.call(lang, "status")["exit_code"], 0)
                 self.assertEqual(before, inventory(getattr(self, lang), lang))
                 if lang == "rust":
                     self.assertTrue(result["checks"][1].get("generated_lockfile"))

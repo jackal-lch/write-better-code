@@ -20,16 +20,16 @@ import time
 import uuid
 
 from .common import Gap, digest, read, require, save
-from .core import context, operate, state_location, verdict
+from .core import ITERATION_REVIEW, context, operate, state_location, verdict
 from .installation import locked
 from .rulesets.identity import RuleIdentity
 
 EVENTS = {"SessionStart", "UserPromptSubmit", "PostToolUse", "Stop", "Interrupt"}
 CONTEXT_LIMIT = 192 * 1024
 CHECK_SECONDS = 480
-FEEDBACK = ("The coding agent owns repair and evidence-backed rebuttal. Use current rule, "
+FEEDBACK = (ITERATION_REVIEW + " The coding agent owns repair and evidence-backed rebuttal. Use current rule, "
             "location, trigger, consequence, and evidence. Verify changed source afresh. "
-            "Unknowns are gaps, not repair instructions. Semantic review stays explicit: "
+            "Unknowns are gaps, not repair instructions. For independent review, "
             "call wbc review only with admitted project scope, deadlines, and allowance. "
             "A hook's zero transport exit is not a WBC pass. Read full results when linked. "
             "No more than two actionable repair continuations belong to one originating turn.")

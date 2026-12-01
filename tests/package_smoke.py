@@ -140,7 +140,7 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
         checked = json.loads(command(cli + ["check", *arguments], language + "-check"))
         assert all(c["status"] == "pass" for c in checked["checks"])
         assert checked["full_policy_acceptance"]["exit_code"] == 2
-        command(cli + ["status", *arguments], language + "-status", 2)
+        assert json.loads(command(cli + ["status", *arguments], language + "-status"))["requested_scope"] == "deterministic_full"
         # This installed transport control uses synthetic Codex events, not a model.
         (project / ".wbc.json").write_text(json.dumps({"schema_version": 1, "review": {
             "model": "protocol-fixture", "max_calls": 1, "token_budget": 1000, "reservation_tokens": 1000,

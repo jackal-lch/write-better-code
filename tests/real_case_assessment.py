@@ -91,7 +91,7 @@ def assess_wbc_freshness(root):
     for label, operation, expected in [('strong-check', 'check', 1),
                                        ('changed-status', 'status', 2),
                                        ('weak-check', 'check', 0),
-                                       ('weak-status', 'status', 2)]:
+                                       ('weak-status', 'status', 0)]:
         if label == 'changed-status':
             shutil.copyfile(root/'projects/weak-before/wbc_reference_test.go', project/'wbc_reference_test.go')
         argv = [sys.executable, '-m', 'wbc', operation, '--project', str(project),

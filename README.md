@@ -2,9 +2,9 @@
 
 Engineering rules and current evidence for your coding agent.
 
-WBC gives an existing agent complete Go or Rust rules, deterministic checks,
-explicit semantic review, and actionable findings. Your agent owns implementation
-and repair. WBC keeps passing tools separate from full policy acceptance.
+WBC gives your coding agent the Go or Rust rules and deterministic checks.
+Your agent uses the rules to review each coding iteration and fix defects.
+You can also request an independent review for full policy acceptance.
 
 ## What it does
 
@@ -58,6 +58,10 @@ python3.12 -m venv .venv-wbc
 .venv-wbc/bin/wbc install --project . --language go
 .venv-wbc/bin/wbc doctor --project . --language go
 ```
+
+On first setup, WBC creates a schema 2 policy for the selected language if the
+project has no policy. It selects the full language baseline. Existing projects
+can keep their schema 1 policy and use the same in-session review workflow.
 
 Once installed, continue using that executable for project commands. WBC omits
 the active root `.venv-wbc` from snapshots. Keep source and build inputs outside it.
@@ -155,8 +159,8 @@ wbc status --project /absolute/project --language go --state /absolute/wbc-state
 ```
 
 `prepare` returns every obligation, project declaration, and feedback instruction.
-`check` runs deterministic tools on isolated copies. `status` reports current full
-policy evidence without calling a model. Declare real contracts, inputs, facts,
+`check` runs deterministic tools on isolated copies. By default, `status` reads
+the retained evidence for the full deterministic check. Declare real contracts, inputs, facts,
 and exceptions in [project policy](docs/ARCHITECTURE.md#policy-and-evidence).
 
 | Exit | Meaning for the requested scope |
@@ -165,8 +169,11 @@ and exceptions in [project policy](docs/ARCHITECTURE.md#policy-and-evidence).
 | `1` | A current confirmed failure; other evidence can still be incomplete |
 | `2` | Incomplete, stale, invalid, or unavailable evidence |
 
-A clean `check` can return 0 while `status` returns 2 because semantic evidence is
-missing. Stale evidence cannot authorize current findings. The
+By default, a clean full check and its current status both return 0. The coding
+agent records its semantic review in the session. The CLI reports
+`full_policy_acceptance` separately. Adding reviewer settings alone leaves the
+default scope in effect. After a retained independent review attempt for the
+current inputs, `status` reports the full policy verdict. Stale check evidence returns 2. The
 [precedence table](docs/ARCHITECTURE.md#exit-code-precedence) defines mixed results.
 
 ### Select a repository structure profile
@@ -202,9 +209,19 @@ run the full check again. A source edit makes the previous evidence stale.
 Use `wbc status` to see which policy duties still need evidence.
 See the [selection contract](docs/ARCHITECTURE.md#implemented-selection).
 
+## Review each coding iteration
+
+WBC directs the coding agent to perform a semantic review after each iteration
+that changes Go or Rust code or tests. Apply the prepared rules to the public
+behavior, ownership, and failure paths. Record the verdict and its evidence before
+moving on. Repeat after a repair. This default needs no hooks or additional model
+call. The agent reports its findings in the session. The CLI tracks the independent
+review separately for full policy acceptance.
+
 ## Request semantic review
 
-Add an explicit `review` object to `.wbc.json` under schema 1 or 2. Use the
+New installations leave independent review unconfigured. To request a separate
+Codex reviewer, add a `review` object under schema 1 or 2. Use the
 [review configuration](docs/ARCHITECTURE.md#d2-explicit-review-contract) to select
 the model, reasoning, deadlines, call allowance, and token reservation. Review
 covers the full current language root and requires normal authentication and

@@ -69,8 +69,16 @@ def verify_composed_record(record, envelope, binding):
                     "Retained assessment differs from the validated reviewer response")
 
 
-def attach_current(result, location, binding):
+def attach_current(result, location, binding, *, configured=True):
     """Attach only matching semantic evidence. A new source never inherits it."""
+    if not configured:
+        if (location / "review-usage.json").exists():
+            try:
+                result["usage"] = allowances.summary(location)
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                result["usage"] = {"status": "partial", "complete_total": None, "reason": str(error)}
+                result["gaps"].append({"reason": f"Prior independent review usage is unavailable: {error}"})
+        return
     pointer = location / "latest-review.json"
     if not pointer.exists():
         return
@@ -79,7 +87,7 @@ def attach_current(result, location, binding):
     require(envelope["sha256"] == digest(record), "Retained semantic record is invalid")
     result["usage"] = allowances.summary(location)
     if record["binding"] != binding or record["freshness"] != "current":
-        result["gaps"].append({"reason": "Prior semantic evidence is stale; a fresh explicit review is required"})
+        result["gaps"].append({"reason": "Prior semantic evidence is stale and applies only to the earlier binding"})
         return
     record = current_record(pointer, binding)
     if record.get("request_hash"):

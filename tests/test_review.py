@@ -822,6 +822,32 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(result["exit_code"], 2)
         self.assertEqual(self.calls, 0)
 
+    def test_configured_reviewer_is_optional_until_a_current_review_attempt(self):
+        with self.protocol():
+            self.assertEqual(self.call("check")["exit_code"], 0)
+            status = self.call("status")
+            self.assertEqual((status["requested_scope"], status["exit_code"]), ("deterministic_full", 0))
+            self.assertEqual(status["full_policy_acceptance"]["exit_code"], 2)
+            self.assertEqual(self.calls, 0)
+            self.assertEqual(self.call("review")["exit_code"], 0)
+            self.assertEqual(self.call("status")["requested_scope"], "full_policy")
+            (self.root / "source.go").write_text("package changed\n")
+            self.assertEqual(self.call("status")["exit_code"], 2)
+            self.assertEqual(self.call("check")["exit_code"], 0)
+            status = self.call("status")
+            self.assertEqual((status["requested_scope"], status["exit_code"]), ("deterministic_full", 0))
+            self.assertEqual(status["full_policy_acceptance"]["exit_code"], 2)
+            self.assertEqual(self.calls, 1)
+            del self.config["review"]
+            self.write_config()
+            self.assertEqual(self.call("check")["exit_code"], 0)
+            status = self.call("status")
+            self.assertEqual((status["exit_code"], status["usage"]["paid_calls"]), (0, 1))
+            ledger, = self.state.glob("*/review-usage.json")
+            ledger.write_text("damaged")
+            status = self.call("status")
+            self.assertEqual((status["exit_code"], status["usage"]["status"]), (0, "partial"))
+
     def test_stale_source_during_review_discards_late_report(self):
         def execute(*args, **kwargs):
             receipt = self.execute(*args, **kwargs)

@@ -158,8 +158,8 @@ For example, a current DOC-01 violation plus an unknown DEP-01 assessment return
 plus an unknown current DEP-01 assessment returns 2; the old finding is historical.
 If all requested deterministic checks pass but semantic review was not requested,
 `check` returns 0 for its narrow scope. Full policy acceptance stays incomplete;
-`status` for that full policy returns 2 unless a confirmed current violation makes
-it return 1.
+ordinary `status` returns 0 after a current full deterministic pass. An early
+check alone leaves full deterministic status incomplete.
 
 Unknown usage still prevents later paid calls, including when a separate confirmed
 violation makes the command return 1. Likewise, exit 1 alone does not authorize a
@@ -205,10 +205,17 @@ Human output, JSON, and native context retain the same support limits. These
 limits name the qualified Codex version and separate language roots. They also
 retain the unqualified compaction, version, remote/subagent, and aggregate paths.
 `prepare` succeeds for guidance delivery to the caller only. Its result does not
-establish model receipt. `check` evaluates its deterministic scope. `status`
-evaluates full policy against the latest retained check. Each non-excluded rule
-keeps a `not_run` semantic row until explicit review supplies evidence. A checker failure maps
-to a mechanical subduty finding; it does not claim a complete semantic judgment.
+establish model receipt. `check` evaluates its deterministic scope.
+**Accepted.** By default `status` evaluates all deterministic duties against
+the latest retained check. Always using the full-policy verdict made clean
+projects return 2 solely because they had no independent review evidence.
+The agent workflow requires a usable check result without a second model.
+Callers that require independent acceptance read `full_policy_acceptance`.
+A configured reviewer alone does not change the default status scope. A retained
+explicit review attempt for the current binding selects `full_policy` status,
+including an incomplete attempt. Stale or invalid check evidence still returns 2.
+Each applicable semantic duty keeps a `not_run` row until a review supplies
+evidence. A checker failure records a finding for the mechanical subduty.
 Without a review attempt, paid usage is `not_applicable`, with zero paid calls
 and no fabricated usage total.
 
@@ -262,18 +269,31 @@ wbc uninstall --project /absolute/language-root --language go --json
 First installation selects CLI-only use by default. It needs no native coding agent, reviewer
 profile, credentials, or trust change. Unowned instructions and hooks are preserved. A project-local agent skill is
 published as described in the [skill contract](#agent-skill-contract).
-The policy configuration path remains `.wbc.json`. A fresh installation
-creates schema version 1 with the selected language and mode `0600`. An existing
-valid configuration is retained byte for byte. Its omitted language still uses
-the explicit CLI language. Invalid configuration is not overwritten. Setup does
-not add review policy or reset any usage ledger.
+**Accepted.** First setup creates an editable schema 2 policy at `.wbc.json`
+with mode `0600`. The product requires users to see the defaults at setup.
+The previous two-field template hid the settings in the runtime. Explicit
+values make them visible and pin them until the project edits the file.
+Setup preserves an existing valid file byte for byte. Its omitted language uses
+the CLI language. Invalid configuration stops setup. The usage ledger persists.
+
+The generated policy selects the full baseline for the CLI language.
+`contracts`, `inputs`, `environment_inputs`, `checks`, `rulesets`, and
+`ruleset_exceptions` start as empty lists. `facts` and `exceptions` start as
+empty objects. The command timeout is 120 seconds. Go uses empty `tags` and
+`test_timeout` of `90s`. Rust uses offline mode, default Cargo features, and
+workspace member selection. It leaves `toolchain`, `target`, and `locked` to
+the provider so they follow the active toolchain, host, and presence of
+`Cargo.lock`. The installer omits the optional `review` object. Projects can
+configure it under the [explicit review contract](#d2-explicit-review-contract).
 
 `install` and `doctor` report the pack returned by scope inspection. Inspection
 uses the same validated policy and provider baseline as `prepare`. If inspection
 cannot finish, the result omits `pack`. Before committing the installation
 journal, `install` reads and validates the policy again. Its JSON content must
-match the inspected policy with the selected language made explicit. This
-allows WBC to publish its default file. A changed effective policy returns 2
+match the inspected policy with the selected language made explicit. When the
+file is absent, setup inspects the same template it will publish. The pending
+journal retains its text for recovery after a package update. Older pending
+journals use the original two-field template. A changed effective policy returns 2
 with retry instructions. Fresh setup and pending recovery commit only after
 readiness inspection and this comparison. Removal uses the ownership journal
 independently of scope inspection.
@@ -450,7 +470,7 @@ and relevant configuration. Tool arguments are hints, never proof of state.
 Temporary multi-file breakage can return diagnostics between writes. No pre-write
 hook runs. Identical phase/bindings coalesce; validated full evidence can satisfy
 early scheduling. Unknown attempts do not retry on unchanged bindings. No event
-dispatches semantic review. Automatic semantic timing is unsupported; explicit
+dispatches the independent reviewer. The coding agent performs its own iteration review; explicit
 `review` retains all D2 admission and usage controls.
 
 The native command always uses hook transport exit 0. Codex exit 2 has blocking
@@ -680,8 +700,9 @@ layout. `install` and `doctor` check setup and tool readiness. Early checks
 inspect the required files. A missing file supplies the same violation and path
 to the finding and the duty summary in both check and retained status. File
 presence establishes placement only. Full checks resolve the active language connections.
-A scoped pass returns 0. Full policy status returns 2 while semantic review
-is missing. A current confirmed violation returns 1 and retains any coverage
+A full deterministic pass returns 0 from default status. The separate
+`full_policy_acceptance` remains incomplete while semantic evidence is missing.
+A current confirmed violation returns 1 and retains any coverage
 gaps. A stale binding returns 2. Uninstall uses the ownership journal.
 
 `update` operates on the package and takes no project policy.
@@ -1272,7 +1293,8 @@ Review needs an explicit `.wbc.json` `review` object. It has these fields:
 }
 ```
 
-The model is selected by the project. `reasoning` defaults to `medium`; other
+The example above configures a separate Codex process. A coding agent reviewing
+in its own session needs no such object. `reasoning` defaults to `medium`; other
 fields are required. Tokens are observed input plus output. Cached input stays
 inside input and is also reported separately. These settings are admission and
 observed-usage controls, not a provider spending guarantee. Command output remains
@@ -1511,6 +1533,12 @@ only tool names as proof of edits or maintain a separate acceptance state machin
 Use small session metadata only for duplicate suppression, delivery, interruption,
 and the continuation count for the originating turn.
 
+The shared `prepare` guidance, installed project skill, and Codex feedback direct
+the coding agent to review each iteration that changes code or tests. The agent
+records its semantic verdict in the session before proceeding and reviews any
+repair on the changed revision. This instruction applies to both language packs.
+Delivery of the instruction does not create a reviewer receipt.
+
 The routine completion event runs checks. The shipped integration starts semantic
 review only on an explicit request after admission. The PRD's conditions for any
 future automatic policy do not imply current automatic-review support. Only a new
@@ -1608,7 +1636,7 @@ redirect `wbg` or `wbr`, migrate their reports, or remove their files.
 4. Choose a dedicated external state path. Use CLI-only `install` and `doctor`
    first. Existing valid `.wbc.json` stays unchanged. Add actual facts, contracts,
    inputs, and bounded explicit review policy as needed. Keep review scope as the
-   full current root. Installation does not add review policy or reset usage.
+   full current root. Setup preserves existing policy and usage.
 5. Run `prepare`, early and full `check`, explicit `review`, and `status` with the
    same root, language, and state. Inspect exact argv, tools, scope, findings,
    missing duties, and usage. The agent owns repair or evidence-backed rebuttal.
