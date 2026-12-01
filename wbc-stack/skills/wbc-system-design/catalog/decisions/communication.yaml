@@ -1,0 +1,13 @@
+schema_version: 1
+id: communication
+question: Who must talk to whom during a job?
+comparison: composable
+scope: Trace the sender, recipient and reply path. Peer messages and coordinator calls can coexist in one job.
+signals: ["peer questions","independent jobs","reply directly"]
+options:
+  - pattern: call-return
+    condition: Independent work returns to one coordinator.
+    evidence: [request-and-response, t3-delegation]
+  - pattern: mailbox
+    condition: Named peers ask questions during work. Ask whether undelivered messages must survive restart.
+    evidence: [process-mailbox, orca-messaging]

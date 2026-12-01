@@ -1,0 +1,22 @@
+schema_version: 1
+id: variability
+question: When should different behavior be selected?
+comparison: composable
+scope: Name the flag owner, audience and removal condition. Shipping a feature and granting access have different lifetimes.
+signals:
+- gradual release
+- experiment cohorts
+- customer permissions
+options:
+- pattern: release-toggle
+  condition: A change must be deployed before exposure.
+  evidence: release-toggle-reference
+- pattern: permission-toggle
+  condition: The difference is a lasting product entitlement.
+  evidence: permission-toggle-reference
+- pattern: experiment-toggle
+  condition: The team has a measurable hypothesis and enough observations for the intended test.
+  evidence: experiment-toggle-reference
+- pattern: ops-toggle
+  condition: An optional feature can be disabled to protect a critical operation.
+  evidence: ops-toggle-reference

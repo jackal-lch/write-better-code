@@ -1,0 +1,17 @@
+schema_version: 1
+id: api-retirement
+question: How will remaining consumers learn when an old interface stops working?
+comparison: composable
+scope: Identify who still calls the old interface and what deadline they know. Overlap and advance notice can serve the same
+  migration.
+signals:
+- old API client still active
+- remove endpoint
+- announce shutdown
+options:
+- pattern: parallel-interface
+  condition: Old consumers still need time to upgrade.
+  evidence: parallel-interface-reference
+- pattern: sunset-notice
+  condition: Clients need machine-readable notice alongside migration instructions.
+  evidence: sunset-notice-reference

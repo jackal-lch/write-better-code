@@ -1,0 +1,16 @@
+schema_version: 1
+id: undo-history
+question: Which editing unit can the user undo?
+comparison: composable
+scope: Choose the unit a user expects to undo. A macro groups reversible commands into one user-visible step.
+signals:
+- undo stroke
+- reverse a batch
+- redo edits
+options:
+- pattern: undo-command
+  condition: Each user action has a meaningful inverse.
+  evidence: undo-command-reference
+- pattern: undo-macro
+  condition: One user intent spans several internal edits.
+  evidence: undo-macro-reference

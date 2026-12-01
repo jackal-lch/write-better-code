@@ -1,0 +1,19 @@
+schema_version: 1
+id: language-execution
+question: How should a custom language execute?
+comparison: alternatives
+scope: Specify startup, steady-state throughput and target environments. Compare the build and debugging cost for one deployment.
+signals:
+- small rule language
+- portable bytecode
+- CPU-intensive scripts
+options:
+- pattern: tree-interpreter
+  condition: Simplicity and inspectable semantics outweigh runtime speed.
+  evidence: tree-interpreter-reference
+- pattern: bytecode-vm
+  condition: The project needs a portable representation with cheaper dispatch.
+  evidence: bytecode-vm-reference
+- pattern: native-code
+  condition: Execution speed warrants target-specific generation and tooling.
+  evidence: native-code-reference

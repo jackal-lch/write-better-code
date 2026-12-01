@@ -738,3 +738,13 @@ arms detected all four assigned defects, with no false alarms or unsupported
 completion claims. No repeated quality gain met the general-skill adoption
 criterion. Guide runs were shorter but often narrower; net cost remains unproven.
 No verification or maintenance skill was added. WBC product scope is unchanged.
+
+The optional [WBC System Design skill](../wbc-stack/skills/wbc-system-design/SKILL.md)
+now supplies a YAML decision catalog organized into 15 architecture areas
+and a local document gate. Revision 6 records the user promise, current
+behavior and criteria before option assessment. It checks relevant alternatives
+against those criteria and supports retaining a sufficient baseline. Both delegated
+and user-approved decisions require prepared comparisons and scoped authority.
+This repository
+adopts its PRD and architecture decision-review rule in the agent instructions. Other repositories
+can adopt the rule separately.

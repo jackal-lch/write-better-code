@@ -1,0 +1,16 @@
+schema_version: 1
+id: incremental-build
+question: Who can reuse a previous build action's outputs?
+comparison: composable
+scope: Trace local repeat builds and a clean worker. A remote cache can back a local cache when action keys are reproducible.
+signals:
+- rebuild on every machine
+- reproducible build
+- shared cache
+options:
+- pattern: local-build-cache
+  condition: A developer repeatedly builds similar inputs on the same machine.
+  evidence: local-build-cache-reference
+- pattern: remote-build-cache
+  condition: Many machines execute matching, reproducible actions.
+  evidence: remote-build-cache-reference

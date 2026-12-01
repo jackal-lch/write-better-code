@@ -1,0 +1,22 @@
+schema_version: 1
+id: delivery-interface
+question: Who needs to consume the product and how should updates reach them?
+comparison: composable
+scope: Identify the first consumer and how they invoke the product. A desktop UI and a CLI can share a library.
+signals:
+- automate from script
+- end-user install
+- integrate in another program
+options:
+- pattern: import-library
+  condition: Consumers need in-process calls and control their runtime.
+  evidence: import-library-reference
+- pattern: command-line-tool
+  condition: People and automation need to run the same operation from a terminal.
+  evidence: command-line-tool-reference
+- pattern: desktop-bundle
+  condition: End users need to run the product without managing language packages.
+  evidence: desktop-bundle-reference
+- pattern: service-api
+  condition: Multiple clients need one centrally managed implementation.
+  evidence: service-api-reference

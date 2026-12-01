@@ -1,0 +1,16 @@
+schema_version: 1
+id: plugin-boundary
+question: Where should extension code run?
+comparison: alternatives
+scope: Decide how one extension may affect the host after a crash. A separate process needs an explicit permission policy.
+signals:
+- plugins crash editor
+- add a provider
+- third-party extensions
+options:
+- pattern: in-process-extension
+  condition: A trusted extension needs low-overhead access to host APIs.
+  evidence: in-process-extension-reference
+- pattern: extension-host
+  condition: Isolating extension failures from the UI matters.
+  evidence: extension-host-reference

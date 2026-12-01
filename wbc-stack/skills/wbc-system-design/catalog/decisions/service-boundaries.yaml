@@ -1,0 +1,16 @@
+schema_version: 1
+id: service-boundaries
+question: How should responsibilities be grouped?
+comparison: composable
+scope: Map one business change and its data owner. Capability and subdomain analysis can identify the same boundary.
+signals:
+- separate teams
+- feature cuts across layers
+- different meaning of customer
+options:
+- pattern: business-capability
+  condition: Changes and ownership follow stable business functions.
+  evidence: business-capability-reference
+- pattern: subdomain
+  condition: Similar words have different rules in different contexts.
+  evidence: subdomain-reference

@@ -1,0 +1,18 @@
+schema_version: 1
+id: comparison-trial
+question: How can a change be evaluated before replacing the incumbent?
+comparison: composable
+scope: Decide whether recorded requests reproduce the relevant inputs. Shadow traffic can supplement replay if side effects
+  are isolated.
+signals:
+- expose to real workload
+- compare outputs without affecting users
+options:
+- pattern: paired-replay
+  condition: Representative cases can be replayed offline with a usable oracle.
+  evidence:
+  - paired-replay-reference
+  - paired-replay-mechanism
+- pattern: shadow-traffic
+  condition: Production traffic diversity is essential and candidate side effects can be isolated.
+  evidence: shadow-traffic-reference

@@ -1,0 +1,17 @@
+schema_version: 1
+id: automated-judgment
+question: Does the decision need a learned model?
+comparison: alternatives
+scope: Define the tolerated error for one task. Compare against a simple rule using the same labeled cases.
+signals:
+- classify tickets
+- eligibility rules
+- labels available
+- explain results
+options:
+- pattern: simple-heuristic
+  condition: A simple rule covers the launch need or representative labels are absent.
+  evidence: simple-heuristic-reference
+- pattern: learned-model
+  condition: Complex rules grow brittle and measurable training targets exist.
+  evidence: learned-model-reference

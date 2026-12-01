@@ -1,0 +1,16 @@
+schema_version: 1
+id: replica-acknowledgment
+question: Must another machine confirm a write before success?
+comparison: alternatives
+scope: For one write class, define what success must survive and what happens when a replica is unavailable.
+signals:
+- failover data loss
+- distant replica
+- write latency
+options:
+- pattern: async-replication
+  condition: Low write latency outweighs a bounded or monitored risk of lag.
+  evidence: async-replication-reference
+- pattern: sync-replication
+  condition: Acknowledged data requires a stronger failure guarantee.
+  evidence: sync-replication-reference

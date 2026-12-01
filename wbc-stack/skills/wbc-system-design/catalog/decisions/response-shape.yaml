@@ -1,0 +1,16 @@
+schema_version: 1
+id: response-shape
+question: How can clients avoid downloading more data than they need?
+comparison: composable
+scope: Count rows and fields separately. A client that needs fewer of both can paginate a projected response.
+signals:
+- long results list
+- only two fields
+- mobile bandwidth
+options:
+- pattern: paginated-results
+  condition: Clients consume records incrementally.
+  evidence: paginated-results-reference
+- pattern: partial-response
+  condition: Different clients need different subsets of each record.
+  evidence: partial-response-reference

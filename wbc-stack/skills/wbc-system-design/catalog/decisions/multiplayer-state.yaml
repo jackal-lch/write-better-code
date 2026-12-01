@@ -1,0 +1,16 @@
+schema_version: 1
+id: multiplayer-state
+question: What should a game send to keep players' views coherent?
+comparison: alternatives
+scope: Trace late input and packet loss for one interaction. Compare determinism, added latency and bandwidth.
+signals:
+- same simulation on every device
+- frequent movement
+- jitter
+options:
+- pattern: deterministic-lockstep
+  condition: Simulation is deterministic and input traffic is much smaller than world state.
+  evidence: deterministic-lockstep-reference
+- pattern: snapshot-interpolation
+  condition: Clients can tolerate display delay and sending state is affordable.
+  evidence: snapshot-interpolation-reference

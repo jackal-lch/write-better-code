@@ -1,0 +1,16 @@
+schema_version: 1
+id: transaction-boundary
+question: How can changes across separate business participants be completed?
+comparison: alternatives
+scope: Identify which participants share one commit authority and which effects can be compensated.
+signals:
+- order inventory refund
+- reservation fails after payment
+- cross-service transaction
+options:
+- pattern: local-transaction
+  condition: The project controls the related data and can place it in one database.
+  evidence: local-transaction-reference
+- pattern: saga
+  condition: Independent services cannot share a transaction.
+  evidence: saga-reference

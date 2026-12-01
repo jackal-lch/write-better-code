@@ -1,0 +1,19 @@
+schema_version: 1
+id: operational-signals
+question: What question must operators answer during an incident?
+comparison: composable
+scope: Start with a specific operator question. Counts, event details and a request path may require different signals together.
+signals:
+- how many failures
+- why one request failed
+- where time went
+options:
+- pattern: metric-series
+  condition: Operators need rates, distributions or alerts across many requests.
+  evidence: metric-series-reference
+- pattern: trace-request
+  condition: Timing or failures cross service boundaries.
+  evidence: trace-request-reference
+- pattern: event-logs
+  condition: Investigators need the details of a specific occurrence.
+  evidence: event-logs-reference

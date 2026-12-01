@@ -1,0 +1,16 @@
+schema_version: 1
+id: simulation-clock
+question: How should simulation advance when display rate varies?
+comparison: alternatives
+scope: Compare how one simulation behaves across fast, slow and stalled frames. Define acceptable drift and catch-up cost.
+signals:
+- physics changes with frame rate
+- reproducible replay
+- stuttering
+options:
+- pattern: variable-step
+  condition: The dynamics tolerate the range of frame times.
+  evidence: variable-step-reference
+- pattern: fixed-step
+  condition: Repeatability or stable physics matters across different refresh rates.
+  evidence: fixed-step-reference

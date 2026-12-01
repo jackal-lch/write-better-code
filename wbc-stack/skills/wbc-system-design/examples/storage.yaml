@@ -1,0 +1,18 @@
+schema_version: 1
+status: proposed
+location: Field notebook architecture, Local storage
+need: One desktop process must save searchable records without a network connection.
+catalog_decision: storage
+catalog_option: embedded-db
+choice: SQLite in an application-local file
+alternative: PostgreSQL as a separate service
+reason: The only writer runs on the user's device. Embedded transactions and local queries meet the requirement without administering another process.
+downside: Writers to this database take turns. The application owner must arrange backups.
+revisit: Independent devices need concurrent writes to one shared record.
+evidence:
+  - locator: Worked example input in examples/worked.md
+    supports: Offline use and one local writer are stipulated in this example.
+  - locator: https://www.sqlite.org/whentouse.html (Application File Format and High Concurrency)
+    supports: SQLite supports local application storage. Writes to a database file serialize.
+  - locator: https://www.sqlite.org/transactional.html (SQLite is Transactional)
+    supports: A transaction applies every change together or none of them.

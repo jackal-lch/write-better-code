@@ -1,0 +1,43 @@
+schema_version: 2
+document_status: proposed
+location: Local notebook, paragraphs 2 and 3
+catalog_decision: storage
+options:
+  embedded-db:
+    fit: Local authority supports offline edits on one device.
+    cost: Another device cannot directly confirm updates to this local store while disconnected.
+    criteria:
+      offline-save: met
+      maintenance: met
+  server-db:
+    fit: A central authority can serialize changes from connected devices.
+    cost: A remote-only store cannot confirm an edit while the laptop is offline.
+    criteria:
+      offline-save: missed
+      maintenance: missed
+  plain-file:
+    fit: A single writer can save and reopen a notebook document without a service.
+    cost: The application would own file replacement and searching individual notes. SQLite supplies
+      transactions and queries.
+    criteria:
+      offline-save: met
+      maintenance: missed
+recommendation: embedded-db
+reason: Both local designs can save a note offline. SQLite also provides transactions and queries,
+  which reduces the code the sole developer must maintain. One writer is sufficient for the known journey.
+revisit: Multiple devices need to share authoritative edits in this release.
+evidence:
+  technical:
+    locator: https://www.sqlite.org/whentouse.html (High Concurrency)
+    snapshot: sqlite-source.txt
+    quote: SQLite only supports one writer at a time per database file.
+    supports: The write limit fits one writer and matters when considering shared writes.
+route: ask
+question: Can the first release keep each notebook on one laptop, or must two laptops edit the same
+  notebook?
+conditional_advice: If sharing is required, compare pending offline edits plus a central authority
+  with conflict-aware synchronization before selecting the design.
+simplest_option: plain-file
+catalog_check: The catalog identified an embedded database as a challenger to a plain document. Both
+  allow offline saves, with different costs for search and updates.
+decisive_criterion: maintenance

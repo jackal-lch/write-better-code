@@ -1,0 +1,16 @@
+schema_version: 1
+id: agent-control
+question: Who decides the next step of a model-assisted task?
+comparison: alternatives
+scope: Identify the step whose path is uncertain. Estimate the cost of a wrong action and who can stop the run.
+signals:
+- known steps
+- unpredictable next action
+- open-ended task
+options:
+- pattern: fixed-ai-workflow
+  condition: The process can be described and tested in advance.
+  evidence: fixed-ai-workflow-reference
+- pattern: tool-agent
+  condition: The sequence cannot be predetermined and feedback is available.
+  evidence: tool-agent-reference

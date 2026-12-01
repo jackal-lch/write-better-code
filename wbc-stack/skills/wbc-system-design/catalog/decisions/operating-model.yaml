@@ -1,0 +1,20 @@
+schema_version: 1
+id: operating-model
+question: Who should operate the runtime and application?
+comparison: alternatives
+scope: Draw the responsibility boundary for one capability. Include who restores it at night and who can change its behavior.
+signals:
+- on call alone
+- patch servers
+- buy or build
+- managed hosting
+options:
+- pattern: managed-platform
+  condition: The team needs control over application behavior but limited system administration.
+  evidence: managed-platform-reference
+- pattern: managed-application
+  condition: The provider's behavior and data controls already meet the requirement.
+  evidence: managed-application-reference
+- pattern: rented-infrastructure
+  condition: OS configuration or unsupported processes require direct control.
+  evidence: rented-infrastructure-reference

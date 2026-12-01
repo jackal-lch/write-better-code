@@ -1,0 +1,21 @@
+schema_version: 1
+id: offline-edits
+question: What promise does Save make without a connection?
+comparison: alternatives
+scope: Trace Save while disconnected and after a conflicting write. State whether the UI promises pending local work or a
+  confirmed shared result.
+signals:
+- no signal
+- pending edit
+- confirmed booking
+- reconnect
+options:
+- pattern: online-write
+  condition: Confirmation is a promise that depends on current shared state.
+  evidence: online-write-reference
+- pattern: queued-write
+  condition: Delayed submission is useful and the UI can show it as pending.
+  evidence: queued-write-reference
+- pattern: local-first-write
+  condition: Immediate editing matters and conflicts have defined semantics.
+  evidence: local-first-write-reference

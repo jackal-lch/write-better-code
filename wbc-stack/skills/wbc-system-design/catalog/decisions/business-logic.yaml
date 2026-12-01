@@ -1,0 +1,19 @@
+schema_version: 1
+id: business-logic
+question: How should rules be expressed and changed?
+comparison: alternatives
+scope: Trace one changing business rule. Compare how many places must change and how the rule can be tested.
+signals:
+- eligibility rules
+- pricing
+- multi-step business behavior
+options:
+- pattern: transaction-script
+  condition: Operations are short and share few rules.
+  evidence: transaction-script-reference
+- pattern: domain-model
+  condition: Several workflows depend on the same invariants.
+  evidence: domain-model-reference
+- pattern: table-module
+  condition: The application works mainly on tabular data and several workflows reuse rules for the same record set.
+  evidence: table-module-reference

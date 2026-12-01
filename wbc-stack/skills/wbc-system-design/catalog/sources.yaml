@@ -1,0 +1,1217 @@
+schema_version: 1
+sources:
+  article:
+    title: How to Build a Multi-Agent Orchestrator from Scratch
+    kind: author's account of product designs
+    url: https://x.com/i/article/2126531226655936512
+  sqlite:
+    title: Appropriate Uses For SQLite
+    kind: project documentation
+    url: https://www.sqlite.org/whentouse.html
+  postgres:
+    title: PostgreSQL Architectural Fundamentals
+    kind: project documentation
+    url: https://www.postgresql.org/docs/current/tutorial-arch.html
+  async-http:
+    title: Asynchronous Request-Reply Pattern
+    kind: architecture guide
+    url: https://learn.microsoft.com/en-us/azure/architecture/patterns/asynchronous-request-reply
+  outbox-guide:
+    title: Transactional Outbox
+    kind: pattern author's guide
+    url: https://microservices.io/patterns/data/transactional-outbox.html
+  micro:
+    title: A pattern language for microservices
+    kind: technical reference
+    url: https://microservices.io/patterns/index.html
+  aws-model:
+    title: Types of Cloud Computing
+    kind: technical reference
+    url: https://aws.amazon.com/types-of-cloud-computing/
+  offline:
+    title: Build an offline-first app
+    kind: technical reference
+    url: https://developer.android.com/topic/architecture/data-layer/offline-first
+  fowler:
+    title: Catalog of Patterns of Enterprise Application Architecture
+    kind: technical reference
+    url: https://martinfowler.com/eaaCatalog/
+  hex:
+    title: Hexagonal Architecture
+    kind: technical reference
+    url: https://alistair.cockburn.us/hexagonal-architecture/
+  flag:
+    title: Feature Toggles (aka Feature Flags)
+    kind: technical reference
+    url: https://martinfowler.com/articles/feature-toggles.html
+  messaging:
+    title: Enterprise Integration Patterns
+    kind: technical reference
+    url: https://www.enterpriseintegrationpatterns.com/patterns/messaging/
+  events:
+    title: Using server-sent events
+    kind: technical reference
+    url: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events
+  ws:
+    title: The WebSocket API
+    kind: technical reference
+    url: https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API
+  api:
+    title: Best practices for RESTful web API design
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/architecture/best-practices/api-design
+  transfer:
+    title: Uploading and copying objects using multipart upload in Amazon S3
+    kind: technical reference
+    url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/mpuoverview.html
+  retry:
+    title: Timeouts, retries, and backoff with jitter
+    kind: technical reference
+    url: https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/
+  data:
+    title: Understand data models
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/architecture/data-guide/technology-choices/understand-data-store-models
+  indexes:
+    title: 11.2. Index Types
+    kind: technical reference
+    url: https://www.postgresql.org/docs/current/indexes-types.html
+  duck:
+    title: Why DuckDB
+    kind: technical reference
+    url: https://duckdb.org/why_duckdb
+  isolation:
+    title: 13.2. Transaction Isolation
+    kind: technical reference
+    url: https://www.postgresql.org/docs/current/transaction-iso.html
+  replica:
+    title: 26.2. Log-Shipping Standby Servers
+    kind: technical reference
+    url: https://www.postgresql.org/docs/current/warm-standby.html
+  atomic:
+    title: Atomic Commit In SQLite
+    kind: technical reference
+    url: https://www.sqlite.org/atomiccommit.html
+  azure:
+    title: Cloud design patterns
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/architecture/patterns/
+  scale:
+    title: Handling Overload
+    kind: technical reference
+    url: https://sre.google/sre-book/handling-overload/
+  backup:
+    title: Chapter 25. Backup and Restore
+    kind: technical reference
+    url: https://www.postgresql.org/docs/current/backup.html
+  oauth:
+    title: Authorization Cheat Sheet
+    kind: technical reference
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html
+  tenant:
+    title: Architectural approaches for storage and data in multitenant solutions
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/architecture/guide/multitenant/approaches/storage-data
+  crypt:
+    title: Cryptographic Storage Cheat Sheet
+    kind: technical reference
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html
+  otel:
+    title: Signals
+    kind: technical reference
+    url: https://opentelemetry.io/docs/concepts/signals/
+  rendering:
+    title: Rendering on the web
+    kind: technical reference
+    url: https://web.dev/articles/rendering-on-the-web
+  react:
+    title: Managing State
+    kind: technical reference
+    url: https://react.dev/learn/managing-state
+  a11y:
+    title: No ARIA is better than Bad ARIA
+    kind: technical reference
+    url: https://www.w3.org/WAI/ARIA/apg/practices/read-me-first/
+  search:
+    title: Search approaches
+    kind: technical reference
+    url: https://www.elastic.co/docs/solutions/search/search-approaches
+  cdc:
+    title: Extract, transform, and load (ETL)
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/architecture/data-guide/relational-data/etl
+  beam:
+    title: Basics of the Beam model
+    kind: technical reference
+    url: https://beam.apache.org/documentation/basics/
+  rules:
+    title: Rules of Machine Learning
+    kind: technical reference
+    url: https://developers.google.com/machine-learning/guides/rules-of-ml
+  agents:
+    title: Building effective agents
+    kind: technical reference
+    url: https://www.anthropic.com/engineering/building-effective-agents
+  shadow:
+    title: Shadow tests
+    kind: technical reference
+    url: https://docs.aws.amazon.com/sagemaker/latest/dg/shadow-tests.html
+  delivery:
+    title: Canarying Releases
+    kind: technical reference
+    url: https://sre.google/workbook/canarying-releases/
+  audio:
+    title: PortAudio API Overview
+    kind: technical reference
+    url: https://portaudio.com/docs/v19-doxydocs/api_overview.html
+  timestep:
+    title: Fix Your Timestep!
+    kind: technical reference
+    url: https://gafferongames.com/post/fix_your_timestep/
+  tiles:
+    title: GTiff -- GeoTIFF File Format
+    kind: technical reference
+    url: https://gdal.org/en/stable/drivers/raster/gtiff.html
+  ota:
+    title: MCUboot design
+    kind: technical reference
+    url: https://docs.mcuboot.com/design.html
+  compiler:
+    title: Chunks of Bytecode
+    kind: technical reference
+    url: https://craftinginterpreters.com/chunks-of-bytecode.html
+  bazel:
+    title: Bazel remote caching
+    kind: technical reference
+    url: https://bazel.build/remote/caching
+  lsp:
+    title: Language Server Protocol overview
+    kind: technical reference
+    url: https://microsoft.github.io/language-server-protocol/overviews/lsp/overview/
+  prototype:
+    title: Making prototypes
+    kind: technical reference
+    url: https://www.gov.uk/service-manual/design/making-prototypes
+  benchmark:
+    title: Good Practices
+    kind: technical reference
+    url: https://benchmarkdotnet.org/articles/guides/good-practices.html
+  testing:
+    title: Testing for Reliability
+    kind: technical reference
+    url: https://sre.google/sre-book/testing-reliability/
+  cli:
+    title: Deploying Python applications
+    kind: technical reference
+    url: https://packaging.python.org/en/latest/discussions/deploying-python-applications/
+  migration:
+    title: Parallel Change
+    kind: technical reference
+    url: https://martinfowler.com/bliki/ParallelChange.html
+  package:
+    title: Distribution package vs. import package
+    kind: technical reference
+    url: https://packaging.python.org/en/latest/discussions/distribution-package-vs-import-package/
+  own:
+    title: Presentation Domain Data Layering
+    kind: technical reference
+    url: https://martinfowler.com/bliki/PresentationDomainDataLayering.html
+  vertical:
+    title: Vertical Slice Architecture
+    kind: technical reference
+    url: https://www.jimmybogard.com/vertical-slice-architecture/
+  sandbox:
+    title: Run-Time Loadable Extensions
+    kind: technical reference
+    url: https://www.sqlite.org/loadext.html
+  plugins:
+    title: Extension Host
+    kind: technical reference
+    url: https://code.visualstudio.com/api/advanced-topics/extension-host
+  idempotence:
+    title: Making retries safe with idempotent APIs
+    kind: technical reference
+    url: https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/
+  time:
+    title: What is a Workflow Execution?
+    kind: technical reference
+    url: https://docs.temporal.io/workflow-execution
+  replay:
+    title: Event Sourcing pattern
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing
+  storage-engine:
+    title: Database File Format
+    kind: technical reference
+    url: https://www.sqlite.org/fileformat2.html
+  eq:
+    title: RocksDB overview
+    kind: technical reference
+    url: https://github.com/facebook/rocksdb/wiki/RocksDB-Overview
+  coedit:
+    title: 2.3. Replication and conflict model
+    kind: technical reference
+    url: https://docs.couchdb.org/en/stable/replication/conflicts.html
+  locks:
+    title: 13.3. Explicit Locking
+    kind: technical reference
+    url: https://www.postgresql.org/docs/current/explicit-locking.html
+  raft:
+    title: The Raft Consensus Algorithm
+    kind: technical reference
+    url: https://raft.github.io/
+  auth:
+    title: Authentication Cheat Sheet
+    kind: technical reference
+    url: https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+  streamauth:
+    title: OpenID Connect Core 1.0 incorporating errata set 2
+    kind: technical reference
+    url: https://openid.net/specs/openid-connect-core-1_0.html
+  undo:
+    title: Overview of Qt's Undo Framework
+    kind: technical reference
+    url: https://doc.qt.io/qt-6/qundo.html
+  schema:
+    title: Schema Evolution and Compatibility for Schema Registry on Confluent Platform
+    kind: technical reference
+    url: https://docs.confluent.io/platform/current/schema-registry/fundamentals/schema-evolution.html
+  approx:
+    title: 'BigQuery: Optimize query computation using functions'
+    kind: technical reference
+    url: https://cloud.google.com/bigquery/docs/best-practices-performance-functions
+  rag:
+    title: Retrieval augmented generation (RAG) and indexes
+    kind: technical reference
+    url: https://learn.microsoft.com/en-us/azure/ai-foundry/concepts/retrieval-augmented-generation
+  finetune:
+    title: Model optimization workflow
+    kind: technical reference
+    url: https://platform.openai.com/docs/guides/model-optimization
+  lockstep:
+    title: Deterministic Lockstep
+    kind: technical reference
+    url: https://gafferongames.com/post/deterministic_lockstep/
+  games:
+    title: Snapshot Interpolation
+    kind: technical reference
+    url: https://gafferongames.com/post/snapshot_interpolation/
+  webrtc:
+    title: Getting started with peer connections
+    kind: technical reference
+    url: https://webrtc.org/getting-started/peer-connections
+  mediasoup:
+    title: mediasoup design goals
+    kind: technical reference
+    url: https://mediasoup.org/documentation/overview/
+  editor:
+    title: Parsing Expressions
+    kind: technical reference
+    url: https://craftinginterpreters.com/parsing-expressions.html
+  parser:
+    title: Tree-sitter introduction
+    kind: technical reference
+    url: https://tree-sitter.github.io/tree-sitter/
+  file:
+    title: Python os module
+    kind: technical reference
+    url: https://docs.python.org/3/library/os.html
+  hyp:
+    title: Stateful tests
+    kind: technical reference
+    url: https://hypothesis.readthedocs.io/en/latest/stateful.html
+  export:
+    title: pg_dump
+    kind: technical reference
+    url: https://www.postgresql.org/docs/current/app-pgdump.html
+  retire:
+    title: 'RFC 8594: The Sunset HTTP Header Field'
+    kind: technical reference
+    url: https://www.rfc-editor.org/rfc/rfc8594.html
+  commands:
+    title: Creating and packaging command-line tools
+    kind: technical reference
+    url: https://packaging.python.org/en/latest/guides/creating-command-line-tools/
+  eventlog:
+    title: Audit Log
+    kind: technical reference
+    url: https://martinfowler.com/eaaDev/AuditLog.html
+  scientist:
+    title: 'Scientist: compare a control and a candidate'
+    kind: technical reference
+    url: https://github.com/github/scientist
+  polling-rfc:
+    title: RFC 6202, HTTP long polling and streaming
+    kind: primary technical reference
+    url: https://www.rfc-editor.org/rfc/rfc6202.txt
+  pg-select:
+    title: PostgreSQL SELECT locking clause
+    kind: primary technical reference
+    url: https://www.postgresql.org/docs/current/sql-select.html
+  azure-scale:
+    title: Architecture strategies for optimizing scaling and partitioning
+    kind: primary technical reference
+    url: https://learn.microsoft.com/en-us/azure/well-architected/performance-efficiency/scale-partition
+  rails-job:
+    title: Active Job Basics, Transactional Integrity on Jobs
+    kind: primary technical reference
+    url: https://guides.rubyonrails.org/active_job_basics.html
+  slo:
+    title: The Site Reliability Workbook, Implementing SLOs
+    kind: primary technical reference
+    url: https://sre.google/workbook/implementing-slos/
+  reactive-streams:
+    title: Reactive Streams
+    kind: primary technical reference
+    url: https://www.reactive-streams.org/
+  pg-snapshot:
+    title: PostgreSQL File System Level Backup
+    kind: primary technical reference
+    url: https://www.postgresql.org/docs/current/backup-file.html
+  mcp-tools:
+    title: Model Context Protocol, Tools (2025-06-18)
+    kind: protocol specification
+    url: https://modelcontextprotocol.io/specification/2025-06-18/server/tools
+  git-help:
+    title: Git help manual
+    kind: project documentation
+    url: https://git-scm.com/docs/git-help
+  request-reply:
+    title: Enterprise Integration Patterns, Request-Reply
+    kind: pattern authors' guide
+    url: https://www.enterpriseintegrationpatterns.com/patterns/messaging/RequestReply.html
+  erlang-processes:
+    title: Erlang Reference Manual, Processes
+    kind: language reference
+    url: https://www.erlang.org/doc/system/ref_man_processes.html
+  conversation-state:
+    title: OpenAI API, Conversation state
+    kind: provider documentation
+    url: https://developers.openai.com/api/docs/guides/conversation-state
+evidence:
+  schema-discovery: [declared-tools, mcp-tools, Listing Tools]
+  cli-discovery: [shell-manual, git-help, Display help information about Git]
+  request-and-response: [call-return, request-reply, Request-Reply has two participants]
+  process-mailbox: [mailbox, erlang-processes, Adding Messages to the Message Queue]
+  supplied-history: [replay, conversation-state, Manually manage conversation state]
+  native-continuation: [resume-delta, conversation-state, previous_response_id]
+  t3-interface:
+  - declared-tools
+  - article
+  - Step One, MCP example
+  orca-interface:
+  - shell-manual
+  - article
+  - Step One, CLI + Skill example
+  t3-delegation:
+  - call-return
+  - article
+  - The T3 Code Style, RPC Execution Tree
+  orca-messaging:
+  - mailbox
+  - article
+  - The Orca Style, Persistent Mailbox Queue
+  t3-delivery:
+  - outbox
+  - article
+  - State Persistence & Fault Tolerance, before dispatch
+  outbox-duplicates:
+  - outbox
+  - outbox-guide
+  - Solution and Result context
+  orca-stale-results:
+  - attempt-id
+  - article
+  - State Persistence & Fault Tolerance, after dispatch
+  replay-cost:
+  - replay
+  - article
+  - Context Handoff When Switching Models, fresh session example
+  t3-session:
+  - resume-delta
+  - article
+  - Context Handoff When Switching Models, provider thread and cache TTL
+  local-store:
+  - embedded-db
+  - sqlite
+  - Application File Format and High Concurrency
+  shared-store:
+  - server-db
+  - sqlite
+  - Situations Where A Client/Server RDBMS May Work Better
+  client-server:
+  - server-db
+  - postgres
+  - Architectural Fundamentals, client/server model
+  short-request:
+  - inline-request
+  - async-http
+  - Context and problem
+  detached-request:
+  - job-status
+  - async-http
+  - Solution, status endpoint and polling
+  single-deployment-reference:
+  - single-deployment
+  - micro
+  - Monolithic architecture
+  independent-services-reference:
+  - independent-services
+  - micro
+  - Microservice architecture
+  managed-platform-reference:
+  - managed-platform
+  - aws-model
+  - PaaS
+  managed-application-reference:
+  - managed-application
+  - aws-model
+  - SaaS
+  rented-infrastructure-reference:
+  - rented-infrastructure
+  - aws-model
+  - IaaS
+  local-execution-reference:
+  - local-execution
+  - offline
+  - The local data source
+  cloud-execution-reference:
+  - cloud-execution
+  - aws-model
+  - Cloud
+  hybrid-execution-reference:
+  - hybrid-execution
+  - aws-model
+  - Hybrid
+  transaction-script-reference:
+  - transaction-script
+  - fowler
+  - Transaction Script
+  domain-model-reference:
+  - domain-model
+  - fowler
+  - Domain Model
+  direct-dependency-reference:
+  - direct-dependency
+  - hex
+  - outside
+  port-adapter-reference:
+  - port-adapter
+  - hex
+  - adapter
+  release-toggle-reference:
+  - release-toggle
+  - flag
+  - Release Toggles
+  permission-toggle-reference:
+  - permission-toggle
+  - flag
+  - Permissioning Toggles
+  business-capability-reference:
+  - business-capability
+  - micro
+  - Decompose by business capability
+  subdomain-reference:
+  - subdomain
+  - micro
+  - Decompose by subdomain
+  point-to-point-reference:
+  - point-to-point
+  - messaging
+  - Point-to-Point Channel
+  publish-subscribe-reference:
+  - publish-subscribe
+  - messaging
+  - Publish-Subscr. Channel
+  server-sent-events-reference:
+  - server-sent-events
+  - events
+  - Receiving events from the server
+  websocket-reference:
+  - websocket
+  - ws
+  - WebSocket
+  additive-contract-reference:
+  - additive-contract
+  - api
+  - No versioning
+  uri-version-reference:
+  - uri-version
+  - api
+  - URI versioning
+  single-upload-reference:
+  - single-upload
+  - transfer
+  - single operation
+  multipart-upload-reference:
+  - multipart-upload
+  - transfer
+  - Multipart upload process
+  process-manager-reference:
+  - process-manager
+  - messaging
+  - Process Manager
+  event-choreography-reference:
+  - event-choreography
+  - micro
+  - Saga
+  competing-consumers-reference:
+  - competing-consumers
+  - messaging
+  - Competing Consumers
+  scatter-gather-reference:
+  - scatter-gather
+  - messaging
+  - Scatter-Gather
+  bounded-retry-reference:
+  - bounded-retry
+  - retry
+  - Retries and backoff
+  dead-letter-reference:
+  - dead-letter
+  - messaging
+  - Dead Letter Channel
+  relational-model-reference:
+  - relational-model
+  - data
+  - Relational data stores
+  document-model-reference:
+  - document-model
+  - data
+  - Document data stores
+  graph-model-reference:
+  - graph-model
+  - data
+  - Graph data stores
+  btree-index-reference:
+  - btree-index
+  - indexes
+  - B-Tree
+  hash-index-reference:
+  - hash-index
+  - indexes
+  - Hash
+  inverted-index-reference:
+  - inverted-index
+  - indexes
+  - GIN
+  object-store-reference:
+  - object-store
+  - data
+  - Object data stores
+  relational-payload-reference:
+  - relational-payload
+  - data
+  - Relational data stores
+  transaction-store-reference:
+  - transaction-store
+  - data
+  - Relational data stores
+  column-analytics-reference:
+  - column-analytics
+  - duck
+  - columnar
+  optimistic-lock-reference:
+  - optimistic-lock
+  - fowler
+  - Optimistic Offline Lock
+  pessimistic-lock-reference:
+  - pessimistic-lock
+  - fowler
+  - Pessimistic Offline Lock
+  read-committed-reference:
+  - read-committed
+  - isolation
+  - Read Committed Isolation Level
+  serializable-reference:
+  - serializable
+  - isolation
+  - Serializable Isolation Level
+  async-replication-reference:
+  - async-replication
+  - replica
+  - Streaming Replication
+  sync-replication-reference:
+  - sync-replication
+  - replica
+  - Synchronous Replication
+  local-transaction-reference:
+  - local-transaction
+  - atomic
+  - Single File Commit
+  saga-reference:
+  - saga
+  - micro
+  - Saga
+  buffer-work-reference:
+  - buffer-work
+  - azure
+  - Queue-Based Load Leveling
+  shed-load-reference:
+  - shed-load
+  - scale
+  - Criticality
+  retry-budget-reference:
+  - retry-budget
+  - retry
+  - Retries and backoff
+  circuit-breaker-reference:
+  - circuit-breaker
+  - azure
+  - Circuit Breaker
+  cache-aside-reference:
+  - cache-aside
+  - azure
+  - Cache-Aside
+  materialized-view-reference:
+  - materialized-view
+  - azure
+  - Materialized View
+  logical-dump-reference:
+  - logical-dump
+  - backup
+  - SQL Dump
+  continuous-archive-reference:
+  - continuous-archive
+  - backup
+  - Continuous Archiving
+  role-access-reference:
+  - role-access
+  - oauth
+  - RBAC
+  attribute-access-reference:
+  - attribute-access
+  - oauth
+  - Attribute
+  relationship-access-reference:
+  - relationship-access
+  - oauth
+  - Relationship
+  shared-tenant-store-reference:
+  - shared-tenant-store
+  - tenant
+  - Shared multitenant databases and file stores
+  dedicated-tenant-store-reference:
+  - dedicated-tenant-store
+  - tenant
+  - dedicated databases for each tenant
+  minimize-data-reference:
+  - minimize-data
+  - crypt
+  - Minimize the Storage of Sensitive Information
+  encrypt-retained-data-reference:
+  - encrypt-retained-data
+  - crypt
+  - Separation of Keys and Data
+  metric-series-reference:
+  - metric-series
+  - otel
+  - Metrics
+  trace-request-reference:
+  - trace-request
+  - otel
+  - Traces
+  event-logs-reference:
+  - event-logs
+  - otel
+  - Logs
+  static-rendering-reference:
+  - static-rendering
+  - rendering
+  - Static rendering
+  server-rendering-reference:
+  - server-rendering
+  - rendering
+  - Server-side rendering
+  client-rendering-reference:
+  - client-rendering
+  - rendering
+  - Client-side rendering
+  lift-state-reference:
+  - lift-state
+  - react
+  - Sharing state between components
+  reducer-reference:
+  - reducer
+  - react
+  - Extracting state logic into a reducer
+  online-write-reference:
+  - online-write
+  - offline
+  - Online-only writes
+  queued-write-reference:
+  - queued-write
+  - offline
+  - Queued writes
+  local-first-write-reference:
+  - local-first-write
+  - offline
+  - Lazy writes
+  native-control-reference:
+  - native-control
+  - a11y
+  - Unlike HTML input elements
+  custom-widget-reference:
+  - custom-widget
+  - a11y
+  - A role is a promise
+  lexical-search-reference:
+  - lexical-search
+  - search
+  - lexical
+  semantic-search-reference:
+  - semantic-search
+  - search
+  - semantic
+  hybrid-search-reference:
+  - hybrid-search
+  - search
+  - hybrid
+  etl-reference:
+  - etl
+  - cdc
+  - Extract, transform, load
+  elt-reference:
+  - elt
+  - cdc
+  - Extract, load, transform
+  simple-heuristic-reference:
+  - simple-heuristic
+  - rules
+  - launch a product without machine learning
+  learned-model-reference:
+  - learned-model
+  - rules
+  - complex heuristic
+  fixed-ai-workflow-reference:
+  - fixed-ai-workflow
+  - agents
+  - What are agents?
+  tool-agent-reference:
+  - tool-agent
+  - agents
+  - When (and when not) to use agents
+  shadow-model-reference:
+  - shadow-model
+  - shadow
+  - Shadow
+  canary-model-reference:
+  - canary-model
+  - delivery
+  - What Is Canarying?
+  audio-callback-reference:
+  - audio-callback
+  - audio
+  - The Callback I/O Method
+  audio-blocking-reference:
+  - audio-blocking
+  - audio
+  - The Read/Write I/O Method
+  variable-step-reference:
+  - variable-step
+  - timestep
+  - Variable delta time
+  fixed-step-reference:
+  - fixed-step
+  - timestep
+  - Free the physics
+  strip-layout-reference:
+  - strip-layout
+  - tiles
+  - TILED
+  tile-layout-reference:
+  - tile-layout
+  - tiles
+  - TILED
+  test-boot-reference:
+  - test-boot
+  - ota
+  - Boot swap types
+  permanent-boot-reference:
+  - permanent-boot
+  - ota
+  - Boot swap types
+  tree-interpreter-reference:
+  - tree-interpreter
+  - compiler
+  - walk the AST
+  bytecode-vm-reference:
+  - bytecode-vm
+  - compiler
+  - What is bytecode
+  native-code-reference:
+  - native-code
+  - compiler
+  - compile to native code
+  local-build-cache-reference:
+  - local-build-cache
+  - bazel
+  - Disk cache
+  remote-build-cache-reference:
+  - remote-build-cache
+  - bazel
+  - Known issues
+  editor-plugin-reference:
+  - editor-plugin
+  - lsp
+  - How it works
+  language-server-reference:
+  - language-server
+  - lsp
+  - Capabilities
+  paper-prototype-reference:
+  - paper-prototype
+  - prototype
+  - Types of prototype
+  coded-prototype-reference:
+  - coded-prototype
+  - prototype
+  - Using code prototypes
+  microbenchmark-reference:
+  - microbenchmark
+  - benchmark
+  - Good Practices
+  stress-test-reference:
+  - stress-test
+  - testing
+  - Stress test
+  unit-test-reference:
+  - unit-test
+  - testing
+  - Unit tests
+  integration-test-reference:
+  - integration-test
+  - testing
+  - Integration tests
+  disaster-test-reference:
+  - disaster-test
+  - testing
+  - Testing Disaster
+  os-package-reference:
+  - os-package
+  - cli
+  - OS packaging
+  application-bundle-reference:
+  - application-bundle
+  - cli
+  - Application bundles
+  full-rollout-reference:
+  - full-rollout
+  - delivery
+  - A Roll Forward Deployment Versus a Simple Canary Deployment
+  canary-release-reference:
+  - canary-release
+  - delivery
+  - Selecting and Evaluating Metrics
+  coordinated-cutover-reference:
+  - coordinated-cutover
+  - migration
+  - Parallel Change
+  parallel-change-reference:
+  - parallel-change
+  - migration
+  - contract
+  import-library-reference:
+  - import-library
+  - package
+  - import package
+  desktop-bundle-reference:
+  - desktop-bundle
+  - cli
+  - Application bundles
+  service-api-reference:
+  - service-api
+  - api
+  - RESTful web API design concepts
+  technical-layers-reference:
+  - technical-layers
+  - own
+  - Presentation Domain Data Layering
+  vertical-slices-reference:
+  - vertical-slices
+  - vertical
+  - vertical slices
+  in-process-extension-reference:
+  - in-process-extension
+  - sandbox
+  - Loading An Extension
+  extension-host-reference:
+  - extension-host
+  - plugins
+  - Stability and Performance
+  paginated-results-reference:
+  - paginated-results
+  - api
+  - Implement data pagination and filtering
+  partial-response-reference:
+  - partial-response
+  - api
+  - Support partial responses
+  reconcile-result-reference:
+  - reconcile-result
+  - idempotence
+  - Retrying and the potential for undesirable side effects
+  operation-key-reference:
+  - operation-key
+  - idempotence
+  - Same client request ID
+  workflow-history-reference:
+  - workflow-history
+  - time
+  - Replays
+  progress-snapshot-reference:
+  - progress-snapshot
+  - replay
+  - snapshot
+  page-btree-reference:
+  - page-btree
+  - storage-engine
+  - B-tree Pages
+  lsm-engine-reference:
+  - lsm-engine
+  - eq
+  - Compaction Styles
+  state-with-history-reference:
+  - state-with-history
+  - eventlog
+  - How it Works
+  event-sourced-state-reference:
+  - event-sourced-state
+  - replay
+  - Problems and considerations
+  last-write-wins-reference:
+  - last-write-wins
+  - offline
+  - Last write wins
+  explicit-merge-reference:
+  - explicit-merge
+  - coedit
+  - Working with conflicting documents
+  database-advisory-lock-reference:
+  - database-advisory-lock
+  - locks
+  - Advisory Locks
+  replicated-consensus-reference:
+  - replicated-consensus
+  - raft
+  - what is consensus
+  read-replica-reference:
+  - read-replica
+  - replica
+  - Standby Server Operation
+  sharded-data-reference:
+  - sharded-data
+  - azure
+  - Sharding
+  local-authentication-reference:
+  - local-authentication
+  - auth
+  - Implement Secure Password Recovery Mechanism
+  federated-login-reference:
+  - federated-login
+  - streamauth
+  - ID Token Validation
+  undo-command-reference:
+  - undo-command
+  - undo
+  - Command pattern
+  undo-macro-reference:
+  - undo-macro
+  - undo
+  - Command Macros
+  backward-schema-reference:
+  - backward-schema
+  - schema
+  - Backward compatibility
+  forward-schema-reference:
+  - forward-schema
+  - schema
+  - Forward compatibility
+  exact-aggregate-reference:
+  - exact-aggregate
+  - approx
+  - Optimize aggregation functions
+  approximate-aggregate-reference:
+  - approximate-aggregate
+  - approx
+  - Optimize aggregation functions
+  retrieval-augmented-reference:
+  - retrieval-augmented
+  - rag
+  - How does RAG work
+  model-tuning-reference:
+  - model-tuning
+  - finetune
+  - Fine-tune a model
+  deterministic-lockstep-reference:
+  - deterministic-lockstep
+  - lockstep
+  - Networking Inputs
+  snapshot-interpolation-reference:
+  - snapshot-interpolation
+  - games
+  - Snapshot Interpolation
+  peer-media-reference:
+  - peer-media
+  - webrtc
+  - ICE candidates
+  selective-forwarding-reference:
+  - selective-forwarding
+  - mediasoup
+  - Selective Forwarding Unit
+  incremental-parser-reference:
+  - incremental-parser
+  - parser
+  - incremental parsing library
+  atomic-replace-reference:
+  - atomic-replace
+  - file
+  - the renaming will be an atomic operation
+  journaled-commit-reference:
+  - journaled-commit
+  - atomic
+  - Multi-file Commit
+  example-test-reference:
+  - example-test
+  - testing
+  - Unit tests
+  stateful-property-reference:
+  - stateful-property
+  - hyp
+  - Rule-based state machines
+  paired-replay-reference:
+  - paired-replay
+  - testing
+  - Regression tests
+  shadow-traffic-reference:
+  - shadow-traffic
+  - shadow
+  - Shadow
+  text-export-reference:
+  - text-export
+  - export
+  - plain-text
+  archive-export-reference:
+  - archive-export
+  - export
+  - archive formats
+  parallel-interface-reference:
+  - parallel-interface
+  - migration
+  - Parallel Change
+  sunset-notice-reference:
+  - sunset-notice
+  - retire
+  - Sunset HTTP Response Header Field
+  paired-replay-mechanism:
+  - paired-replay
+  - scientist
+  - Controlling comparison
+  command-line-tool-reference:
+  - command-line-tool
+  - commands
+  - Creating the package
+  close-window-once-reference:
+  - close-window-once
+  - beam
+  - discards all subsequent data
+  revise-window-reference:
+  - revise-window
+  - beam
+  - Triggers allow processing of late data
+  full-reparse-reference:
+  - full-reparse
+  - editor
+  - Recursive Descent Parsing
+  plain-file-reference:
+  - plain-file
+  - sqlite
+  - fopen()
+  interval-poll-reference:
+  - interval-poll
+  - async-http
+  - Retry-After
+  long-poll-reference:
+  - long-poll
+  - polling-rfc
+  - The server defers its response
+  guarded-update-reference:
+  - guarded-update
+  - isolation
+  - is re-evaluated
+  repeatable-read-reference:
+  - repeatable-read
+  - isolation
+  - Repeatable Read Isolation Level
+  scale-up-reference:
+  - scale-up
+  - azure-scale
+  - Understand vertical scaling
+  table-module-reference:
+  - table-module
+  - fowler
+  - Table Module
+  database-work-queue-reference:
+  - database-work-queue
+  - pg-select
+  - queue-like table
+  request-timeout-reference:
+  - request-timeout
+  - retry
+  - Timeouts
+  direct-context-reference:
+  - direct-context
+  - finetune
+  - Include relevant context
+  prompt-examples-reference:
+  - prompt-examples
+  - finetune
+  - few-shot
+  client-session-reference:
+  - client-session
+  - fowler
+  - Client Session State
+  server-session-reference:
+  - server-session
+  - fowler
+  - Server Session State
+  database-session-reference:
+  - database-session
+  - fowler
+  - Database Session State
+  service-side-indicator-reference:
+  - service-side-indicator
+  - slo
+  - Load balancer monitoring
+  synthetic-probe-reference:
+  - synthetic-probe
+  - slo
+  - Black-box monitoring
+  client-side-indicator-reference:
+  - client-side-indicator
+  - slo
+  - Client-side instrumentation
+  database-queue-commit:
+  - database-work-queue
+  - rails-job
+  - Transactional Integrity on Jobs
+  guarded-result-write:
+  - attempt-id
+  - isolation
+  - is re-evaluated
+  experiment-toggle-reference:
+  - experiment-toggle
+  - flag
+  - Experiment Toggles
+  ops-toggle-reference:
+  - ops-toggle
+  - flag
+  - Ops Toggles
+  physical-snapshot-reference:
+  - physical-snapshot
+  - pg-snapshot
+  - consistent snapshot
+  backpressure-reference:
+  - backpressure
+  - reactive-streams
+  - non-blocking back pressure

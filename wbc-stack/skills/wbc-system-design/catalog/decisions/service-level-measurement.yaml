@@ -1,0 +1,21 @@
+schema_version: 1
+id: service-level-measurement
+question: Where should we measure success for this user journey?
+comparison: composable
+scope: Define a good event, eligible events, a measurement window and a target with the owner. Compare which failures each
+  observation point misses.
+signals:
+- availability target
+- latency promise
+- SLO
+- user-visible reliability
+options:
+- pattern: service-side-indicator
+  condition: Existing request telemetry covers the agreed service boundary.
+  evidence: service-side-indicator-reference
+- pattern: synthetic-probe
+  condition: The service needs observations even when real traffic is sparse.
+  evidence: synthetic-probe-reference
+- pattern: client-side-indicator
+  condition: The target includes what a user actually sees beyond the server boundary.
+  evidence: client-side-indicator-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: test-oracle
+question: How can a test expose faults across different operation sequences?
+comparison: composable
+scope: Specify what makes an outcome wrong across a sequence. Keep known counterexamples alongside generated sequences.
+signals:
+- model a booking invariant
+- race conditions
+- known bad sequence
+options:
+- pattern: example-test
+  condition: A concrete regression has a reliable oracle.
+  evidence: example-test-reference
+- pattern: stateful-property
+  condition: The failure emerges across combinations of actions.
+  evidence: stateful-property-reference

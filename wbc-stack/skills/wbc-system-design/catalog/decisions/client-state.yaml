@@ -1,0 +1,16 @@
+schema_version: 1
+id: client-state
+question: Who owns state shared by several controls or screens?
+comparison: composable
+scope: Decide who owns each shared value and how transitions are applied. A shared owner may use a reducer.
+signals:
+- forms disagree
+- wizard reset
+- many UI transitions
+options:
+- pattern: lift-state
+  condition: A few related components need one consistent value.
+  evidence: lift-state-reference
+- pattern: reducer
+  condition: Many events update related fields and transitions need testing.
+  evidence: reducer-reference

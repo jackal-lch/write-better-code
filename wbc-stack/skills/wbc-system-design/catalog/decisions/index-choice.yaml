@@ -1,0 +1,21 @@
+schema_version: 1
+id: index-choice
+question: What questions must the index answer?
+comparison: composable
+scope: List the costly predicates and ordering on a measured query. Separate indexes can serve different queries at a write
+  cost.
+signals:
+- date range
+- exact key
+- contains a word
+- index writes
+options:
+- pattern: btree-index
+  condition: Queries need inequalities or sorted results.
+  evidence: btree-index-reference
+- pattern: hash-index
+  condition: Keys are matched by equality alone.
+  evidence: hash-index-reference
+- pattern: inverted-index
+  condition: Queries test membership within composite values.
+  evidence: inverted-index-reference

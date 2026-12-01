@@ -1,0 +1,16 @@
+schema_version: 1
+id: failed-jobs
+question: How should a worker handle a job that keeps failing?
+comparison: composable
+scope: Follow a transient failure and a permanently invalid job. A bounded retry policy needs a terminal disposition.
+signals:
+- poison item
+- missing record
+- retry forever
+options:
+- pattern: bounded-retry
+  condition: An operation can be repeated safely and the fault may clear.
+  evidence: bounded-retry-reference
+- pattern: dead-letter
+  condition: Repeating the same malformed item cannot make progress.
+  evidence: dead-letter-reference

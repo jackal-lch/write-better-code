@@ -1,0 +1,4 @@
+SQLite, Appropriate Uses For SQLite, High Concurrency
+https://www.sqlite.org/whentouse.html
+
+SQLite only supports one writer at a time per database file.

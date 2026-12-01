@@ -17,7 +17,32 @@ Get the example from the WBC Stack source. Installing an individual skill
 copies only that skill. Each repository owns its adopted instructions and can
 review Stack updates before applying them.
 
-## First skill
+## Product and architecture decisions
+
+[WBC System Design](skills/wbc-system-design/SKILL.md) helps a user draft or
+review a PRD or architecture document. For each choice, frame one product
+promise, inspect the baseline and record observable criteria. Challenge the
+simplest design against a credible alternative. Keep the current solution
+when the evidence supports it. The document gate checks frames, inventories,
+prepared assessments, and authority for accepted choices. Delegated decisions
+follow the same checks. Questions include a recommendation and its reason.
+The [area index](skills/wbc-system-design/catalog/areas.yaml) groups questions
+across 15 architecture areas. After `decision.py frame`, use `decision.py areas`, then
+`decision.py list --area <area>` and `decision.py show <topic>` using the
+environment described in the skill. The [research guide](skills/wbc-system-design/references/architecture-research.md)
+maps each area to published work. The gate checks each shortlisted option
+against the same criteria. It accepts named combinations of complementary
+tactics. Uncovered choices require external
+evidence. The [worked example](skills/wbc-system-design/examples/worked.md)
+compares plain files, embedded storage and hosted storage for an offline notebook. The
+[skill evaluation](evaluations/system-design-skill.md) records the observed outcomes and limits.
+
+For consistent use in another project, install this skill and adopt the
+design-document section of [the example instructions](AGENTS.example.md).
+Installation alone leaves invocation to the host. The WBC repository explicitly
+adopts the rule for work on this checkout.
+
+## Recurring defects
 
 [wbc-prevent](skills/wbc-prevent/SKILL.md) investigates
 recurring mistakes and selects a structural or executable prevention. It supports
@@ -41,6 +66,7 @@ It is not an inventory or audit of every personal repository.
 | --- | --- | --- | --- |
 | Apply Go/Rust engineering rules and inspect current evidence | WBC CLI and project-local skill | A concrete missing rule or evidence behavior | Keep in WBC; do not duplicate its rule list here. |
 | Prevent mistakes after repeated corrections | Repository history, review records, types, lint, tests | Independent incidents with a common cause | Start with `wbc-prevent`. Its effectiveness is still to be evaluated in use. |
+| Draft or review design decisions in a PRD or architecture document | Requirements, prior decisions, sources, and pattern catalog | The document proposes or adopts an approach | Use `wbc-system-design` to compare fit, rationale, and status. |
 | Drive a real product to verify a behavior | Existing project tests, CLI/API drivers, browser tools | The required journey cannot be found or reliably driven | Defer a verification skill until a selected project demonstrates this gap. |
 | Maintain a verification map | Source changes and existing executable checks | An actual map or driver has drifted | Defer; there is no selected verification skill to maintain. |
 | Review design consistency | Available EGM review/drift workflows | Requirements and implementation diverge | Reuse when requested; do not create another design-review skill. |
@@ -76,6 +102,10 @@ The existing installer copies only the selected skill into the personal skills
 location. It refuses an existing destination; inspect that installation before
 replacing it. Updates are explicit through the skill installation mechanism,
 not `wbc update` or `wbc install`. No stack installer or CLI is added here.
+
+To select the system design skill instead, use `wbc-system-design` as the name
+and `wbc-stack/skills/wbc-system-design` as the source path. The same name
+substitution applies to the checkout link below.
 
 To use the companion skill only in this checkout, link its source from the
 checkout root:

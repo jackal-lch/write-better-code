@@ -1,0 +1,16 @@
+schema_version: 1
+id: contract-evolution
+question: How can old clients keep working as an API changes?
+comparison: composable
+scope: Name the incompatible change and the oldest live client. An independently versioned interface can still evolve additively.
+signals:
+- mobile client cannot update
+- field meaning
+- public API versions
+options:
+- pattern: additive-contract
+  condition: Existing consumers tolerate additional fields and the meaning stays stable.
+  evidence: additive-contract-reference
+- pattern: uri-version
+  condition: Incompatible behavior must coexist with deployed clients.
+  evidence: uri-version-reference

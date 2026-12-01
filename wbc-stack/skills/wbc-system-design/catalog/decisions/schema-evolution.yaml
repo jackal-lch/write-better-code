@@ -1,0 +1,16 @@
+schema_version: 1
+id: schema-evolution
+question: In which order must readers and writers be upgraded?
+comparison: composable
+scope: Test an old reader with new data and a new reader with retained data. An independent rollout can require both directions.
+signals:
+- replay old records
+- older consumers
+- rolling pipeline upgrades
+options:
+- pattern: backward-schema
+  condition: New consumers must replay older stored data.
+  evidence: backward-schema-reference
+- pattern: forward-schema
+  condition: Deploying all readers first is impractical.
+  evidence: forward-schema-reference

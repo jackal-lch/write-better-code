@@ -1,0 +1,16 @@
+schema_version: 1
+id: repeated-command
+question: How can a caller retry after a lost response?
+comparison: composable
+scope: Follow a lost acknowledgment. A stable operation key can also identify the result a caller later queries.
+signals:
+- charge twice
+- repeated create
+- connection dropped after submit
+options:
+- pattern: reconcile-result
+  condition: A unique existing outcome can be identified reliably.
+  evidence: reconcile-result-reference
+- pattern: operation-key
+  condition: Repeating a side effect would be harmful and client intent is identifiable.
+  evidence: operation-key-reference

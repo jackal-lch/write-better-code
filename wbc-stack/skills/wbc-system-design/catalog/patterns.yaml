@@ -1,0 +1,604 @@
+schema_version: 1
+patterns:
+  declared-tools:
+    approach: Publish action names and parameter shapes to the host.
+    limit: Host integration and tool descriptions add overhead.
+  shell-manual:
+    approach: Document commands for a shell-capable worker to load on demand.
+    limit: Commands must be constructed and parsed correctly.
+  call-return:
+    approach: Assign bounded work and collect the result.
+    limit: Peer questions have to pass through the coordinator.
+  mailbox:
+    approach: Route a message to a named worker and resume it when a reply arrives.
+    limit: The host owns routing and wake-up. Surviving restart requires durable storage.
+  outbox:
+    approach: Commit the dispatch intent alongside business state and deliver it later.
+    limit: Re-delivery is possible. Recording an intent cannot fence a late result.
+  attempt-id:
+    approach: Check the active attempt identity where a result is accepted.
+    limit: Protects only writes whose receiver enforces that check.
+  replay:
+    approach: Create a new session and send recorded history.
+    limit: Content absent from that history is unavailable.
+  resume-delta:
+    approach: Resume the native session and send turns after its saved cursor.
+    limit: Requires a resumable session. Cache lifetime is separate.
+  embedded-db:
+    approach: Store relational data in an application-local database file.
+    limit: Concurrent writes serialize. Check file access and ownership.
+  server-db:
+    approach: Send requests to a database service that owns the data.
+    limit: Requires connectivity and a service to operate or purchase.
+  inline-request:
+    approach: Return the completed result in the original request.
+    limit: The caller must wait and handle an uncertain result if the connection drops.
+  job-status:
+    approach: Accept a job and expose a separate way to retrieve progress and the result.
+    limit: The service must own job state and define expiry and recovery.
+  single-deployment:
+    approach: Ship one program with internal modules.
+    limit: Scaling or deploying one module also moves its peers.
+  independent-services:
+    approach: Deploy services behind explicit contracts.
+    limit: Cross-service calls add compatibility and failure handling.
+  managed-platform:
+    approach: Deploy application code to a managed runtime.
+    limit: Provider runtime restrictions and outages affect the service.
+  managed-application:
+    approach: Subscribe to a complete hosted application.
+    limit: Customization, portability and recovery depend on the service contract.
+  rented-infrastructure:
+    approach: Operate the software stack on rented compute.
+    limit: The owner maintains runtime updates, availability and recovery.
+  local-execution:
+    approach: Compute against data held on the device.
+    limit: Device capacity limits work and shared state needs reconciliation.
+  cloud-execution:
+    approach: Run work on centrally provisioned compute.
+    limit: Network loss interrupts access to remote processing.
+  hybrid-execution:
+    approach: Split responsibilities between local infrastructure and cloud services.
+    limit: The boundary needs connectivity, synchronization and operational ownership.
+  transaction-script:
+    approach: Implement each business operation as a procedure.
+    limit: Repeated rules can diverge across scripts.
+  domain-model:
+    approach: Put related behavior and data in domain objects.
+    limit: Modeling introduces concepts that simple CRUD may not need.
+  direct-dependency:
+    approach: Let the use case invoke the concrete interface.
+    limit: Changing the interface reaches its callers.
+  port-adapter:
+    approach: Give the application a purpose-specific port and translate in an adapter.
+    limit: Each mapping needs tests and may conceal real semantic differences.
+  release-toggle:
+    approach: Select a code path to control rollout.
+    limit: Retire temporary paths and test both states.
+  permission-toggle:
+    approach: Maintain a permission-based choice for entitled users.
+    limit: Authorization and tests must cover every applicable path.
+  business-capability:
+    approach: Group operations that deliver one business capability.
+    limit: Interdependent functions still require coordination.
+  subdomain:
+    approach: Separate areas with distinct models and terminology.
+    limit: Translation and ownership across boundaries require care.
+  point-to-point:
+    approach: Route one message to one consumer of a channel.
+    limit: Retries still require safe duplicate handling.
+  publish-subscribe:
+    approach: Make a copy available to each subscription.
+    limit: Track each subscriber's delivery, lag and recovery.
+  server-sent-events:
+    approach: Deliver a server-originated stream to a browser.
+    limit: The stream is one-way and reconnect behavior needs planning.
+  websocket:
+    approach: Maintain a bidirectional message connection.
+    limit: The application owns session recovery and flow control.
+  additive-contract:
+    approach: Extend a compatible representation with optional data.
+    limit: A semantic change under an old field can silently break clients.
+  uri-version:
+    approach: Expose a new API version through a distinct URI.
+    limit: Maintain multiple contracts and plan retirement.
+  single-upload:
+    approach: Send the object in one operation.
+    limit: Failure near the end can repeat the whole transfer.
+  multipart-upload:
+    approach: Track independently uploaded parts and complete them as one object.
+    limit: Track part identities and abort abandoned uploads.
+  process-manager:
+    approach: Track state and issue commands from a coordinator.
+    limit: The coordinator must persist state and recover interrupted work.
+  event-choreography:
+    approach: Have participants react to events from other steps.
+    limit: End-to-end progress and compensation become harder to trace.
+  competing-consumers:
+    approach: Let interchangeable workers pull from a common channel.
+    limit: Ordering and duplicate handling require explicit policy.
+  scatter-gather:
+    approach: Send requests to several recipients and aggregate their replies.
+    limit: Define timeouts and what an incomplete aggregate means.
+  bounded-retry:
+    approach: Retry transient failures with a finite budget and increasing delays.
+    limit: Retries consume capacity and can repeat side effects.
+  dead-letter:
+    approach: Isolate undeliverable work with diagnostic context.
+    limit: An operator must inspect and safely redrive or dispose of it.
+  relational-model:
+    approach: Represent entities and constraints in related tables.
+    limit: Design schemas and indexes for evolving access paths.
+  document-model:
+    approach: Store a related aggregate as a document.
+    limit: Cross-document invariants and repeated data need care.
+  graph-model:
+    approach: Represent relationships as edges and traverse them.
+    limit: Simple aggregate reads may gain little from graph operations.
+  btree-index:
+    approach: Keep sorted keys for equality, ranges and ordered retrieval.
+    limit: Maintaining the index adds work to writes.
+  hash-index:
+    approach: Index hashes for equality lookups.
+    limit: The index cannot answer range queries.
+  inverted-index:
+    approach: Map component values to the rows containing them.
+    limit: Updates may touch multiple index entries per row.
+  object-store:
+    approach: Store payloads as independently addressed objects.
+    limit: A separate metadata store needs reconciliation on partial updates.
+  relational-payload:
+    approach: Store the asset with transactional metadata in the relational store.
+    limit: Large payloads grow backups and can compete with routine queries.
+  transaction-store:
+    approach: Keep operational updates and small lookups in the existing transactional store.
+    limit: Long scans can compete with user-facing work.
+  column-analytics:
+    approach: Use a column-oriented analytical engine for large scans and aggregates.
+    limit: Keeping a separate analytical copy introduces data movement and lag.
+  optimistic-lock:
+    approach: Validate the original version before committing an update.
+    limit: The user may discover a conflict after doing work.
+  pessimistic-lock:
+    approach: Reserve access before allowing a conflicting change.
+    limit: Lock holders can block others and need a release policy.
+  read-committed:
+    approach: Read committed data at each statement boundary.
+    limit: A sequence can observe changes made by concurrent transactions.
+  serializable:
+    approach: Ask the database to enforce an outcome equivalent to serial execution.
+    limit: Handle aborted transactions by retrying the whole operation safely.
+  async-replication:
+    approach: Acknowledge locally and propagate changes afterward.
+    limit: Failover can lose recently acknowledged writes.
+  sync-replication:
+    approach: Wait for the configured replication acknowledgement before commit returns.
+    limit: A slow or unavailable required replica affects commit latency or availability.
+  local-transaction:
+    approach: Keep changes that share an invariant inside one transactional boundary.
+    limit: The participants share that boundary and its availability.
+  saga:
+    approach: Coordinate local transactions with explicit compensating actions.
+    limit: Intermediate states are visible and some effects require manual recovery.
+  buffer-work:
+    approach: Put deferrable tasks into a bounded queue.
+    limit: Sustained overload grows lag until work is rejected or expires.
+  shed-load:
+    approach: Reject or drop lower-priority work before resources are exhausted.
+    limit: Callers must understand rejection and retry within limits.
+  retry-budget:
+    approach: Set a deadline and retry transient repeatable operations with backoff and jitter.
+    limit: Retries amplify load and may repeat an uncertain side effect.
+  circuit-breaker:
+    approach: Stop sending requests temporarily after repeated failures.
+    limit: Recovery probes and fallback behavior need calibration.
+  cache-aside:
+    approach: Fill a cache on a miss and read it on subsequent requests.
+    limit: Invalidation and cache misses complicate load and freshness.
+  materialized-view:
+    approach: Precompute a read model for a known query.
+    limit: Refreshes consume capacity and may expose delayed results.
+  logical-dump:
+    approach: Periodically export logical database contents for restoration.
+    limit: Changes since the dump require another recovery source.
+  continuous-archive:
+    approach: Combine a base backup with archived changes for point-in-time recovery.
+    limit: Retain a complete log chain and rehearse restoration.
+  role-access:
+    approach: Grant permissions through stable roles.
+    limit: Per-object exceptions lead to extra rules or too many roles.
+  attribute-access:
+    approach: Evaluate user, resource and environmental attributes.
+    limit: Attribute integrity and policy tests become critical.
+  relationship-access:
+    approach: Check the caller's relationship to the specific object.
+    limit: Revocation and graph changes must propagate correctly.
+  shared-tenant-store:
+    approach: Keep tenants in shared storage with enforced tenant boundaries.
+    limit: Every access path must preserve isolation and resource limits.
+  dedicated-tenant-store:
+    approach: Give each tenant an independent database.
+    limit: Provisioning and upgrades scale with the number of tenants.
+  minimize-data:
+    approach: Avoid collecting or retaining unnecessary sensitive fields.
+    limit: Later analysis cannot recover data never collected.
+  encrypt-retained-data:
+    approach: Encrypt necessary recoverable fields and manage keys separately.
+    limit: Key loss, compromise and rotation become operational concerns.
+  metric-series:
+    approach: Aggregate measurements over time.
+    limit: Aggregates discard individual execution detail.
+  trace-request:
+    approach: Follow causally related spans through an operation.
+    limit: Sampling and context propagation determine what remains visible.
+  event-logs:
+    approach: Store structured records of individual events.
+    limit: Retention, sensitive fields and search costs need limits.
+  static-rendering:
+    approach: Build HTML before the request arrives.
+    limit: Fresh or personalized data needs another path.
+  server-rendering:
+    approach: Render HTML for the incoming request.
+    limit: Rendering work adds server cost and latency.
+  client-rendering:
+    approach: Send code and construct the interface on the device.
+    limit: Initial loading and execution can delay useful content.
+  lift-state:
+    approach: Put shared state in the nearest common owner and pass it to children.
+    limit: Deep trees can require repetitive wiring.
+  reducer:
+    approach: Express related changes as actions applied by a state reducer.
+    limit: Actions and transition logic add structure for small screens.
+  online-write:
+    approach: Require server success before confirming the action.
+    limit: A disconnected user must wait.
+  queued-write:
+    approach: Keep work locally for retry when the network returns.
+    limit: Handle retries, expiry and rejection after reconnect.
+  local-first-write:
+    approach: Update local state immediately and reconcile with the network later.
+    limit: Reconciliation may alter what the user saw locally.
+  native-control:
+    approach: Use native semantic elements for supported interactions.
+    limit: Custom behavior and styling can be constrained.
+  custom-widget:
+    approach: Supply roles, focus handling, keyboard behavior and state for a custom widget.
+    limit: The author owns the interaction contract and assistive-technology testing.
+  lexical-search:
+    approach: Rank documents by matching indexed terms.
+    limit: Different vocabulary can hide a relevant result.
+  semantic-search:
+    approach: Compare representations of the query and indexed material.
+    limit: Evaluate exact-match misses, model cost and index updates.
+  hybrid-search:
+    approach: Combine lexical and semantic result sets.
+    limit: Fusion and ranking need evaluation against representative judgments.
+  etl:
+    approach: Clean and transform records before loading the analytical target.
+    limit: Revised transformations may require rereading source data.
+  elt:
+    approach: Load source data first and transform it inside the analytical store.
+    limit: Govern raw access, retention and compute cost.
+  simple-heuristic:
+    approach: Apply a clear rule and measure its outcomes.
+    limit: Hand-written exceptions can become hard to maintain.
+  learned-model:
+    approach: Fit a model to representative examples and evaluate it against the baseline.
+    limit: Data quality, feedback and monitoring become ongoing responsibilities.
+  fixed-ai-workflow:
+    approach: Route model calls and tools through predefined code paths.
+    limit: Unanticipated paths require changes to the workflow.
+  tool-agent:
+    approach: Let a model choose tools and subsequent steps using observed results.
+    limit: Bound cost, errors and side effects and evaluate on actual tasks.
+  shadow-model:
+    approach: Send copies of live requests to a candidate and discard its responses.
+    limit: Duplicate compute costs money and downstream effects need isolation.
+  canary-model:
+    approach: Give a limited share of live traffic to the candidate and observe outcomes.
+    limit: Some users experience errors and rollback needs a clear trigger.
+  audio-callback:
+    approach: Fill or consume device buffers in a time-critical callback.
+    limit: Blocking or unpredictable work can interrupt the stream.
+  audio-blocking:
+    approach: Read or write buffers from an application-controlled thread.
+    limit: The application must keep up and may need more latency headroom.
+  variable-step:
+    approach: Advance by elapsed wall-clock time each frame.
+    limit: Long steps can make simulation unstable and outcomes frame-dependent.
+  fixed-step:
+    approach: Advance in fixed increments and interpolate the displayed state.
+    limit: Catch-up work needs headroom or a limit.
+  strip-layout:
+    approach: Store image data in sequential strips.
+    limit: A small spatial window may still read wide strips.
+  tile-layout:
+    approach: Store independently accessible rectangular tiles and add overviews for zoom levels.
+    limit: Tile sizing and overview generation add storage and preparation work.
+  test-boot:
+    approach: Boot the candidate provisionally and confirm only after health checks.
+    limit: Reserve space and implement confirmation and rollback handling.
+  permanent-boot:
+    approach: Select a verified candidate for permanent activation.
+    limit: A bad but valid image can require that separate recovery path.
+  tree-interpreter:
+    approach: Execute a parsed syntax tree directly.
+    limit: Tree walking adds dispatch and memory overhead.
+  bytecode-vm:
+    approach: Compile to compact instructions interpreted by a virtual machine.
+    limit: Maintain an instruction format, compiler and runtime.
+  native-code:
+    approach: Compile to machine instructions for the target.
+    limit: Code generation and platform support become more complex.
+  local-build-cache:
+    approach: Reuse outputs retained on the builder or local disk.
+    limit: A fresh machine has no local result to reuse.
+  remote-build-cache:
+    approach: Share content-addressed outputs across builders.
+    limit: Undeclared inputs or untrusted writers can contaminate shared results.
+  editor-plugin:
+    approach: Implement analysis or call it directly inside one editor's integration.
+    limit: Supporting another editor can duplicate analysis or glue code.
+  language-server:
+    approach: Put shared analysis behind a language-server protocol.
+    limit: Negotiate capabilities and keep document versions synchronized.
+  paper-prototype:
+    approach: Test a sketch or low-fidelity sequence with intended users.
+    limit: Timing and realistic interaction cannot be measured reliably.
+  coded-prototype:
+    approach: Exercise an interactive version of the uncertain behavior.
+    limit: Building fidelity costs time and disposable code may look production-ready.
+  microbenchmark:
+    approach: Measure an isolated operation with controlled inputs in a representative runtime.
+    limit: An isolated timing cannot establish end-to-end capacity.
+  stress-test:
+    approach: Drive the system toward its limits while observing degradation.
+    limit: Representative traffic and an isolated test environment cost effort.
+  unit-test:
+    approach: Exercise the smallest behavior that can demonstrate the invariant.
+    limit: Passing in isolation cannot establish cross-component compatibility.
+  integration-test:
+    approach: Run interacting components through their real contract.
+    limit: More setup and failure diagnosis than a local check.
+  disaster-test:
+    approach: Exercise the recovery procedure from an induced failure.
+    limit: Needs a safe environment and an independently checked restored outcome.
+  os-package:
+    approach: Publish artifacts through a target system's packaging mechanism.
+    limit: Each platform can impose different formats and policies.
+  application-bundle:
+    approach: Bundle application code and runtime dependencies for the target.
+    limit: Build, update and test a bundle for each target.
+  full-rollout:
+    approach: Replace the previous release without an evaluation cohort.
+    limit: A regression can affect the full population before detection.
+  canary-release:
+    approach: Expose a limited group, compare health and expand only on evidence.
+    limit: Choose comparable populations, thresholds and a reliable rollback.
+  coordinated-cutover:
+    approach: Change the producer and all affected consumers together.
+    limit: A missed caller or failed rollback can break the contract.
+  parallel-change:
+    approach: Add the new representation, migrate consumers, then remove the old one.
+    limit: Support both forms until evidence shows old use has ended.
+  import-library:
+    approach: Expose application behavior through an importable package.
+    limit: Consumers must resolve compatible versions and deploy updates.
+  desktop-bundle:
+    approach: Deliver a runnable application with its dependencies bundled.
+    limit: Produce and update bundles for supported operating systems.
+  service-api:
+    approach: Run the capability behind a network interface.
+    limit: The service owns deployment, latency, access control and availability.
+  technical-layers:
+    approach: Group presentation, domain logic and data access by responsibility.
+    limit: A feature may require changes in several layers.
+  vertical-slices:
+    approach: Group code around a request or feature's change path.
+    limit: Extract common invariants when several slices need them.
+  in-process-extension:
+    approach: Load or link an extension into the application process.
+    limit: The host shares its failure and trust boundary with the extension.
+  extension-host:
+    approach: Run extension logic in a separately managed host.
+    limit: An IPC contract and lifecycle are required. Process separation alone does not enforce a permission policy.
+  paginated-results:
+    approach: Split a collection into bounded pages with continuation rules.
+    limit: Define ordering and behavior while the collection changes.
+  partial-response:
+    approach: Return selected fields from the requested resources.
+    limit: More response shapes complicate validation and caching.
+  reconcile-result:
+    approach: Inspect downstream state to find out whether the first attempt succeeded.
+    limit: A lookup can be ambiguous when identical actions are legitimate.
+  operation-key:
+    approach: Attach a caller-chosen identifier to the logical request and recognize retries.
+    limit: Store outcomes and define expiry and reuse with changed parameters.
+  workflow-history:
+    approach: Replay recorded workflow events to reconstruct execution state.
+    limit: Replay requires compatible deterministic workflow logic.
+  progress-snapshot:
+    approach: Save periodic derived state and resume from a checkpoint plus subsequent history.
+    limit: A snapshot needs matching history and schema versions.
+  page-btree:
+    approach: Keep ordered keys and records in a paged tree.
+    limit: Page splits, recovery and caching determine write costs.
+  lsm-engine:
+    approach: Buffer writes in memory, flush sorted tables and compact them.
+    limit: Tune amplification, stalls and background resource use.
+  state-with-history:
+    approach: Store current business state with a separate history of important changes.
+    limit: History completeness and consistency with state need explicit enforcement.
+  event-sourced-state:
+    approach: Store the event sequence and derive current state by replay or projection.
+    limit: Events evolve over time and replay, migration and privacy require design.
+  last-write-wins:
+    approach: Choose a winning value using an agreed version or timestamp rule.
+    limit: A legitimate concurrent change can disappear from the visible state.
+  explicit-merge:
+    approach: Retain conflicting revisions and resolve them using domain rules or user review.
+    limit: The UI and data model must represent unresolved conflicts.
+  database-advisory-lock:
+    approach: Use an existing database lock to serialize cooperating clients.
+    limit: Protect remote side effects separately and handle session loss.
+  replicated-consensus:
+    approach: Use an established quorum-backed state machine for coordination.
+    limit: A majority and durable logs are needed for progress and recovery.
+  read-replica:
+    approach: Offload eligible reads to replicas.
+    limit: Writes still meet at the primary and stale reads affect user promises.
+  sharded-data:
+    approach: Partition data across nodes by a key chosen for the workload.
+    limit: Rebalancing, hot keys and cross-partition operations add complexity.
+  local-authentication:
+    approach: Manage proof of identity, credential recovery and session integration within the application.
+    limit: The team owns secure verification, recovery and abuse handling.
+  federated-login:
+    approach: Verify an identity assertion from a trusted identity provider.
+    limit: Validate issuer and audience and define account linking and failure recovery.
+  undo-command:
+    approach: Record an edit with forward and reverse behavior.
+    limit: Store the prior data needed to undo and define history limits.
+  undo-macro:
+    approach: Group a sequence of reversible commands as one undo operation.
+    limit: Define transaction boundaries so partial edits cannot leave history inconsistent.
+  backward-schema:
+    approach: Require a new reader to read data written with previous schemas.
+    limit: Check transitive compatibility when long histories must remain readable.
+  forward-schema:
+    approach: Require old readers to tolerate data from a newer writer.
+    limit: Writers must stay within the changes older readers tolerate.
+  exact-aggregate:
+    approach: Compute a full distinct count or exact statistic.
+    limit: High-cardinality aggregation can be expensive.
+  approximate-aggregate:
+    approach: Use an approximate cardinality or quantile function with a documented error model.
+    limit: Approximate figures cannot substitute for exact entitlements or billing.
+  retrieval-augmented:
+    approach: Retrieve authorized source material per request and ground the answer in it.
+    limit: Index freshness, retrieval misses and access filtering affect the result.
+  model-tuning:
+    approach: Train on representative examples to improve a measured behavior.
+    limit: Requires training and evaluation; learned weights do not provide a current fact source.
+  deterministic-lockstep:
+    approach: Send inputs and simulate each step consistently across peers.
+    limit: A missing input can delay progress and divergence is difficult to debug.
+  snapshot-interpolation:
+    approach: Send snapshots and interpolate remote movement between known states.
+    limit: Buffering adds latency and packet loss affects smoothness.
+  peer-media:
+    approach: Establish peer connections with signaling and network traversal support.
+    limit: Some networks require relay service and group fan-out can exhaust uplink.
+  selective-forwarding:
+    approach: Forward selected media streams through an SFU.
+    limit: The forwarding service needs bandwidth and clients still decode selected streams.
+  incremental-parser:
+    approach: Reuse a previous syntax tree across edits and tolerate incomplete input.
+    limit: Maintain a grammar and test recovery under partial edits.
+  atomic-replace:
+    approach: Write a temporary file and replace the destination using supported same-filesystem semantics.
+    limit: Multiple paths and crash durability need separate handling.
+  journaled-commit:
+    approach: Record recovery information before publishing changes across the transactional unit.
+    limit: Requires a recovery protocol and explicit storage assumptions.
+  example-test:
+    approach: Reproduce a known sequence and assert the expected observations.
+    limit: Other valid interleavings or inputs can still escape.
+  stateful-property:
+    approach: Generate sequences and check a model or invariant throughout execution.
+    limit: Generators and model assumptions can miss realistic states.
+  paired-replay:
+    approach: Run old and new behavior against the same captured inputs and compare expected outcomes.
+    limit: An incomplete workload or wrong oracle hides failures.
+  shadow-traffic:
+    approach: Copy live inputs to the candidate while serving the incumbent result.
+    limit: User response to the candidate is unobserved and execution costs increase.
+  text-export:
+    approach: Produce a documented text or SQL dump.
+    limit: Plain scripts can limit selective or parallel restore.
+  archive-export:
+    approach: Produce an archive with a matching selective restore tool.
+    limit: Recovery depends on compatible tools and tested versions.
+  parallel-interface:
+    approach: Keep the old contract working while consumers migrate to the replacement.
+    limit: The service maintains both behaviors and tracks remaining use.
+  sunset-notice:
+    approach: Communicate a planned retirement time on affected resources.
+    limit: A notice does not show that clients received it or can migrate.
+  command-line-tool:
+    approach: Expose an installed command with stable input, output and exit behavior.
+    limit: Scripts rely on backward-compatible arguments and each environment needs a runnable installation.
+  close-window-once:
+    approach: Publish a final total when the watermark passes the window and discard later events for that window.
+    limit: Delayed events can be missing even when their timestamps fall inside the window.
+  revise-window:
+    approach: Publish on time or early and issue corrections for events arriving within an allowed lateness interval.
+    limit: Retain window state and tell downstream consumers how to replace or accumulate revisions. Define what
+      happens after expiry.
+  full-reparse:
+    approach: Run a complete parse of the current input each time syntax is requested.
+    limit: Work repeats even when a small region changes. Partial-input recovery still needs design.
+  plain-file:
+    approach: Write a documented file format owned by one application.
+    limit: The application owns safe replacement, format upgrades and any indexes.
+  interval-poll:
+    approach: Read the latest status on a timer over ordinary HTTP.
+    limit: The interval limits freshness and idle clients still make requests.
+  long-poll:
+    approach: Hold one read until data arrives or the wait expires, then reconnect.
+    limit: Each open client consumes a pending request. Clients must handle timeouts and gaps.
+  guarded-update:
+    approach: Apply a change in one database statement whose predicate tests the business precondition. Inspect the affected
+      row count.
+    limit: The predicate must cover the invariant. A rule across several rows may need a stronger transaction.
+  repeatable-read:
+    approach: Read from a stable transaction snapshot using the documented semantics of the chosen engine.
+    limit: PostgreSQL can still admit write skew at this level. Concurrent updates can require a retry.
+  scale-up:
+    approach: Increase the capacity of the constrained resource on the current node.
+    limit: One machine has a size ceiling and remains a failure boundary. Resizing may interrupt service.
+  table-module:
+    approach: Group business operations by table or view. Operate on record sets.
+    limit: Rules that span several tables need coordination between modules.
+  database-work-queue:
+    approach: Commit the job in the same database transaction as the business change. Workers claim ready rows from that table.
+    limit: Polling and claims consume database capacity. Worker death needs recovery. Repeated side effects still need protection.
+  request-timeout:
+    approach: Bound how long a caller waits on a remote operation. Include connection setup in the budget.
+    limit: A timed-out operation may already have taken effect. A short limit can reject healthy slow calls.
+  direct-context:
+    approach: Supply the current authorized document or excerpt directly with the question.
+    limit: Large inputs increase token cost. The caller must select the right version and stay within the context limit.
+  prompt-examples:
+    approach: Supply instructions and representative input-output examples at inference time.
+    limit: Examples consume input space and performance can vary with the model version.
+  client-session:
+    approach: Carry the session data with the client between requests.
+    limit: Payload size and tampering matter. Protect sensitive data and validate what the client returns.
+  server-session:
+    approach: Keep the transient session in a server-owned session service or process.
+    limit: Process-local data can be lost. A shared session service adds a dependency.
+  database-session:
+    approach: Persist session data in a database with an expiry policy.
+    limit: Frequent reads, writes and cleanup consume database capacity.
+  service-side-indicator:
+    approach: Count good and eligible events at the service or load balancer.
+    limit: Failures before the observation point can be invisible.
+  synthetic-probe:
+    approach: Exercise a representative journey on a schedule from a controlled client.
+    limit: Probe geography, data and timing can differ from real users.
+  client-side-indicator:
+    approach: Measure the outcome on actual clients and report the observations.
+    limit: Missing reports and client coverage can bias the result.
+  experiment-toggle:
+    approach: Assign users consistently to variants and compare a defined outcome.
+    limit: Changing assignment or exposure mid-trial can bias the comparison.
+  ops-toggle:
+    approach: Let an operator disable or degrade an optional feature without a release.
+    limit: Both paths need to work during an incident. Flag state needs a clear owner.
+  physical-snapshot:
+    approach: Capture a consistent physical image of the database and required logs. Verify recovery on a separate instance.
+    limit: All required volumes must be consistent together. Restore granularity depends on the engine and snapshot boundary.
+  backpressure:
+    approach: Let the downstream consumer signal how much work it can accept. Slow production when demand runs out.
+    limit: The producer must honor demand. Uncontrollable sources need another overload policy.

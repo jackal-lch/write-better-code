@@ -1,0 +1,19 @@
+schema_version: 1
+id: execution-location
+question: Where must the work run when connectivity or data movement matters?
+comparison: alternatives
+scope: Trace one operation with the network disconnected. Include where the input starts and whether it may leave the device.
+signals:
+- private device
+- unreliable internet
+- shared computation
+options:
+- pattern: local-execution
+  condition: The user must work while disconnected.
+  evidence: local-execution-reference
+- pattern: cloud-execution
+  condition: Requests can reach a service and centralized capacity or data matters.
+  evidence: cloud-execution-reference
+- pattern: hybrid-execution
+  condition: Some data or work must stay local while other parts benefit from remote capacity.
+  evidence: hybrid-execution-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: model-behavior
+question: How should the model learn a stable task format or behavior?
+comparison: alternatives
+scope: Use the same held-out examples and target behavior. Ground changing facts separately with model-knowledge.
+signals:
+- stable style
+- consistent output format
+- training examples
+options:
+- pattern: prompt-examples
+  condition: A small set of examples may meet the target and labeled data for training is scarce.
+  evidence: prompt-examples-reference
+- pattern: model-tuning
+  condition: Prompt examples fall short on held-out cases, labeled examples exist, and the team can train and maintain the selected model.
+  evidence: model-tuning-reference

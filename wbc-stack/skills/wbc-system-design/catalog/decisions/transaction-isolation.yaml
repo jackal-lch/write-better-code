@@ -1,0 +1,19 @@
+schema_version: 1
+id: transaction-isolation
+question: Which anomalies may a multi-record operation tolerate?
+comparison: alternatives
+scope: Name the forbidden concurrent history. Verify the specific engine's behavior and the application's retry path.
+signals:
+- write skew
+- inconsistent totals
+- doctors on duty
+options:
+- pattern: read-committed
+  condition: Rules depend on simple operations and later statements may see newer data.
+  evidence: read-committed-reference
+- pattern: serializable
+  condition: Concurrent operations could otherwise break a cross-record rule.
+  evidence: serializable-reference
+- pattern: repeatable-read
+  condition: A report needs a consistent snapshot or a write rule tolerates the anomalies that remain.
+  evidence: repeatable-read-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: model-evaluation
+question: How can a replacement model be tried before it drives outcomes?
+comparison: composable
+scope: Separate observing predictions from exposing users to their effects. A shadow run can precede a canary.
+signals:
+- compare responses
+- production request distribution
+- user impact
+options:
+- pattern: shadow-model
+  condition: Production inputs matter but users should get the incumbent response.
+  evidence: shadow-model-reference
+- pattern: canary-model
+  condition: User-visible effects must be measured under controlled exposure.
+  evidence: canary-model-reference

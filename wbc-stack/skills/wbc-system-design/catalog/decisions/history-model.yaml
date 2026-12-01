@@ -1,0 +1,16 @@
+schema_version: 1
+id: history-model
+question: Which data is authoritative when reconstructing past behavior?
+comparison: alternatives
+scope: Decide which durable record can rebuild current state. Derived audit records have a different recovery role.
+signals:
+- audit changes
+- reconstruct balance
+- replay past states
+options:
+- pattern: state-with-history
+  condition: Current queries dominate and only specified events need auditing.
+  evidence: state-with-history-reference
+- pattern: event-sourced-state
+  condition: The complete sequence is a business asset and must reproduce state.
+  evidence: event-sourced-state-reference

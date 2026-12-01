@@ -1,0 +1,20 @@
+schema_version: 1
+id: correctness-evidence
+question: Which boundary must a correctness check exercise?
+comparison: composable
+scope: Name the defect and the boundary where it becomes observable. Add checks at different boundaries when they expose different
+  defects.
+signals:
+- component regression
+- incompatible services
+- recovery drill
+options:
+- pattern: unit-test
+  condition: The rule is local and dependencies can be controlled faithfully.
+  evidence: unit-test-reference
+- pattern: integration-test
+  condition: The failure depends on data, protocol or state at a boundary.
+  evidence: integration-test-reference
+- pattern: disaster-test
+  condition: The decision promises that data or service can actually be restored.
+  evidence: disaster-test-reference

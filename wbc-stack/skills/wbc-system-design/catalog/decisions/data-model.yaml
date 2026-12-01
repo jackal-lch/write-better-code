@@ -1,0 +1,20 @@
+schema_version: 1
+id: data-model
+question: Which relationships must common queries follow?
+comparison: alternatives
+scope: Use the relationships and writes of one representative query path. Compare integrity guarantees and query cost.
+signals:
+- join orders
+- traverse friends
+- varied records
+- time series
+options:
+- pattern: relational-model
+  condition: Transactions and joins enforce business rules.
+  evidence: relational-model-reference
+- pattern: document-model
+  condition: Most reads and writes act on a whole aggregate.
+  evidence: document-model-reference
+- pattern: graph-model
+  condition: Variable-depth relationships dominate queries.
+  evidence: graph-model-reference

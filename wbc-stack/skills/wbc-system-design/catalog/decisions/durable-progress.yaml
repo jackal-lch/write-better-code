@@ -1,0 +1,16 @@
+schema_version: 1
+id: durable-progress
+question: How should a multi-step operation resume after process loss?
+comparison: composable
+scope: Define what must survive a crash and the longest acceptable replay. A snapshot can shorten replay of a durable history.
+signals:
+- resume after crash
+- days of work
+- skip completed steps
+options:
+- pattern: workflow-history
+  condition: Timers and external effects must survive turnover of workers.
+  evidence: workflow-history-reference
+- pattern: progress-snapshot
+  condition: Rebuilding everything from the beginning has become expensive.
+  evidence: progress-snapshot-reference

@@ -1,0 +1,17 @@
+schema_version: 1
+id: work-distribution
+question: How should independent tasks share workers?
+comparison: composable
+scope: Distinguish one task claimed by a worker from one request split into many tasks. Workers may compete for the split
+  tasks.
+signals:
+- split a batch
+- parallel work
+- join partial results
+options:
+- pattern: competing-consumers
+  condition: Jobs can finish independently and demand varies.
+  evidence: competing-consumers-reference
+- pattern: scatter-gather
+  condition: One outcome depends on multiple independent partial results.
+  evidence: scatter-gather-reference

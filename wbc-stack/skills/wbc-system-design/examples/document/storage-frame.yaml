@@ -1,0 +1,23 @@
+schema_version: 2
+need: Save and search articles offline across restarts.
+normal_case: One analyst edits a note locally and reopens it after restarting.
+failure_case: If two disconnected laptops confirm conflicting edits, a local file alone cannot reconcile
+  them.
+existing: The prototype loses in-memory notes at exit. It provides no shared writer.
+baseline_status: insufficient
+gap: Closing the prototype loses a note the analyst already saved.
+criteria:
+  offline-save:
+    kind: required
+    test: After Save, close and reopen the app offline. The note must still be searchable.
+  maintenance:
+    kind: preference
+    test: Prefer local queries and durable writes provided by an existing component the developer
+      can operate.
+simplest_design: Save one local notebook document and search its notes in the app. This becomes costly
+  if the app has to implement indexing and safe updates itself.
+project:
+  locator: Example brief, current prototype
+  snapshot: draft.md
+  quote: The current prototype holds notes in memory and loses them at exit.
+  supports: The current design fails the restart scenario.

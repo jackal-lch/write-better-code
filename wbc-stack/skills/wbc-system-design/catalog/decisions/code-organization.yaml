@@ -1,0 +1,16 @@
+schema_version: 1
+id: code-organization
+question: Which code must change together for one feature?
+comparison: composable
+scope: Trace a feature change across files. A feature slice can contain internal layers.
+signals:
+- refund touches six directories
+- shared screen logic
+- maintain feature in one place
+options:
+- pattern: technical-layers
+  condition: Distinct technical responsibilities are stable and reused across workflows.
+  evidence: technical-layers-reference
+- pattern: vertical-slices
+  condition: Changes tend to stay within a user operation.
+  evidence: vertical-slices-reference

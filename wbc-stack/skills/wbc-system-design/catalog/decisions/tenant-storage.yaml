@@ -1,0 +1,16 @@
+schema_version: 1
+id: tenant-storage
+question: How much storage isolation does each customer need?
+comparison: alternatives
+scope: For one tenant tier, compare isolation, restore granularity and the cost of schema changes across tenants.
+signals:
+- customer-specific restore
+- noisy neighbor
+- low cost tenants
+options:
+- pattern: shared-tenant-store
+  condition: Operational simplicity and pooled cost dominate.
+  evidence: shared-tenant-store-reference
+- pattern: dedicated-tenant-store
+  condition: Individual restore, isolation or configuration is required.
+  evidence: dedicated-tenant-store-reference

@@ -17,6 +17,12 @@
   and repair. WBC must not become a launcher or workflow manager.
 - Stay within the PRD scope. Tie each change or experiment to a declared requirement
   and a concrete gap. Prefer existing tools and mechanisms over new subsystems.
+- Use [WBC System Design](wbc-stack/skills/wbc-system-design/SKILL.md) when
+  drafting, revising, or reviewing product and architecture documents. Check
+  each design choice through the document gate, including delegated choices.
+  Give a recommendation and reason whenever asking the user to decide.
+  Require the final gate before reporting all choices settled. During implementation, follow the
+  accepted design and reopen choices whose assumptions change.
 - Reference projects and experiments do not authorize new product responsibilities.
   Do not add mandatory TDD, general write interception, reviewer swarms, application
   QA infrastructure, or merge/release automation as inferred requirements.

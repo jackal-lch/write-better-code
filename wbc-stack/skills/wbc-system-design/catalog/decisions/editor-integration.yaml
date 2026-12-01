@@ -1,0 +1,16 @@
+schema_version: 1
+id: editor-integration
+question: How should editors access language intelligence?
+comparison: composable
+scope: Define the editor-specific UI and the reusable language service. An editor extension can be the language server's client.
+signals:
+- autocomplete in many editors
+- duplicate IDE plugins
+- native integration
+options:
+- pattern: editor-plugin
+  condition: One editor has unique capabilities and is the only supported target.
+  evidence: editor-plugin-reference
+- pattern: language-server
+  condition: Several editors need the same definitions, completions or diagnostics.
+  evidence: language-server-reference

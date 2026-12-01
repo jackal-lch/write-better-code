@@ -1,0 +1,19 @@
+schema_version: 1
+id: page-rendering
+question: When should the first usable page be generated?
+comparison: alternatives
+scope: For one route, trace the first usable screen and later interaction. Establish how fresh the first response must be.
+signals:
+- slow first paint
+- public pages
+- personalized dashboard
+options:
+- pattern: static-rendering
+  condition: Content can be published on a build or refresh schedule.
+  evidence: static-rendering-reference
+- pattern: server-rendering
+  condition: Fresh or personalized content should be available in the initial response.
+  evidence: server-rendering-reference
+- pattern: client-rendering
+  condition: Rich interaction dominates and the device can afford startup work.
+  evidence: client-rendering-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: rollout
+question: How much traffic can a new release affect before evaluation?
+comparison: alternatives
+scope: For one release, define how much traffic may see a defect before detection and how the previous version is restored.
+signals:
+- production release
+- verify before rollout
+- rollback quickly
+options:
+- pattern: full-rollout
+  condition: Deployment is small, reversible and the exposure cost is acceptable.
+  evidence: full-rollout-reference
+- pattern: canary-release
+  condition: Representative early signals can detect meaningful regressions.
+  evidence: canary-release-reference

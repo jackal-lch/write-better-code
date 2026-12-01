@@ -1,0 +1,22 @@
+schema_version: 1
+id: recovery
+question: Which failure must we recover from?
+comparison: composable
+scope: Trace commit before dispatch, duplicate delivery and a late result after reassignment. Compare plans for the same failures.
+  Check external side effects separately.
+signals:
+- lost dispatch
+- late completion
+- reassigned work
+options:
+- pattern: outbox
+  condition: A committed assignment can disappear before delivery.
+  evidence:
+  - outbox-duplicates
+  - t3-delivery
+- pattern: attempt-id
+  condition: A superseded worker reports after reassignment.
+  evidence: [orca-stale-results, guarded-result-write]
+- pattern: database-work-queue
+  condition: Workers can consume the authoritative job table directly and the database can handle the claim load.
+  evidence: [database-queue-commit, database-work-queue-reference]

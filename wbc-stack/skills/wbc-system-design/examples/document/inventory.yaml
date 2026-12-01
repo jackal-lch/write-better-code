@@ -1,0 +1,27 @@
+schema_version: 2
+document_sha256: 2a4e9b07b0e74559b68c27d167896f4f2f14d29c29ea127cae63358fde6a8dc1
+sections:
+  '1':
+    passage: '# Local notebook'
+    decisions: []
+    no_decision: Title only.
+  '2':
+    passage: One analyst must be able to save and search notes on a laptop without
+      a network connection.
+    decisions:
+    - note-storage
+  '3':
+    passage: The current prototype holds notes in memory and loses them at exit. We
+      propose keeping the authoritative notes on the laptop. Whether a second laptop
+      must edit the same notes in the first release is undecided.
+    decisions:
+    - note-storage
+decisions:
+  note-storage:
+    frame: storage-frame.yaml
+    frame_receipt: storage.framed.yaml
+    record: storage.yaml
+    receipt: storage.checked.yaml
+    status: open
+coverage_review: Compared all three passages against the inventory. The multi-laptop
+  question is still open.

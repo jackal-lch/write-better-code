@@ -1,0 +1,16 @@
+schema_version: 1
+id: aggregate-accuracy
+question: How much error may a large aggregate contain?
+comparison: alternatives
+scope: Specify allowed error for one reported metric. Confirm whether the bound covers the actual input distribution.
+signals:
+- count unique visitors
+- exact invoices
+- reduce query cost
+options:
+- pattern: exact-aggregate
+  condition: Individual totals must reconcile or the error tolerance is zero.
+  evidence: exact-aggregate-reference
+- pattern: approximate-aggregate
+  condition: The result is a trend and the consumer accepts a stated accuracy trade-off.
+  evidence: approximate-aggregate-reference

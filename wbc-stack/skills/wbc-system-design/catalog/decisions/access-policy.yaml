@@ -1,0 +1,20 @@
+schema_version: 1
+id: access-policy
+question: What fact grants a caller access to this resource?
+comparison: composable
+scope: Walk one allowed request and one denied request. Roles, attributes and relationships can all constrain the same grant.
+signals:
+- administrator
+- shared document
+- project membership
+- department and time
+options:
+- pattern: role-access
+  condition: Duties map cleanly to a small set of roles.
+  evidence: role-access-reference
+- pattern: attribute-access
+  condition: Policy depends on changing combinations of context.
+  evidence: attribute-access-reference
+- pattern: relationship-access
+  condition: Access follows ownership, sharing or group membership.
+  evidence: relationship-access-reference

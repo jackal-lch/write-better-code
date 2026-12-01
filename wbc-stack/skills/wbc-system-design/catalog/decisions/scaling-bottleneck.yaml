@@ -1,0 +1,19 @@
+schema_version: 1
+id: scaling-bottleneck
+question: Which resource is exhausted during a traffic increase?
+comparison: composable
+scope: Measure the saturated resource and busiest key. Compare headroom on one node before adding replicas or partitions.
+signals:
+- database too big
+- too many readers
+- busiest key
+options:
+- pattern: read-replica
+  condition: Read traffic is the bottleneck and callers tolerate replication lag.
+  evidence: read-replica-reference
+- pattern: sharded-data
+  condition: One node cannot hold or serve the write set.
+  evidence: sharded-data-reference
+- pattern: scale-up
+  condition: Profiling identifies a single-node limit and the next size provides the needed headroom at acceptable cost.
+  evidence: scale-up-reference

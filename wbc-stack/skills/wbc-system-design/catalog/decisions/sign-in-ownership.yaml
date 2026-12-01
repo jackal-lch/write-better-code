@@ -1,0 +1,16 @@
+schema_version: 1
+id: sign-in-ownership
+question: Who should verify the user's identity?
+comparison: alternatives
+scope: For one user population, identify who verifies identity, who owns recovery and what happens if that provider is unavailable.
+signals:
+- company single sign-on
+- local accounts
+- recover password
+options:
+- pattern: local-authentication
+  condition: The product has a concrete requirement to own accounts.
+  evidence: local-authentication-reference
+- pattern: federated-login
+  condition: Users already have enterprise or external accounts.
+  evidence: federated-login-reference

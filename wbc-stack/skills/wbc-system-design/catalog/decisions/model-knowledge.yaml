@@ -1,0 +1,17 @@
+schema_version: 1
+id: model-knowledge
+question: How should a model get current, project-specific information?
+comparison: alternatives
+scope: For one answer, establish how much authorized source text exists, how often it changes and whether a citation must
+  be recoverable.
+signals:
+- answers need fresh sources
+- cite a policy
+- update internal procedures
+options:
+- pattern: retrieval-augmented
+  condition: Facts change or citations are required.
+  evidence: retrieval-augmented-reference
+- pattern: direct-context
+  condition: The relevant document is already known, short enough and accessible to this user.
+  evidence: direct-context-reference

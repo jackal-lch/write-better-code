@@ -1,0 +1,17 @@
+schema_version: 1
+id: analytical-load
+question: Should operational transactions and analytical scans share an engine?
+comparison: alternatives
+scope: Trace a representative report during peak writes. Measure the impact of sharing the operational store before adding
+  a second copy.
+signals:
+- dashboards over years
+- sales transactions
+- column scans
+options:
+- pattern: transaction-store
+  condition: Short transactions dominate and reports have a modest footprint.
+  evidence: transaction-store-reference
+- pattern: column-analytics
+  condition: Queries read a subset of columns across many rows.
+  evidence: column-analytics-reference

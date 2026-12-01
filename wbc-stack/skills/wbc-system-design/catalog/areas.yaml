@@ -1,0 +1,133 @@
+schema_version: 1
+areas:
+  delivery:
+    title: Product delivery, execution location and ownership
+    decisions:
+    - deployment-boundary
+    - operating-model
+    - execution-location
+    - delivery-interface
+  structure:
+    title: Internal structure, business rules and extensibility
+    decisions:
+    - business-logic
+    - integration-boundary
+    - variability
+    - service-boundaries
+    - code-organization
+    - plugin-boundary
+  communication:
+    title: Commands, events and data exchange
+    decisions:
+    - communication
+    - event-delivery
+    - live-updates
+    - contract-evolution
+    - object-transfer
+    - response-shape
+  workflows:
+    title: Work execution, coordination and recovery
+    decisions:
+    - job-lifetime
+    - recovery
+    - workflow-control
+    - work-distribution
+    - failed-jobs
+    - repeated-command
+    - durable-progress
+  data:
+    title: Data models, storage engines and access paths
+    decisions:
+    - storage
+    - data-model
+    - index-choice
+    - file-or-record
+    - analytical-load
+    - storage-engine
+    - history-model
+  consistency:
+    title: Concurrency, consistency and distributed state
+    decisions:
+    - conflicting-updates
+    - transaction-isolation
+    - replica-acknowledgment
+    - transaction-boundary
+    - merge-conflicts
+    - coordinator-authority
+  resilience:
+    title: Performance, capacity, cost and failure recovery
+    decisions:
+    - overload-response
+    - dependency-failure
+    - read-acceleration
+    - restore-strategy
+    - service-level-measurement
+    - scaling-bottleneck
+  trust:
+    title: Identity, access, privacy, isolation and observability
+    decisions:
+    - access-policy
+    - tenant-storage
+    - privacy-storage
+    - operational-signals
+    - sign-in-ownership
+  clients:
+    title: Web, mobile, desktop and collaborative interfaces
+    decisions:
+    - page-rendering
+    - client-state
+    - session-state
+    - offline-edits
+    - accessible-controls
+    - undo-history
+  pipelines:
+    title: Search, analytics and data pipelines
+    decisions:
+    - search-relevance
+    - ingestion
+    - late-data
+    - schema-evolution
+    - aggregate-accuracy
+  ai:
+    title: Machine learning, models and agent systems
+    decisions:
+    - capabilities
+    - handoff
+    - automated-judgment
+    - agent-control
+    - model-evaluation
+    - model-knowledge
+    - model-behavior
+  realtime:
+    title: Real-time media, games, imaging and devices
+    decisions:
+    - audio-deadlines
+    - simulation-clock
+    - raster-layout
+    - firmware-activation
+    - multiplayer-state
+    - media-topology
+  tooling:
+    title: Compilers, editors and build systems
+    decisions:
+    - language-execution
+    - incremental-build
+    - editor-integration
+    - syntax-analysis
+    - file-publication
+  verification:
+    title: Experiments, testing and decision evidence
+    decisions:
+    - product-experiment
+    - performance-evidence
+    - correctness-evidence
+    - test-oracle
+    - comparison-trial
+  lifecycle:
+    title: Packaging, release, migration and retirement
+    decisions:
+    - app-distribution
+    - rollout
+    - interface-migration
+    - data-export
+    - api-retirement

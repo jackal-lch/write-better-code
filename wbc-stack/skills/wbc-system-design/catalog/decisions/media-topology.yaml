@@ -1,0 +1,17 @@
+schema_version: 1
+id: media-topology
+question: How should a call distribute live audio and video?
+comparison: alternatives
+scope: Use the target participant count, uplink budget and privacy boundary. Check how server egress changes with session
+  size.
+signals:
+- video meeting
+- constrained upload
+- one to one call
+options:
+- pattern: peer-media
+  condition: A small group can afford endpoint upload per outgoing stream.
+  evidence: peer-media-reference
+- pattern: selective-forwarding
+  condition: More participants join than a client can upload separate copies to.
+  evidence: selective-forwarding-reference

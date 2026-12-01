@@ -1,0 +1,19 @@
+schema_version: 1
+id: search-relevance
+question: What makes a search result relevant?
+comparison: alternatives
+scope: Test typical queries, exact identifiers and paraphrases against judged results. Include index and serving cost.
+signals:
+- exact part number
+- paraphrased question
+- terms plus meaning
+options:
+- pattern: lexical-search
+  condition: Identifiers and exact names carry important meaning.
+  evidence: lexical-search-reference
+- pattern: semantic-search
+  condition: Users describe the same idea in different words.
+  evidence: semantic-search-reference
+- pattern: hybrid-search
+  condition: Both precise identifiers and conceptual matches matter on real queries.
+  evidence: hybrid-search-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: privacy-storage
+question: Must identifying data be retained or retrieved later?
+comparison: composable
+scope: Decide which fields are needed and for how long. Then choose protection for each retained field and its backups.
+signals:
+- sensitive identifier
+- delete private fields
+- need original value
+options:
+- pattern: minimize-data
+  condition: The product can work without the original value.
+  evidence: minimize-data-reference
+- pattern: encrypt-retained-data
+  condition: An authorized workflow must retrieve the original value.
+  evidence: encrypt-retained-data-reference

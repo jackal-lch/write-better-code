@@ -1,0 +1,16 @@
+schema_version: 1
+id: late-data
+question: Can late events change an already published total?
+comparison: alternatives
+scope: For one published result, define the correction window and what downstream consumers do with a revision.
+signals:
+- delayed phone events
+- hourly totals
+- provisional dashboard
+options:
+- pattern: close-window-once
+  condition: Consumers need a stable figure and accept the documented loss of late events.
+  evidence: close-window-once-reference
+- pattern: revise-window
+  condition: Yesterday's figure must include delayed arrivals and consumers accept revisions.
+  evidence: revise-window-reference

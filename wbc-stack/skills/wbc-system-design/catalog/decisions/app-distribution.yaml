@@ -1,0 +1,16 @@
+schema_version: 1
+id: app-distribution
+question: How will users obtain a runnable app on a supported machine?
+comparison: alternatives
+scope: For one platform, trace installation, updates and rollback under the user's actual permissions.
+signals:
+- install offline
+- system package manager
+- desktop user lacks runtime
+options:
+- pattern: os-package
+  condition: Administrators already manage installation and updates that way.
+  evidence: os-package-reference
+- pattern: application-bundle
+  condition: End users need a self-contained install on supported platforms.
+  evidence: application-bundle-reference

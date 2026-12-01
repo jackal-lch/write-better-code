@@ -1,0 +1,20 @@
+schema_version: 1
+id: dependency-failure
+question: How should a caller respond to a slow or unavailable dependency?
+comparison: composable
+scope: Set the caller's deadline, identify safe retries and trace a sustained outage. Timeouts, retry limits and a breaker
+  can coexist.
+signals:
+- partner times out
+- cascading failure
+- retry storm
+options:
+- pattern: retry-budget
+  condition: A later attempt is likely to succeed within the caller's budget.
+  evidence: retry-budget-reference
+- pattern: circuit-breaker
+  condition: Calls keep failing and continuing them would consume scarce capacity.
+  evidence: circuit-breaker-reference
+- pattern: request-timeout
+  condition: A remote dependency can stall beyond the time the caller can use the result.
+  evidence: request-timeout-reference

@@ -1,0 +1,20 @@
+schema_version: 1
+id: session-state
+question: Where should transient state live between user requests?
+comparison: alternatives
+scope: Name the state, who may change it and how it survives a server restart. Verify expiry and revocation separately for
+  credentials.
+signals:
+- multi-step form
+- session survives restart
+- sticky session
+options:
+- pattern: client-session
+  condition: State is small and suitable for client custody.
+  evidence: client-session-reference
+- pattern: server-session
+  condition: Server custody and short-lived state are acceptable.
+  evidence: server-session-reference
+- pattern: database-session
+  condition: The session must survive application restarts and all instances need the same state.
+  evidence: database-session-reference

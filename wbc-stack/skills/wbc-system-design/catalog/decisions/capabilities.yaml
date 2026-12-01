@@ -1,0 +1,13 @@
+schema_version: 1
+id: capabilities
+question: How will the helper learn what it can do?
+comparison: composable
+scope: Trace how the intended host discovers and invokes one action. A CLI can be exposed behind a declared tool.
+signals: ["action discovery","terminal commands","tool interface"]
+options:
+  - pattern: declared-tools
+    condition: Structured arguments and host integration matter.
+    evidence: [schema-discovery, t3-interface]
+  - pattern: shell-manual
+    condition: Composition and infrequent tool use matter.
+    evidence: [cli-discovery, orca-interface]

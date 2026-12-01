@@ -1,0 +1,16 @@
+schema_version: 1
+id: data-export
+question: How should users move or restore their data?
+comparison: composable
+scope: Distinguish human interchange from complete restoration. An archive can contain a text export and its related assets.
+signals:
+- leave service
+- readable export
+- restore only some tables
+options:
+- pattern: text-export
+  condition: Portability and inspectability matter to the recipient.
+  evidence: text-export-reference
+- pattern: archive-export
+  condition: Operators need to restore subsets or reorder restoration.
+  evidence: archive-export-reference

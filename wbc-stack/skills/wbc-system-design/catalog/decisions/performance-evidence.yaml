@@ -1,0 +1,16 @@
+schema_version: 1
+id: performance-evidence
+question: Which measurement can distinguish the candidate designs?
+comparison: composable
+scope: Choose the bottleneck and the user-visible target. A component measurement can explain a system load result.
+signals:
+- compare algorithm speed
+- capacity under contention
+- expected traffic
+options:
+- pattern: microbenchmark
+  condition: A specific hot operation is the disputed constraint.
+  evidence: microbenchmark-reference
+- pattern: stress-test
+  condition: Contention, saturation or recovery under load determines suitability.
+  evidence: stress-test-reference

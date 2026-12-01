@@ -1,0 +1,22 @@
+schema_version: 1
+id: live-updates
+question: Which direction must updates travel while a page is open?
+comparison: alternatives
+scope: For one screen, compare tolerated staleness, update frequency, direction and the cost of idle connections.
+signals:
+- progress on page
+- live collaboration
+- browser updates
+options:
+- pattern: server-sent-events
+  condition: A page needs incremental results and ordinary requests suffice for input.
+  evidence: server-sent-events-reference
+- pattern: websocket
+  condition: Both sides exchange frequent, low-latency messages.
+  evidence: websocket-reference
+- pattern: interval-poll
+  condition: A bounded delay is acceptable and expected traffic fits the request budget.
+  evidence: interval-poll-reference
+- pattern: long-poll
+  condition: Infrequent updates need low delay and the HTTP path supports held requests.
+  evidence: long-poll-reference

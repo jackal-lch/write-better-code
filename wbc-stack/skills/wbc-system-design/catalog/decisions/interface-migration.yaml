@@ -1,0 +1,16 @@
+schema_version: 1
+id: interface-migration
+question: Can old and new clients change at the same time?
+comparison: alternatives
+scope: Identify the last old client and the first new writer. Compare the cost of overlapping contracts with coordinated downtime.
+signals:
+- old client versions
+- breaking field rename
+- gradual retirement
+options:
+- pattern: coordinated-cutover
+  condition: All callers are known and a coordinated maintenance interval is acceptable.
+  evidence: coordinated-cutover-reference
+- pattern: parallel-change
+  condition: Clients adopt at different times or downtime is unacceptable.
+  evidence: parallel-change-reference

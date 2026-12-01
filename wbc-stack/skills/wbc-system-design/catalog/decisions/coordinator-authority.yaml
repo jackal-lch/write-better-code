@@ -1,0 +1,16 @@
+schema_version: 1
+id: coordinator-authority
+question: How many machines must agree on the active coordinator?
+comparison: alternatives
+scope: Identify where ownership is decided. Trace an old owner acting after a pause and verify the receiver protects the effect.
+signals:
+- one scheduler at a time
+- leader failover
+- split brain
+options:
+- pattern: database-advisory-lock
+  condition: All contenders use the same available database and honor the lock.
+  evidence: database-advisory-lock-reference
+- pattern: replicated-consensus
+  condition: The coordination service itself must tolerate node loss while maintaining agreement.
+  evidence: replicated-consensus-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: merge-conflicts
+question: Who decides what survives when offline writers disagree?
+comparison: alternatives
+scope: Work through two conflicting offline edits. Define which information may be discarded and how a person recovers it.
+signals:
+- simultaneous offline changes
+- lost edit
+- retain both versions
+options:
+- pattern: last-write-wins
+  condition: Overwriting a conflicting value is acceptable and ordering is reliable enough.
+  evidence: last-write-wins-reference
+- pattern: explicit-merge
+  condition: Losing either update is unacceptable.
+  evidence: explicit-merge-reference

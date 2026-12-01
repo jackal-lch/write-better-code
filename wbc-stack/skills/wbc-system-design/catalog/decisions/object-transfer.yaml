@@ -1,0 +1,16 @@
+schema_version: 1
+id: object-transfer
+question: What should happen after a network interruption during upload?
+comparison: alternatives
+scope: Use the largest supported object and a broken connection. Compare retransmitted bytes with multipart bookkeeping.
+signals:
+- upload large video
+- restart transfer
+- unstable network
+options:
+- pattern: single-upload
+  condition: Objects are small enough to retry from the start.
+  evidence: single-upload-reference
+- pattern: multipart-upload
+  condition: Large transfers must retry failed parts or upload in parallel.
+  evidence: multipart-upload-reference

@@ -1,0 +1,26 @@
+schema_version: 1
+id: storage
+question: Where should the authoritative application data live?
+comparison: alternatives
+scope: Identify the writer, query shape and unit of publication. Compare the smallest durable representation that meets those
+  needs.
+signals:
+- local file
+- offline desktop
+- shared writes
+- server
+- database
+- SQLite
+- PostgreSQL
+options:
+- pattern: embedded-db
+  condition: A local process owns the data and write concurrency is modest.
+  evidence: local-store
+- pattern: server-db
+  condition: Independent clients need shared data across a network or substantial concurrent writes.
+  evidence:
+  - shared-store
+  - client-server
+- pattern: plain-file
+  condition: A single writer saves a small document as a unit and needs no cross-record transaction.
+  evidence: plain-file-reference

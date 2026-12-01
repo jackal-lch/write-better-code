@@ -1,0 +1,17 @@
+schema_version: 1
+id: product-experiment
+question: How much of a product must exist to test the assumption?
+comparison: composable
+scope: Name the assumption and the observation that could refute it. Increase fidelity only when the current trial cannot
+  answer it.
+signals:
+- learn user workflow
+- unknown interaction
+- before implementation
+options:
+- pattern: paper-prototype
+  condition: The uncertainty concerns the journey or language of the product.
+  evidence: paper-prototype-reference
+- pattern: coded-prototype
+  condition: The outcome depends on actual interactions or realistic flow.
+  evidence: coded-prototype-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: storage-engine
+question: How should the engine organize frequent writes and ordered reads?
+comparison: alternatives
+scope: Compare one measured read and write workload. Include compaction or page-update costs on the target hardware.
+signals:
+- write amplification
+- page layout
+- background compaction
+options:
+- pattern: page-btree
+  condition: Indexed point and range reads plus localized updates dominate.
+  evidence: page-btree-reference
+- pattern: lsm-engine
+  condition: High write throughput warrants background compaction.
+  evidence: lsm-engine-reference

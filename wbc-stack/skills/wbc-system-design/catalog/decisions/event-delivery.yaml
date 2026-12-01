@@ -1,0 +1,17 @@
+schema_version: 1
+id: event-delivery
+question: Who should receive a unit of work or notification?
+comparison: alternatives
+scope: For one message type, decide how many independent subscribers must receive it. Workers can compete within each subscription.
+signals:
+- one worker
+- broadcast
+- many listeners
+- notify billing and analytics
+options:
+- pattern: point-to-point
+  condition: Workers compete to perform a job once logically.
+  evidence: point-to-point-reference
+- pattern: publish-subscribe
+  condition: Several independent consumers must observe the same event.
+  evidence: publish-subscribe-reference

@@ -1,0 +1,16 @@
+schema_version: 1
+id: read-acceleration
+question: What kind of repeated read is costing time?
+comparison: composable
+scope: Identify the expensive read and its allowed staleness. A materialized result can itself be cached.
+signals:
+- repeated lookup
+- same dashboard aggregate
+- slow summary page
+options:
+- pattern: cache-aside
+  condition: Repeated key lookups can tolerate the stated staleness policy.
+  evidence: cache-aside-reference
+- pattern: materialized-view
+  condition: Repeated joins or aggregation dominate the read path.
+  evidence: materialized-view-reference

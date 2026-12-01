@@ -1,0 +1,17 @@
+schema_version: 1
+id: workflow-control
+question: Who decides the next step of a multi-part operation?
+comparison: alternatives
+scope: For one business transition, locate the authority that chooses the next step. Other parts of the workflow may have
+  different owners.
+signals:
+- coordinator
+- blocked step
+- independently reacting components
+options:
+- pattern: process-manager
+  condition: Someone must inspect and control the overall sequence.
+  evidence: process-manager-reference
+- pattern: event-choreography
+  condition: Each participant can act independently on a published outcome.
+  evidence: event-choreography-reference

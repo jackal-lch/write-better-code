@@ -1,0 +1,20 @@
+schema_version: 1
+id: conflicting-updates
+question: What happens when two people change the same record?
+comparison: alternatives
+scope: Write down the invariant. Separate a guarded change to one row from a long edit or a constraint spanning several rows.
+signals:
+- simultaneous edit
+- double booking
+- overwrite
+- contention
+options:
+- pattern: optimistic-lock
+  condition: Collisions are rare and rejected edits can be retried or merged.
+  evidence: optimistic-lock-reference
+- pattern: pessimistic-lock
+  condition: Conflicts are likely or a failed attempt would be costly.
+  evidence: pessimistic-lock-reference
+- pattern: guarded-update
+  condition: One row holds the available quantity and a failed condition can be returned to the caller.
+  evidence: guarded-update-reference

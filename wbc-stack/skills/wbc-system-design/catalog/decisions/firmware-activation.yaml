@@ -1,0 +1,16 @@
+schema_version: 1
+id: firmware-activation
+question: How should a device activate an update it may need to undo?
+comparison: alternatives
+scope: Trace first boot, loss of power and a failed health check. State when a new image becomes permanent.
+signals:
+- interrupted device upgrade
+- watchdog rollback
+- no technician
+options:
+- pattern: test-boot
+  condition: Remote devices need recovery from an image that cannot start reliably.
+  evidence: test-boot-reference
+- pattern: permanent-boot
+  condition: Acceptance happens before activation and a separate recovery path is adequate.
+  evidence: permanent-boot-reference

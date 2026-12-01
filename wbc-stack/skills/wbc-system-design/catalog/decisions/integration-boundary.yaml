@@ -1,0 +1,16 @@
+schema_version: 1
+id: integration-boundary
+question: How much should the core know about the external system?
+comparison: alternatives
+scope: Choose the boundary for one dependency. Compare replacement cost with the cost of maintaining a translation layer.
+signals:
+- replace supplier
+- database in tests
+- incompatible business terms
+options:
+- pattern: direct-dependency
+  condition: One small integration has stable semantics and little substitution cost.
+  evidence: direct-dependency-reference
+- pattern: port-adapter
+  condition: Several external mechanisms must support the same use case.
+  evidence: port-adapter-reference

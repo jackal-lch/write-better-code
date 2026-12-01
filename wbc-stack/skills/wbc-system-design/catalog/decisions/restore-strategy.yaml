@@ -1,0 +1,19 @@
+schema_version: 1
+id: restore-strategy
+question: How much work can be lost after data corruption?
+comparison: composable
+scope: Measure allowable data loss and restore time. Continuous recovery needs a suitable base backup and a complete log chain.
+signals:
+- restore last Tuesday
+- accidental deletion
+- recovery time
+options:
+- pattern: logical-dump
+  condition: A point-in-time snapshot at dump time satisfies recovery needs.
+  evidence: logical-dump-reference
+- pattern: continuous-archive
+  condition: Recovery must target a point between full backups.
+  evidence: continuous-archive-reference
+- pattern: physical-snapshot
+  condition: Whole-store restoration to a snapshot time meets the loss and recovery objectives.
+  evidence: physical-snapshot-reference

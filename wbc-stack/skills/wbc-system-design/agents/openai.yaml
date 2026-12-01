@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC System Design"
+  short_description: "Reason through PRD and architecture trade-offs"
+  default_prompt: "Use $wbc-system-design to trace a product promise, check what the system already guarantees, and explain which design fits and why."

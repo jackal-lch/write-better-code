@@ -1,0 +1,16 @@
+schema_version: 1
+id: file-or-record
+question: How should a large asset and its business metadata be stored?
+comparison: alternatives
+scope: For one asset, compare the transaction boundary for bytes and metadata. Include backup, deletion and orphan recovery.
+signals:
+- photos with owners
+- large binary
+- atomic metadata update
+options:
+- pattern: object-store
+  condition: Large assets are retrieved by key and can be managed separately.
+  evidence: object-store-reference
+- pattern: relational-payload
+  condition: Consistent updates matter more than independent asset delivery.
+  evidence: relational-payload-reference

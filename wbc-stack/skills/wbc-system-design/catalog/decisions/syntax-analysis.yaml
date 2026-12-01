@@ -1,0 +1,16 @@
+schema_version: 1
+id: syntax-analysis
+question: Should each edit reparse the entire input or reuse earlier syntax?
+comparison: alternatives
+scope: Measure edit latency and retained state on representative files, including incomplete input.
+signals:
+- incomplete source
+- interactive editor
+- batch syntax errors
+options:
+- pattern: full-reparse
+  condition: Inputs are short enough to meet the latency budget and the grammar or diagnostics need direct control.
+  evidence: full-reparse-reference
+- pattern: incremental-parser
+  condition: Interactive tools need updated syntax after each keystroke.
+  evidence: incremental-parser-reference

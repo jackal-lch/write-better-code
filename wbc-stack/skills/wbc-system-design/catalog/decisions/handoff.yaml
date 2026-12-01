@@ -1,0 +1,13 @@
+schema_version: 1
+id: handoff
+question: How will a returning provider resume?
+comparison: alternatives
+scope: Trace a resumed session and an expired session. Identify the durable history available to recreate missing context.
+signals: ["switch back","continue a conversation","cache lifetime"]
+options:
+  - pattern: replay
+    condition: History is short or the native session is unavailable.
+    evidence: [supplied-history, replay-cost]
+  - pattern: resume-delta
+    condition: The native session can resume and has a known sync position.
+    evidence: [native-continuation, t3-session]

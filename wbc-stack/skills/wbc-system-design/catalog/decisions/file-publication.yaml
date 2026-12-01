@@ -1,0 +1,17 @@
+schema_version: 1
+id: file-publication
+question: What must remain consistent if a tool stops midway through an update?
+comparison: alternatives
+scope: Define whether a single name or a group of files must change atomically. Distinguish visibility from survival after
+  power loss.
+signals:
+- replace generated file
+- all files change together
+- crash during save
+options:
+- pattern: atomic-replace
+  condition: Readers need an old or new version of one path.
+  evidence: atomic-replace-reference
+- pattern: journaled-commit
+  condition: Several updates must recover to a consistent set after interruption.
+  evidence: journaled-commit-reference

@@ -1,0 +1,17 @@
+schema_version: 1
+id: deployment-boundary
+question: Which parts must ship or scale independently?
+comparison: alternatives
+scope: Compare one release unit at a time. Name the team or resource that actually needs an independent release or scale limit.
+signals:
+- one team
+- deploy together
+- separate releases
+- isolated failure
+options:
+- pattern: single-deployment
+  condition: Release and rollback normally affect the same capabilities.
+  evidence: single-deployment-reference
+- pattern: independent-services
+  condition: A capability needs a different release or scaling schedule.
+  evidence: independent-services-reference

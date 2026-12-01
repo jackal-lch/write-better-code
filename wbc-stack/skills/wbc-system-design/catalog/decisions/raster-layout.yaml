@@ -1,0 +1,16 @@
+schema_version: 1
+id: raster-layout
+question: What portion of a large image does each interaction need?
+comparison: alternatives
+scope: Trace the actual access pattern and memory limit. Compare reading a scan line with opening a small region at random.
+signals:
+- zoom into map
+- scan image rows
+- giant photo
+options:
+- pattern: strip-layout
+  condition: Processing normally scans full rows in order.
+  evidence: strip-layout-reference
+- pattern: tile-layout
+  condition: Requests target windows at multiple resolutions.
+  evidence: tile-layout-reference

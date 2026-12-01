@@ -1,0 +1,16 @@
+schema_version: 1
+id: accessible-controls
+question: Should the interface use a native control or implement a custom interaction?
+comparison: alternatives
+scope: For one required interaction, verify keyboard use, focus and accessible names on the supported platforms.
+signals:
+- keyboard navigation
+- screen reader
+- custom picker
+options:
+- pattern: native-control
+  condition: The platform control expresses the action and state.
+  evidence: native-control-reference
+- pattern: custom-widget
+  condition: The required interaction cannot be expressed by an existing control.
+  evidence: custom-widget-reference

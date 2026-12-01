@@ -1,0 +1,16 @@
+schema_version: 1
+id: ingestion
+question: Where should data be transformed for analysis?
+comparison: alternatives
+scope: For one dataset, identify where raw data may land, where transformations run and how failures can be replayed.
+signals:
+- nightly reports
+- raw source retention
+- warehouse capacity
+options:
+- pattern: etl
+  condition: Only curated data should enter the target or upstream compute is suitable.
+  evidence: etl-reference
+- pattern: elt
+  condition: The target can process transformations and raw data may be retained.
+  evidence: elt-reference

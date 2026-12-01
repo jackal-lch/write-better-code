@@ -1,0 +1,20 @@
+schema_version: 1
+id: overload-response
+question: Should excess requests wait, slow down or be refused?
+comparison: composable
+scope: Compare a short burst with sustained overload. Bound the wait and decide what happens when the buffer fills.
+signals:
+- traffic burst
+- queue grows
+- work expires
+- tenant consuming capacity
+options:
+- pattern: buffer-work
+  condition: A short peak can clear before queued work becomes stale.
+  evidence: buffer-work-reference
+- pattern: shed-load
+  condition: Stale results are useless or overload threatens critical traffic.
+  evidence: shed-load-reference
+- pattern: backpressure
+  condition: The team controls the producer-consumer protocol and can safely pause production.
+  evidence: backpressure-reference

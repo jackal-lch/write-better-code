@@ -1,0 +1,16 @@
+schema_version: 1
+id: audio-deadlines
+question: How should sound samples reach the audio device on time?
+comparison: alternatives
+scope: For the supported device, measure the time available to supply one buffer under load and the cost of a missed deadline.
+signals:
+- audio glitch
+- regular buffer deadlines
+- sound capture
+options:
+- pattern: audio-callback
+  condition: Bounded work can complete on every buffer deadline.
+  evidence: audio-callback-reference
+- pattern: audio-blocking
+  condition: Simpler scheduling is adequate and extra buffering is acceptable.
+  evidence: audio-blocking-reference

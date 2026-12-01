@@ -1,0 +1,13 @@
+schema_version: 1
+id: job-lifetime
+question: Must a result outlive the request that started it?
+comparison: alternatives
+scope: Trace a caller disconnect and a server restart. Define when the user may treat the work as accepted.
+signals: [export, long report, close page, poll progress, background work]
+options:
+  - pattern: inline-request
+    condition: The caller can wait and the work fits the request budget.
+    evidence: short-request
+  - pattern: job-status
+    condition: The user must leave and later retrieve the result.
+    evidence: detached-request
