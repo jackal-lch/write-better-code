@@ -75,12 +75,14 @@ class DocumentGateTest(unittest.TestCase):
         self.save("inventory.yaml", self.manifest)
         return self.cli("gate", "draft.md", "inventory.yaml", *args, success=success)
 
-    def delegate(self):
+    def delegate(self, accepted_paragraph=None):
         self.record["route"] = "recommend"
         self.record["document_status"] = "accepted"
         document = self.root / "draft.md"
-        document.write_text(document.read_text().split("We propose")[0]
-                            + "Local storage is accepted for the one-laptop release.\n")
+        paragraphs = document.read_text().split("\n\n")
+        paragraphs[-1] = accepted_paragraph or (paragraphs[-1].split("We propose")[0]
+                                                + "SQLite is accepted for the one-laptop release.")
+        document.write_text("\n\n".join(paragraphs) + "\n")
         fresh = yaml.safe_load(self.cli("inventory", "draft.md"))
         self.manifest["document_sha256"] = fresh["document_sha256"]
         self.manifest["sections"]["3"]["passage"] = fresh["sections"]["3"]["passage"]
@@ -90,6 +92,7 @@ class DocumentGateTest(unittest.TestCase):
         del self.record["conditional_advice"]
         (self.root / "instruction.txt").write_text("You may choose storage for the one-laptop release.")
         self.entry.update(status="accepted", authority={
+            "covers": {"storage": "The owner delegated storage selection for this release."},
             "basis": "delegated", "for_option": "embedded-db", "locator": "Owner's instruction",
             "snapshot": "instruction.txt", "quote": "You may choose storage for the one-laptop release.",
         })
@@ -182,31 +185,35 @@ class DocumentGateTest(unittest.TestCase):
     def test_required_criteria_control_recommendation(self):
         self.delegate()
         results = self.record["options"]["embedded-db"]["criteria"]
-        del results["offline-save"]
+        offline = results.pop("offline-save")
         self.assertIn("every framed criterion", self.prepare(success=False))
+        results["offline-save"] = offline
         for result in ("unknown", "missed"):
-            results["offline-save"] = result
+            offline["result"] = result
             self.assertIn("required criterion", self.prepare(success=False))
-        results.update({"offline-save": "met", "maintenance": "unknown"})
+        offline["result"] = "met"
+        results["maintenance"]["result"] = "unknown"
         self.assertIn("decisive criterion", self.prepare(success=False))
-        results["offline-save"] = "missed"
+        offline["result"] = "missed"
         self.record["route"] = "ask"
         self.record["question"] = "Can offline saving be verified?"
         self.record["conditional_advice"] = "Keep the choice open if saving fails."
         self.assertIn("required criterion", self.prepare(success=False))
-        results["offline-save"] = "unknown"
+        offline["result"] = "unknown"
         self.prepare()
         self.gate("--final", success=False)
 
     def test_retain_a_sufficient_baseline(self):
-        self.delegate()
-        self.framing.update(baseline_status="sufficient", existing="The local file already persists.",
+        observed = "A saved note remained searchable in the local file after an offline restart."
+        self.framing.update(baseline_status="sufficient", existing=observed,
                             gap="No gap for this release.", simplest_design="Keep the local file.")
-        self.entry["frame_receipt"] = "retention.framed.yaml"
-        self.frame()
+        self.framing["project"].update(quote=observed, supports="The existing file passes the restart check.")
+        self.delegate(accepted_paragraph=observed + " Keep the local file for the one-laptop release.")
         self.assertIn("keep-current", self.prepare(success=False))
         keep = self.record["options"]["plain-file"]
         self.record.update(catalog_decision="index-choice",
+                           claims={"storage": "Retain the existing local notebook file."},
+                           reason="The existing file survives restart and can be scanned offline.",
                            options={"keep-current": keep}, recommendation="keep-current",
                            simplest_option="keep-current", decisive_criterion="offline-save",
                            catalog_check="A separate search index adds maintenance to an already passing query.")
@@ -216,8 +223,35 @@ class DocumentGateTest(unittest.TestCase):
 
     def test_combinations_share_tactics_and_bind_the_authorized_plan(self):
         self.delegate()
+        brief = ("The notebook uses a local database. If indexing stops after a save, work must "
+                 "survive restart. A superseded indexer must not publish. One maintainer runs "
+                 "the application without a broker. Use a durable job table and attempt check.")
+        (self.root / "draft.md").write_text(brief)
+        manifest = yaml.safe_load(self.cli("inventory", "draft.md"))
+        manifest["sections"]["1"]["decisions"] = ["note-storage"]
+        self.manifest.update(document_sha256=manifest["document_sha256"], sections=manifest["sections"],
+                             coverage_review="Checked the local indexing recovery plan.")
+        self.framing.update(need="Recover pending index updates after restart.",
+                            normal_case="Save a note and dispatch its index update.",
+                            existing="The notebook already stores notes in a local database.",
+                            gap="Saving a note and dispatching indexing are separate operations.",
+                            failure_case="The application closes after saving but before dispatch.",
+                            simplest_design="Store the pending job with the note and check the attempt at publication.",
+                            criteria={"recover": {"kind": "required", "test": "Resume committed jobs and reject stale attempts."}},
+                            project={"locator": "Notebook indexing brief", "snapshot": "draft.md",
+                                     "quote": brief, "supports": "The maintainer operates a database without a broker."})
+        self.entry["frame_receipt"] = "indexing.frame.yaml"
+        self.frame()
+        quote = "Use the job table and attempt check for notebook indexing."
+        (self.root / "instruction.txt").write_text(quote)
+        self.entry["authority"].update(basis="user", quote=quote,
+                                       covers={"recovery": "The owner names both the job table and the attempt check."})
         self.record.update(
-            catalog_decision="recovery",
+            catalog_decision="recovery", location="Notebook indexing brief",
+            catalog_check="Both the job table and outbox can record pending work during a save.",
+            claims={"recovery": "Recover index updates with a durable job table and an attempt check."},
+            reason="A single maintainer can reuse the database without running a broker.",
+            revisit="A separate consumer requires broker delivery.", decisive_criterion="recover",
             recommendation="table-and-check", simplest_option="table-and-check",
             options={
                 "table-and-check": {"uses": ["database-work-queue", "attempt-id"],
@@ -227,7 +261,15 @@ class DocumentGateTest(unittest.TestCase):
             },
         )
         for option in self.record["options"].values():
-            option["criteria"] = {"offline-save": "met", "maintenance": "met"}
+            option["criteria"] = {
+                "recover": {"result": "met", "observation": "The commit retains pending work. "
+                            "Publication with a superseded attempt fails the guard."},
+            }
+        self.record["tradeoffs"] = {"relay-and-check": {
+            "difference": "The relay needs a broker and a consumer.",
+            "bearer": "The sole operator", "basis": "project", "priority": "supported",
+            "why": "The table can use the database already open for the local commit.",
+        }}
         self.assertIn("interaction", self.prepare(success=False))
         self.record["interaction"] = "Both dispatch plans need to reject superseded workers."
         alternative = self.record["options"]["relay-and-check"]
@@ -242,6 +284,77 @@ class DocumentGateTest(unittest.TestCase):
         self.assertIn("does not match", self.gate("--final", success=False))
         self.entry["authority"]["for_option"] = "table-and-check"
         self.gate("--final")
+
+    def test_contradictory_ownership_in_a_losing_option(self):
+        self.entry["frame_receipt"] = "ownership.frame.yaml"
+        self.framing["criteria"]["write-owner"] = {
+            "kind": "required", "test": "The laptop can commit a note offline.",
+            "expected_value": "laptop",
+        }
+        self.assertIn("Expected value: laptop", self.frame())
+        for name, option in self.record["options"].items():
+            local = name != "server-db"
+            option["criteria"]["write-owner"] = {
+                "result": "met", "observed_value": "laptop" if local else "server",
+                "observation": "The laptop commits locally." if local else "The server must commit.",
+            }
+        self.assertIn("server-db/write-owner: 'server' contradicts met", self.prepare(success=False))
+        self.assertFalse((self.root / self.entry["receipt"]).exists())
+        self.record["options"]["server-db"]["criteria"]["write-owner"]["result"] = "missed"
+        self.assertIn("server-db/write-owner: missed server | The server must commit.", self.prepare())
+        self.gate()
+
+    def test_rating_needs_an_observation(self):
+        result = self.record["options"]["server-db"]["criteria"]["maintenance"]
+        result.pop("observation")
+        self.assertIn("observation", self.prepare(success=False))
+
+    def test_same_threshold_needs_supported_difference_or_an_open_question(self):
+        self.record["route"] = "recommend"
+        # Both designs pass offline-save. The framed maintenance preference still matters.
+        self.record["decisive_criterion"] = "offline-save"
+        self.assertIn("tradeoff", self.prepare(success=False))
+        difference = {
+            "difference": "SQLite provides indexed search. The plain file requires a scan.",
+            "bearer": "The notebook maintainer", "basis": "project",
+            "why": "Searching saved notes is part of the offline journey.", "priority": "unresolved",
+        }
+        self.record["tradeoffs"] = {"plain-file": difference}
+        self.assertIn("unresolved priority", self.prepare(success=False))
+        self.record.update(route="ask", question="Is avoiding a database dependency more important?",
+                           conditional_advice="If so, use the plain file and scan notes.")
+        shown = self.prepare()
+        for value in (difference["difference"], difference["bearer"], difference["why"],
+                      "Recommendation: embedded-db", "Downside:", self.record["question"],
+                      self.record["conditional_advice"]):
+            self.assertIn(value, shown)
+        self.entry["status"] = "proposed"
+        self.assertIn("keep the unresolved priority open", self.gate(success=False))
+        self.entry["status"] = "open"
+        self.gate()
+        self.assertIn("open, cannot finalize", self.gate("--final", success=False))
+
+    def test_decisive_preference_cannot_favor_the_viable_rival(self):
+        self.delegate()
+        self.record["recommendation"] = "plain-file"
+        self.assertIn("maintenance favors embedded-db over plain-file", self.prepare(success=False))
+
+    def test_partial_authority_cannot_settle_an_additional_claim(self):
+        self.delegate()
+        self.record["claims"]["sync"] = "Provide synchronization between two laptops."
+        self.prepare()
+        self.assertIn("cover each recommended claim", self.gate(success=False))
+        self.assertIn("cover each recommended claim", self.gate("--final", success=False))
+        self.record["claims"].pop("sync")
+        self.entry["receipt"] = "narrower.checked.yaml"
+        self.prepare()
+        self.entry["authority"]["basis"] = "observation"
+        self.assertIn("authority basis", self.gate("--final", success=False))
+        self.entry["authority"]["basis"] = "delegated"
+        shown = self.gate("--final")
+        for value in (self.record["claims"]["storage"], self.entry["authority"]["quote"],
+                      self.entry["authority"]["covers"]["storage"]):
+            self.assertIn(value, shown)
 
     def test_changed_scope_invalidates_previous_receipt(self):
         self.prepare()
@@ -296,9 +409,16 @@ class DocumentGateTest(unittest.TestCase):
             self.entry["authority"]["basis"] = basis
             self.gate("--final", success=False)
         self.prepare()
-        for basis in ("prior", "user", "delegated"):
-            self.entry["authority"]["basis"] = basis
-            self.gate("--final")
+        citations = {
+            "prior": ("Adopted notebook contract", "The one-laptop release stores notes in SQLite."),
+            "user": ("Owner reply", "I approve SQLite for this release."),
+            "delegated": ("Owner instruction", "You may choose storage for the one-laptop release."),
+        }
+        for basis, (locator, quote) in citations.items():
+            (self.root / "instruction.txt").write_text(quote)
+            self.entry["authority"].update(basis=basis, locator=locator, quote=quote,
+                                           covers={"storage": f"{locator} grants the storage choice: {quote}"})
+            self.assertIn(quote, self.gate("--final"))
 
     def test_final_rejects_unreconciled_proposal(self):
         self.delegate()

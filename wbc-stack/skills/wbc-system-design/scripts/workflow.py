@@ -76,6 +76,8 @@ def decision_frame(manifest, key, directory):
         if not isinstance(name, str) or not name.strip() or criterion.get("kind") not in {"required", "preference"}:
             raise ValueError("each criterion needs a name and a required or preference kind")
         lines.append(f"{criterion['kind']} {name}: {text(criterion, 'test')}")
+        if "expected_value" in criterion:
+            lines.append(f"  Expected value: {text(criterion, 'expected_value')}")
     project = frame["project"]
     lines.append(f"Project: {source(project, directory)} | {text(project, 'supports')}")
     passages = [number for number, section in manifest["sections"].items() if key in section["decisions"]]
@@ -135,6 +137,70 @@ def compare_options(record, options, topic, catalog, evidence):
     return lines
 
 
+def criterion_results(options, criteria, lines):
+    ratings = {}
+    for name, option in options.items():
+        judgments = option.get("criteria")
+        if not isinstance(judgments, dict) or judgments.keys() != criteria.keys():
+            raise ValueError(f"{name}: assess every framed criterion")
+        ratings[name] = {}
+        for key, criterion in criteria.items():
+            judgment = judgments[key]
+            if not isinstance(judgment, dict):
+                raise ValueError(f"{name}/{key}: supply a result and a concrete observation")
+            result = text(judgment, "result")
+            if result not in {"met", "missed", "unknown"}:
+                raise ValueError(f"{name}/{key}: invalid result")
+            observation = text(judgment, "observation")
+            value = ""
+            if "expected_value" in criterion and result != "unknown":
+                observed = text(judgment, "observed_value")
+                value = f" {observed}"
+                matches = observed == text(criterion, "expected_value")
+                if matches != (result == "met"):
+                    raise ValueError(f"{name}/{key}: {observed!r} contradicts {result} "
+                                     f"for expected value {criterion['expected_value']!r}")
+            elif "observed_value" in judgment:
+                raise ValueError(f"{name}/{key}: observed_value requires a framed value and known result")
+            ratings[name][key] = result
+            lines.append(f"{name}/{key}: {result}{value} | {observation}")
+    return ratings
+
+
+def compare_viable_options(record, choice, decisive, criteria, ratings, evidence, route):
+    tradeoffs = record.get("tradeoffs", {})
+    required = [key for key, criterion in criteria.items() if criterion["kind"] == "required"]
+    tied = set()
+    for name, results in ratings.items():
+        if name == choice or any(results[k] == "missed" for k in required):
+            continue
+        if results[decisive] == ratings[choice][decisive]:
+            tied.add(name)
+        elif (results[decisive] == "met" and ratings[choice][decisive] == "missed"
+              and all(results[k] == "met" for k in required)):
+            raise ValueError(f"{decisive} favors {name} over {choice}; identify the actual deciding criterion")
+    if not isinstance(tradeoffs, dict) or not tradeoffs.keys() <= ratings.keys() - {choice}:
+        raise ValueError("key tradeoffs by the compared rival option")
+    missing = tied - tradeoffs.keys()
+    if missing:
+        raise ValueError(f"record a comparative tradeoff for each viable rival tied on {decisive}: "
+                         + ", ".join(sorted(missing)))
+    lines = []
+    for rival, item in tradeoffs.items():
+        basis = text(item, "basis")
+        if basis != "project" and basis not in evidence:
+            raise ValueError(f"{rival}: tradeoff basis must identify checked evidence")
+        priority = text(item, "priority")
+        if priority not in {"supported", "unresolved"}:
+            raise ValueError(f"{rival}: classify the deciding priority as supported or unresolved")
+        if priority == "unresolved" and route != "ask":
+            raise ValueError(f"{rival}: an unresolved priority needs a conditional default and question")
+        lines.append(f"{choice} versus {rival}: {text(item, 'difference')} | "
+                     f"Who bears it: {text(item, 'bearer')} | "
+                     f"Why it matters ({basis}, {priority}): {text(item, 'why')}")
+    return lines
+
+
 def assessment(path, catalog, frame):
     record = read_yaml(path)
     lines = []
@@ -167,15 +233,10 @@ def assessment(path, catalog, frame):
     if simplest not in options or decisive not in frame["criteria"]:
         raise ValueError("identify the compared simplest_option and a framed decisive_criterion")
     lines.extend([f"Simplest option: {simplest}", f"Catalog check: {text(record, 'catalog_check')}",
-                  f"Decisive criterion: {decisive}"])
+                  f"Criterion used for comparison: {decisive}"])
     lines.extend(compare_options(record, options, topic, catalog, evidence))
     criteria = frame["criteria"]
-    for name, option in options.items():
-        results = option.get("criteria")
-        if (not isinstance(results, dict) or results.keys() != criteria.keys()
-                or any(v not in {"met", "missed", "unknown"} for v in results.values())):
-            raise ValueError(f"{name}: assess every framed criterion as met, missed or unknown")
-        lines.append(f"{name} criteria: " + ", ".join(f"{k}={v}" for k, v in results.items()))
+    ratings = criterion_results(options, criteria, lines)
     route = text(record, "route")
     if "recommended_check" in record:
         if route != "ask" or "recommendation" in record:
@@ -189,17 +250,27 @@ def assessment(path, catalog, frame):
                                          or (frame["baseline_status"] == "unknown" and route != "ask")):
             raise ValueError("the observed baseline does not support retaining it as settled")
         for name, criterion in criteria.items():
-            result = options[choice]["criteria"][name]
+            result = ratings[choice][name]
             if criterion["kind"] == "required" and (result == "missed" or (result == "unknown" and route != "ask")):
                 raise ValueError(f"{choice}: required criterion {name} is {result}")
-        if options[choice]["criteria"][decisive] == "unknown" and route != "ask":
+        if ratings[choice][decisive] == "unknown" and route != "ask":
             raise ValueError(f"{choice}: decisive criterion {decisive} is unknown")
+        lines.extend(compare_viable_options(record, choice, decisive, criteria, ratings, evidence, route))
+        claims = record.get("claims")
+        if not isinstance(claims, dict) or not claims:
+            raise ValueError("name the claims covered by the recommendation")
+        for key in claims:
+            if not isinstance(key, str) or not key.strip():
+                raise ValueError("use a nonempty claim ID")
+            lines.append(f"Claim {key}: {text(claims, key)}")
     snapshot_hashes = []
     for kind, entry in sorted(evidence.items()):
         snapshot_hashes.append(digest((path.parent / text(entry, "snapshot")).read_bytes()))
         lines.append(f"{kind}: {source(entry, path.parent)} | {text(entry, 'supports')}")
     lines.extend([f"Recommendation: {choice}", f"Reason: {text(record, 'reason')}",
                   f"Would change if: {text(record, 'revisit')}"])
+    if "recommendation" in record:
+        lines.append(f"Downside: {text(options[choice], 'cost')}")
     if route == "ask":
         lines.append(f"Question: {text(record, 'question')}")
         lines.append(f"If the answer differs: {text(record, 'conditional_advice')}")
@@ -278,6 +349,9 @@ def gate(document, index, catalog, final):
         status = text(entry, "status")
         if status not in {"open", "proposed", "accepted"}:
             raise ValueError(f"{key}: invalid status")
+        if status != "open" and any(t["priority"] == "unresolved"
+                                    for t in record.get("tradeoffs", {}).values()):
+            raise ValueError(f"{key}: keep the unresolved priority open")
         if status == "accepted":
             if record["route"] == "ask":
                 raise ValueError(f"{key}: unresolved user question; reassess with the answer")
@@ -286,7 +360,13 @@ def gate(document, index, catalog, final):
                 raise ValueError(f"{key}: explicit authority basis required")
             if text(authority, "for_option") != record["recommendation"]:
                 raise ValueError(f"{key}: authority does not match recommendation")
-            source(authority, index.parent)
+            citation = source(authority, index.parent)
+            covers = authority.get("covers")
+            if not isinstance(covers, dict) or covers.keys() != record["claims"].keys():
+                raise ValueError(f"{key}: authority must cover each recommended claim")
+            results.append(f"{key} authority ({authority['basis']}): {citation}")
+            for claim, statement in record["claims"].items():
+                results.append(f"  {claim}: {statement} | Authority scope: {text(covers, claim)}")
         if final and status != "accepted":
             raise ValueError(f"{key}: {status}, cannot finalize as decided")
         if final and record["document_status"] in {"open", "proposed"}:

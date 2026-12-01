@@ -239,3 +239,52 @@ They cannot establish when the agent first thought of a technology or whether
 its interpretation of project evidence is sound. This trial did not compare
 recommendation quality with an unassisted agent. Re-evaluate with fresh briefs
 if the framing, shortlist, or acceptance rules change.
+
+## Revision 7 Capsule review and transfer trial
+
+The 21:29 Capsule review used revision 6 from WBC commit `7ac2114`.
+The installed Capsule commit was `7739576`. The retained evidence directory
+is `20261201_2115_harness.d8YaC8/revision-2124`. Run the following from
+a checkout of that WBC commit, with `review` set to the evidence directory.
+The gates read the historical files.
+
+```sh
+tool=wbc-stack/skills/wbc-system-design/scripts/decision.py
+uv run --no-project --with pyyaml==6.0.3 python "$tool" gate "$review/review.txt" "$review/inventory.yaml"
+uv run --no-project --with pyyaml==6.0.3 python "$tool" gate "$review/review.txt" "$review/inventory.yaml" --final
+```
+
+The draft passed 73 passages and 36 decisions. The inventory had 17 accepted,
+13 proposed and six open. Final exited 1 at `role-wording`. Revision 7 rejects
+the original scalar ratings at the first missing observation. Every comparison
+used one required criterion. Eleven gave both options a pass. The corrected
+Capsule discussion, `20261201_2202_harness-decision-corrections.html`, covers the
+22 distinct decisions in those eleven comparisons and seventeen acceptances.
+It distinguishes the approving instruction from the implementation check.
+
+Two passage-level replays on working copies used the actual frame, prepare
+and gate commands. With the workflow as required branch owner, preparation
+rejected the Controller as owner with a passing rating. Recording the miss
+allowed preparation. The proposed wording passed draft and failed final.
+For `roles`, two passing layouts needed a comparative reason. The accepted
+root module alone left the interface claim uncovered. Final passed for the
+two narrow claims after including the adjacent caller-ownership instruction.
+These replays cover the selected passages only.
+
+In a separate transfer trial a fresh agent reviewed a museum's print queues.
+Both mechanisms met the ten-minute delivery threshold in the supplied drills.
+One took seven minutes through an interruption. The other took 25 seconds with
+catch-up enabled and cost the operator an afternoon after certificate rotation.
+The agent recommended retaining the timer and asked whether faster routine
+delivery justified recovery work. It kept the curator's approval role and the
+signed deadline separate from that preference. Three frames and three
+preparations passed. Draft passed all three passages and decisions. Final
+exited 1 at the open delivery choice. The trial used supplied observations.
+It did not benchmark either mechanism.
+
+The 25 CLI regressions cover explicit value conflicts, unobserved ratings,
+tied options, the owner's switching answer, partial authority, stale inputs,
+and the earlier baseline and delegation paths. A gate can compare stated
+values, check citation presence and require a reason for each claim. A reviewer
+still has to check whether the observation is true, whether a cost matters to
+this owner, and whether the quoted words grant the claimed authority.

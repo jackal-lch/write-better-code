@@ -2,7 +2,7 @@
 name: wbc-system-design
 description: Use when drafting, revising, or reviewing a product requirements document (PRD), system design, or architecture document. Frame each decision from a user promise and the existing implementation. Use established patterns to challenge the simplest design and explain the trade-off.
 metadata:
-  version: "6"
+  version: "7"
 ---
 
 # WBC System Design
@@ -52,7 +52,9 @@ where the gap is, or why the current behavior already suffices.
 
 Write the [frame](examples/document/storage-frame.yaml). Define observable
 criteria before naming a preferred technology. Mark each as a requirement or
-preference. Use an owner's threshold when available. A forecast or unverified
+preference. Use an owner's threshold when available. For an exact assignment
+such as who chooses a branch, give the criterion one `expected_value` (for
+example, `workflow`). Frame budget ownership separately if it can differ. A forecast or unverified
 claim belongs in the assumptions you explain, never in an invented requirement.
 Describe the simplest design you would try and where it would stop working.
 This may be keeping what the user already runs.
@@ -84,9 +86,25 @@ irrelevant entries one by one.
 
 Use the [assessment](examples/document/storage.yaml). Map `simplest_option` to
 the design from the frame. For each option record its fit, cost and whether it
-meets, misses or has unknown behavior for each framed criterion. These values
-express judgments supported by the evidence. Identify the decisive criterion
-and explain what the owner gains and gives up. A required failure rules out
+meets, misses or has unknown behavior for each framed criterion. Each criterion judgment needs a
+`result` and an `observation`. Trace a concrete input, actor and outcome or
+give a counterexample. For `unknown`, identify the missing observation.
+Distinguish a predicted outcome from a measured one. For a known result on
+an exact-value criterion, also record the option’s `observed_value` using
+the frame’s terms. The checker compares these two values. Read the prose
+and source to catch an incorrect value or an unrecorded contradiction.
+
+Name the framed `decisive_criterion` you compared. For each viable rival
+tied on it, add an entry in `tradeoffs` keyed by the rival option ID.
+Give the observed `difference`, its `bearer`, the evidence key in `basis`
+(`project` refers to the frame), and `why` it matters here. Both options
+can clear the same threshold at different costs or margins. Identify which
+observation favors the default. Set `priority` to `supported` if the
+evidence supplies that priority. If the owner’s preference could change
+the advice and is unknown, use `unresolved`, route to `ask` and keep
+the status open. Give the default, downside and switching answer. State the
+scope of a recommended option in `claims`, a map of claim IDs to concrete
+statements. Give independently changeable promises separate IDs. A required failure rules out
 a recommendation. A material unknown calls for a check or a conditional
 recommendation and a question. Never promote an unknown to settled.
 
@@ -119,7 +137,8 @@ open. The legacy v1 `render` command only displays earlier records.
 
 ## 4. Route, reconcile and gate the document
 
-For delegated decisions use `route: recommend`. Apply the same preparation
+For decisions covered by a delegation use `route: recommend`. If a deciding
+preference falls outside that delegation, ask its owner. Apply the same preparation
 and evidence checks. Do not interrupt the user for preferences already
 settled within the delegation. While awaiting an answer keep `open` or
 `proposed`. An answer that changes a constraint requires a revised assessment
@@ -127,13 +146,19 @@ and fresh receipts for the changed inputs. Keep the earlier records as evidence.
 
 If the criteria or project evidence change, reframe and prepare again using
 fresh receipt paths. Recheck the relevant trade-off after a catalog change.
-When reopening a revision 5 record, move its project evidence, user journey
+For revision 6 records, retain the old evidence and gate outputs. On a new
+working copy add the observations, comparisons, claims and scoped authority,
+then issue fresh frame and preparation receipts. When reopening a revision 5 record, move its project evidence, user journey
 and baseline into a frame. Add criteria and option assessments before running
 both stages. Retain old records as evidence of the earlier decision.
 
 Accept only with authority scoped to that choice. Set the inventory entry's
 `authority.basis` to `user`, `delegated`, or `prior`. Set `for_option` to the
-recommended option. Cite the approving message, delegation or adopted design
+recommended option. For each prepared claim ID, explain in `authority.covers`
+which words approve it or delegate that choice. Read adjacent sentences.
+A test result supports observed behavior. Approval requires an owner instruction
+or an adopted contract for that scope. Keep a narrower approval and split off
+any additional proposed claims. Cite the approving message, delegation or adopted design
 using `locator`, `snapshot`, and `quote` relative to the inventory. The user can
 choose an alternative. Update the recommendation and explain the user's
 priority before preparing it again. A document's assertion that it is approved
@@ -155,5 +180,7 @@ second permits reporting all inventoried decisions as settled. It rejects
 stale or absent preparations, outstanding questions, unaccepted items, and
 missing or mismatched authority. Both commands check structural coverage.
 The reviewer still has to discover all choices in a passage, verify that the
-sources are authentic and relevant, and judge the recommendation. A host
+sources are authentic and relevant, and judge the recommendation. Field and
+quote checks cannot prove the observations, the deciding preference, or that
+the approving words cover each claim. A host
 that bypasses the skill has not performed this gate.

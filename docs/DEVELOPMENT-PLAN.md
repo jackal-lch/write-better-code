@@ -745,6 +745,10 @@ and a local document gate. Revision 6 records the user promise, current
 behavior and criteria before option assessment. It checks relevant alternatives
 against those criteria and supports retaining a sufficient baseline. Both delegated
 and user-approved decisions require prepared comparisons and scoped authority.
+Revision 7 adds an observation for each rating, a comparison for options tied
+on the deciding criterion, and an authority explanation for each accepted
+claim. The [Capsule replay and transfer trial](../wbc-stack/evaluations/system-design-skill.md#revision-7-capsule-review-and-transfer-trial)
+record the scope of the checks and the remaining reviewer judgments.
 This repository
 adopts its PRD and architecture decision-review rule in the agent instructions. Other repositories
 can adopt the rule separately.

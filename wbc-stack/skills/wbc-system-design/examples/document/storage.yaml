@@ -7,21 +7,35 @@ options:
     fit: Local authority supports offline edits on one device.
     cost: Another device cannot directly confirm updates to this local store while disconnected.
     criteria:
-      offline-save: met
-      maintenance: met
+      offline-save:
+        result: met
+        observation: Committed notes can be queried locally after restart.
+      maintenance:
+        result: met
+        observation: The embedded engine supplies local queries and transaction recovery.
   server-db:
     fit: A central authority can serialize changes from connected devices.
     cost: A remote-only store cannot confirm an edit while the laptop is offline.
     criteria:
-      offline-save: missed
-      maintenance: missed
+      offline-save:
+        result: missed
+        observation: Disconnect before Save. The client cannot reach the sole database.
+      maintenance:
+        result: missed
+        observation: The developer must operate a remote service and support offline writes.
   plain-file:
     fit: A single writer can save and reopen a notebook document without a service.
     cost: The application would own file replacement and searching individual notes. SQLite supplies
       transactions and queries.
     criteria:
-      offline-save: met
-      maintenance: missed
+      offline-save:
+        result: met
+        observation: Reopening the saved file restores notes for a local scan.
+      maintenance:
+        result: missed
+        observation: The developer owns crash-safe replacement and search code.
+claims:
+  storage: Use an embedded SQLite database for the one-laptop notebook.
 recommendation: embedded-db
 reason: Both local designs can save a note offline. SQLite also provides transactions and queries,
   which reduces the code the sole developer must maintain. One writer is sufficient for the known journey.

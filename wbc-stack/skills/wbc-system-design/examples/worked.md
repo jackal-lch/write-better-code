@@ -39,6 +39,30 @@ reply in the working evidence, update the requirement, switch to
 `route: recommend` and remove the pending question.
 Set the inventory entry's status to accepted. Give `authority` the basis
 `user`, the `for_option` value `embedded-db`, and the reply's locator, snapshot
-path and exact quote. Reconcile the document with the outcome, refresh its
+path and exact quote. Add a `covers.storage` explanation that the owner approves
+SQLite for the one-laptop release. Approval of offline operation alone leaves
+the storage technology open. Reconcile the document with the outcome, refresh its
 inventory, use fresh receipt filenames, then run frame, prepare and the final
 gate on that exact document.
+
+
+If a file and SQLite both meet the maintenance criterion in a different brief,
+record what each costs in that project. For example, a team that already uses
+SQLite elsewhere might value its existing backup procedure. If the owner has
+given no priority between reusing that procedure and avoiding a dependency,
+keep the decision open. The assessment could include this comparison once
+the frame cites the team's actual backup procedure.
+
+```yaml
+tradeoffs:
+  plain-file:
+    difference: SQLite reuses the tested backup procedure. A file needs a restore drill.
+    bearer: The notebook maintainer owns the drill and any new dependency.
+    basis: project
+    why: Reuse avoids a second restore procedure for this release.
+    priority: unresolved
+```
+
+Recommend SQLite as the default for recovery. State the extra dependency and
+ask whether the release must install without it. If so, prefer the file and
+qualify its restore. Present the answer before seeking approval.
