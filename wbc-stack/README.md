@@ -56,6 +56,16 @@ Explain their common cause, or why the evidence does not establish one. Do not e
 product code during this assessment.
 ```
 
+## Recheck findings or review a delivery
+
+| When to use it | What you receive |
+| --- | --- |
+| After a report or recommendation, ask [$wbc-verify-findings](skills/wbc-verify-findings/SKILL.md) to recheck the findings above. | A revised recommendation. Each deciding question has a source, an observed answer, and a consequence for the advice. |
+| After an implementation round, ask [$wbc-review-implementation](skills/wbc-review-implementation/SKILL.md) whether it achieved the agreed goal. | A goal-by-goal assessment of the actual entry point, plus a repository-wide scan for obsolete files and compatibility paths. |
+
+Both skills return their review in the current session. The [review trial](evaluations/review-skills.md)
+shows a passing helper test alongside a failing CLI promise.
+
 ## Hand off review findings
 
 After a report, invoke [$wbc-fix-handoff](skills/wbc-fix-handoff/SKILL.md) in

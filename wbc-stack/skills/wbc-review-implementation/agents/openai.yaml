@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC Review Implementation"
+  short_description: "Check what shipped against the agreed goal"
+  default_prompt: "Use $wbc-review-implementation to check this development round against its goal and find obsolete code or files."

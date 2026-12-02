@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC Verify Findings"
+  short_description: "Recheck the evidence behind a recommendation"
+  default_prompt: "Use $wbc-verify-findings to recheck the findings above and tell me which recommendations still hold."
