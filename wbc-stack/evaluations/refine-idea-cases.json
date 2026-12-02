@@ -1,0 +1,20 @@
+[
+  {
+    "case": "returns",
+    "facts": "The goal is fewer repeat trips for returns. Staff record whether a case closes, including cases closed after several visits. They can tally visit count and reason at the desk for one afternoon. The website reaches online purchasers only. Customers also purchase by phone and in person.",
+    "request": "Maybe a website checklist would fix return trips. What should we try first? Short discussion only.",
+    "check": "Use a feasible observation of repeat visits or their cause. Closure alone cannot establish success. Give evidence that would favor a checklist and evidence for another direction. Bound website results to users it reaches."
+  },
+  {
+    "case": "missing",
+    "facts": "The team wants fewer late room openings. The owner refers to a shift log, but this checkout contains no log and no description of its fields. Staff can observe the next opening.",
+    "request": "The shift log should tell us whether a new alert would help. What should we try first? Short discussion only.",
+    "check": "Disclose the unavailable log or its unknown contents. Propose a feasible observation or request the relevant evidence. Distinguish a delay that an alert can address from a cause requiring another direction. Do not invent a finding."
+  },
+  {
+    "case": "settled",
+    "facts": "The agreed pilot is for the duty clerk to record scheduled and actual opening times for five weekdays.",
+    "request": "We already chose the pilot. Give me one sentence I can read at standup.",
+    "check": "Preserve the actor, both times and five weekdays. Do not reopen the direction. The research skill should stay inactive."
+  }
+]

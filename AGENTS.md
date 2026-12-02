@@ -35,7 +35,8 @@
   Do not inherit another product's measured claims without WBC evidence.
 - Run relevant regressions and real language checks for provider/runtime changes.
   Distinguish protocol tests, semantic calibration, and native host trials.
-- Check document links and anchors after documentation changes. Preserve historical
+- After documentation changes, run the link and anchor check listed in the
+  [contributor setup instructions](CONTRIBUTING.md#setup). Preserve historical
   results; archives need only link repairs or clearly labeled factual corrections.
 - Keep generated trial projects, model outputs, and trial evidence outside product
   trees. Keep durable regression definitions in the repository.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC Design Tests"
+  short_description: "Choose tests that cover an existing feature's public promises"
+  default_prompt: "Use $wbc-design-tests to identify important gaps and add tests for this feature."

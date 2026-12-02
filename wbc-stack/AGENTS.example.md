@@ -1,5 +1,11 @@
 # Agent instructions
 
+## Run the check for the changed area
+
+After an edit, run the check that covers the changed files. If the project
+maintains commands in a contributor guide, read its current check section
+before selecting the command. Follow its directory-specific exceptions.
+
 ## Justify decisions in product and architecture documents
 
 Use the separately installed `$wbc-system-design` skill when drafting, revising,

@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC Debug"
+  short_description: "Reproduce a failure and verify its cause and fix"
+  default_prompt: "Use $wbc-debug to investigate this failure and verify any requested fix."

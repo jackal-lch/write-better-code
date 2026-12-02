@@ -11,10 +11,20 @@ Start with demonstrated task gaps; keep a skill only if actual use supports it.
 
 Use [AGENTS.example.md](AGENTS.example.md) as a source for your repository's
 `AGENTS.md`. Copy the sections that fit the project into its existing
-instructions. Keep project-specific commands and requirements in the project.
+instructions. When adopting the check guidance, name the affected area and
+link to the section that owns its commands and exceptions. If the project
+keeps those commands in `AGENTS.md` itself, record them there directly.
 
 Get the example from the WBC Stack source. Each repository owns its adopted
 instructions and can review Stack updates before applying them.
+
+## Choose what to try before designing a feature
+
+Ask [WBC Refine Idea](skills/wbc-refine-idea/SKILL.md), “We know the problem.
+Is this feature worth building, and what should we try first?” It reads the
+project evidence, compares feasible directions and recommends a small trial.
+The [evaluation](evaluations/refine-idea.md) records when the skill activates
+and how its recommendations compare with a simple reminder to read the context.
 
 ## Product and architecture decisions
 
@@ -40,6 +50,30 @@ For consistent use in another project, install this skill and adopt the
 design-document section of [the example instructions](AGENTS.example.md).
 Installation alone leaves invocation to the host. The WBC repository explicitly
 adopts the rule for work on this checkout.
+
+## Plan delivery after design approval
+
+Ask [WBC Plan Slices](skills/wbc-plan-slices/SKILL.md), “The design is agreed.
+What should I ship first, and how can I verify each step?” It reads the current
+callers and data, then writes an ordered plan with a check for each step.
+The [trial record](evaluations/plan-slices.md) covers automatic selection,
+plan quality and the limits of the comparison.
+
+## Add tests for an existing feature
+
+Ask [WBC Design Tests](skills/wbc-design-tests/SKILL.md), “We only test the
+happy path. Which promises could break, and can you add tests for them?”
+It reads the contract and existing suite, chooses a public observation for
+each gap, and runs the requested tests. The [evaluation](evaluations/design-tests.md)
+records what the resulting tests caught.
+
+## Diagnose a reported failure
+
+Use [WBC Debug](skills/wbc-debug/SKILL.md) when an action gives an unexpected
+result. It reproduces the failure and a nearby passing case before editing,
+then replays both through the same entry point after a requested fix. The
+[trial record](evaluations/debug-skill.md) covers automatic selection and
+the limits of the measured behavior.
 
 ## Recurring defects
 
