@@ -245,7 +245,8 @@ additional native-host support from the documented design.
 ## Product boundary
 
 The repository also hosts `wbc-stack/`, an optional collection of development
-skills requested separately by the user. It is not part of the WBC product or
+skills requested separately by the user. Installing WBC Stack installs every
+skill in the selected Stack checkout in one operation. It is not part of the WBC product or
 its Python distributions. WBC installation, update, removal, and acceptance do
 not depend on or manage the stack. Stack skills must remain usable without WBC;
 sharing a repository does not add CLI or workflow responsibilities.

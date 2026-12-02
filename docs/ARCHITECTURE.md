@@ -44,11 +44,11 @@ product skill shipped and managed by WBC. Python discovery selects only `wbc`
 and its subpackages; the source manifest excludes `wbc-stack/`. Package smoke
 checks both the source archive and wheel for stack content.
 
-Stack installation uses the existing host skill installer and a repository path,
-not a WBC command. A local personal symlink can point to the checkout; a downloaded
-copy has an independent update lifecycle. Neither mode changes project policy,
-review admission, host hooks, or product acceptance. The stack has no runtime
-import or dependency from WBC.
+The [Stack installer](../wbc-stack/install.py) discovers skill directories in
+the selected checkout. It copies the complete set into the personal or project
+skills directory. It checks existing copies before adding missing skills.
+A differing copy requires review. The host discovers each skill by name.
+The stack has no runtime import or dependency from WBC.
 
 ## Small callable surface
 

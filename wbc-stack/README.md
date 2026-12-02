@@ -13,9 +13,8 @@ Use [AGENTS.example.md](AGENTS.example.md) as a source for your repository's
 `AGENTS.md`. Copy the sections that fit the project into its existing
 instructions. Keep project-specific commands and requirements in the project.
 
-Get the example from the WBC Stack source. Installing an individual skill
-copies only that skill. Each repository owns its adopted instructions and can
-review Stack updates before applying them.
+Get the example from the WBC Stack source. Each repository owns its adopted
+instructions and can review Stack updates before applying them.
 
 ## Product and architecture decisions
 
@@ -57,6 +56,13 @@ Explain their common cause, or why the evidence does not establish one. Do not e
 product code during this assessment.
 ```
 
+## Hand off review findings
+
+After a report, invoke [$wbc-fix-handoff](skills/wbc-fix-handoff/SKILL.md) in
+the same session. It prepares a prompt for a fresh session to check the findings,
+implement fixes, review the changes, and verify the results. Bring the resulting
+report back to the original session to decide the next steps.
+
 ## Task and tool map
 
 This map uses the tasks and installed capabilities observed in the WBC study.
@@ -82,42 +88,37 @@ those mechanisms; they do not become a parallel launcher or acceptance system.
 
 The source of truth is `wbc-stack/` in the WBC repository. WBC's packaged skill
 remains at `wbc/skills/wbc/`; its installer owns only that product integration.
-The stack is excluded from the WBC wheel and source distribution. A personal skill
-installation is managed separately by the host's skill mechanism.
+The stack is excluded from the WBC wheel and source distribution.
 
 Normal skill discovery is retained; the narrow description limits the task it
 applies to. Installation does not prove a session selected or followed it.
 
 ## Optional installation
 
-After the containing commit is pushed, ask Codex:
-
-```text
-Use $skill-installer to install wbc-prevent from
-jackal-lch/write-better-code, path wbc-stack/skills/wbc-prevent.
-```
-
-The repository is private, so access needs the user's existing GitHub credentials.
-The existing installer copies only the selected skill into the personal skills
-location. It refuses an existing destination; inspect that installation before
-replacing it. Updates are explicit through the skill installation mechanism,
-not `wbc update` or `wbc install`. No stack installer or CLI is added here.
-
-To select the system design skill instead, use `wbc-system-design` as the name
-and `wbc-stack/skills/wbc-system-design` as the source path. The same name
-substitution applies to the checkout link below.
-
-To use the companion skill only in this checkout, link its source from the
-checkout root:
+Installing WBC Stack installs every skill in the selected Stack checkout in one operation.
+Run the [Stack installer](install.py) with Python 3.10 or later from the
+write-better-code repository root. For personal use:
 
 ```sh
-mkdir -p .agents/skills
-ln -s ../../wbc-stack/skills/wbc-prevent .agents/skills/wbc-prevent
+python3 wbc-stack/install.py
 ```
 
-Keep the link local to the checkout. Codex discovers the skill from this repo,
-and source edits are visible through the link. Remove the link to remove this
-installation. A downloaded copy does not track checkout edits.
+For a project, pass its existing root directory:
+
+```sh
+python3 wbc-stack/install.py --project /path/to/project
+```
+
+The default destination is `$CODEX_HOME/skills` or `~/.codex/skills`.
+Project installs go into `.agents/skills` in that project. Each skill keeps
+its own name. The installer discovers new skills from the checkout. It
+prints the destination and the complete list on success.
+
+Run the same command to complete a partial install. It keeps matching copies
+and adds missing skills. If an existing skill differs, the command identifies
+it and exits before adding skills. Review or move the conflicting copy and
+rerun. Copies use the selected checkout revision. Project instructions remain
+under the project's control.
 
 ## Validation and lifecycle
 

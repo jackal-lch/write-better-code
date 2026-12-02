@@ -683,6 +683,12 @@ assertion failure. The focused test passed on both the baseline and the fix.
 
 ## Optional WBC Stack
 
+The [Stack installer](../wbc-stack/install.py) now installs every skill from
+the selected checkout. It supports personal and project installs. Regression
+tests covered a partial project, a conflicting copy, and a new skill added
+after the first personal install. Two project installs in Capsule succeeded.
+All 104 installed skill files matched the three source skills by SHA-256.
+
 The user chose one repository with separate installations. The personal skill
 source moved into `wbc-stack/`, while WBC remains a standalone package and CLI.
 The initial stack contains `wbc-prevent`, its task map, provenance,
