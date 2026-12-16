@@ -25,9 +25,9 @@ scope: Go ARC-01 and Rust ARC-01 are distinct obligations.
 
 | Part | Owns | Must leave elsewhere |
 | --- | --- | --- |
-| Shared core | Resolve explicit policy; bind inputs; run bounded commands on snapshots; validate and retain evidence; enforce reviewer allowances; produce current results | Language discovery/build semantics; native event APIs; coding-agent tasks and repairs |
+| Shared core | Resolve explicit policy; bind inputs; run bounded commands on snapshots; validate and retain evidence; produce current results | Language discovery/build semantics; native event APIs; coding-agent tasks and repairs |
 | Language provider | Baseline rules; project facts and supported roots; source/build scope; toolchain and command selection; evidence mapping and review material | Host installation, event timing, model-provider authentication, application feature decisions |
-| Host adapter | Scoped installation; start/resume delivery; event-to-CLI mapping; model-visible findings; interruption and bounded continuation | Rule interpretation, duplicate check engines, unconditional paid review, coding-agent launch |
+| Host adapter | Scoped installation; start/resume delivery; event-to-CLI mapping; model-visible findings; interruption and bounded continuation | Rule interpretation, duplicate check engines, automatic reviewer calls, coding-agent launch |
 | Reviewer adapter | One fresh read-only model context; protocol/schema transport; per-attempt execution and usage receipts | Language policy, acceptance decisions, edits to candidate code, author assertions as evidence |
 
 A project profile adds its real contracts, checks, environment facts, and explicit
@@ -44,7 +44,7 @@ product skill shipped and managed by WBC. Python discovery selects only `wbc`
 and its subpackages; the source manifest excludes `wbc-stack/`. Package smoke
 checks both the source archive and wheel for stack content.
 
-The [Stack installer](../wbc-stack/install.py) discovers skill directories in
+The [Stack installer](https://github.com/jackal-lch/write-better-code/blob/main/wbc-stack/install.py) discovers skill directories in
 the selected checkout. It copies the complete set into the personal or project
 skills directory. It checks existing copies before adding missing skills.
 A differing copy requires review. The host discovers each skill by name.
@@ -56,11 +56,11 @@ These operations define the callable responsibilities. The implemented CLI and
 result contract appear below. Use the README for installation and the development
 plan for delivered capability.
 
-| Operation | Purpose | Paid reviewer work |
+| Operation | Purpose | Independent reviewer work |
 | --- | --- | --- |
 | `prepare` | Resolve and return the installed pack's full obligations, contracts, facts, limits, and feedback instructions | Never |
 | `check` | Run early or full deterministic checks for an explicit project/scope | Never |
-| `review` | Explicit semantic checkpoint; obtain or reuse matching full checks, then assess the required rules | Only after admission |
+| `review` | Explicit semantic checkpoint; obtain or reuse matching full checks, then assess the required rules | On explicit request after prerequisites pass |
 | `status` | Read current evidence, findings, missing duties, freshness, and usage | Never |
 | `install` | Install or refresh scoped guidance and existing owned hooks; optionally add a qualified native host | Never |
 | `doctor` | Inspect installation, tools, declared facts, and host setup | Never by default |
@@ -161,16 +161,15 @@ If all requested deterministic checks pass but semantic review was not requested
 ordinary `status` returns 0 after a current full deterministic pass. An early
 check alone leaves full deterministic status incomplete.
 
-Unknown usage still prevents later paid calls, including when a separate confirmed
-violation makes the command return 1. Likewise, exit 1 alone does not authorize a
-repair continuation. The host consumes the core's current findings, usage admission,
-and continuation allowance. It must not use the numeric exit code as permission
+Usage counters are informational. Missing counters never alter exit codes,
+acceptance or subsequent calls. The host uses current findings and the
+continuation count. It must not use a numeric exit code as permission
 to dispatch work. Human and JSON formats must report the same verdict, incomplete
 items, and assessment completeness.
 
 An unchanged assertion does not resolve a finding. A changed input invalidates the
 old current verdict before any new check. A repair requires appropriate new
-verification; retain unresolved obligations if budget or scope prevents it. Reuse
+verification; retain unresolved obligations when required evidence is unavailable. Reuse
 only exact current evidence. Do not build changed-source semantic caching.
 
 ## D1 implemented callable contract
@@ -216,8 +215,7 @@ explicit review attempt for the current binding selects `full_policy` status,
 including an incomplete attempt. Stale or invalid check evidence still returns 2.
 Each applicable semantic duty keeps a `not_run` row until a review supplies
 evidence. A checker failure records a finding for the mechanical subduty.
-Without a review attempt, paid usage is `not_applicable`, with zero paid calls
-and no fabricated usage total.
+Without a review attempt, usage is `not_applicable` with a null total.
 
 ### Hosted package update
 
@@ -251,7 +249,7 @@ do not add an update daemon, custom archive format, or package manager.
 Package updates leave project integrations and external state unchanged. Run
 `doctor` for existing bindings after an update. Changed skill or hook templates
 are refreshed by repeating scoped `install` with the original bindings. Changed runtime bytes
-invalidate prior evidence through the existing freshness mechanism. No paid
+invalidate prior evidence through the existing freshness mechanism. No independent
 review, host upgrade, trust migration, or automatic project repair occurs.
 
 ### D3 CLI installation contract
@@ -274,7 +272,7 @@ with mode `0600`. The product requires users to see the defaults at setup.
 The previous two-field template hid the settings in the runtime. Explicit
 values make them visible and pin them until the project edits the file.
 Setup preserves an existing valid file byte for byte. Its omitted language uses
-the CLI language. Invalid configuration stops setup. The usage ledger persists.
+the CLI language. Invalid configuration stops setup. Legacy ledgers remain untouched.
 
 The generated policy selects the full baseline for the CLI language.
 `contracts`, `inputs`, `environment_inputs`, `checks`, `rulesets`, and
@@ -347,7 +345,7 @@ or removed.
 
 Install and doctor reuse provider validation, tool identities, and scope resolution.
 Scope resolution runs on an external disposable copy. No build, source check, or
-paid reviewer call runs. Missing tools, unsupported configuration, and unresolved
+independent reviewer call runs. Missing tools, unsupported configuration, and unresolved
 scope return concrete gaps and exit 2. The selected root must have its own language
 manifest. A root with both Go and Cargo manifests is unsupported. Go nested
 modules, workspaces, vendoring, and local replacements keep their existing limits.
@@ -362,7 +360,7 @@ checks, semantic correctness, model receipt, or full policy acceptance.
 `not_assessed`. `project_facts` reports declared facts as unverified. Missing
 `async_execution` is explicit for Rust. Workload, release policy, external inputs,
 and alternate build requirements still need project evidence. Full policy remains
-incomplete, semantic review remains `not_run`, and paid calls remain zero.
+incomplete, semantic review remains `not_run`, and no reviewer runs.
 Setup does not read host authentication profiles or write native trust records.
 
 ### Owned integration refresh
@@ -471,7 +469,7 @@ Temporary multi-file breakage can return diagnostics between writes. No pre-writ
 hook runs. Identical phase/bindings coalesce; validated full evidence can satisfy
 early scheduling. Unknown attempts do not retry on unchanged bindings. No event
 dispatches the independent reviewer. The coding agent performs its own iteration review; explicit
-`review` retains all D2 admission and usage controls.
+`review` uses the D2 evidence and transport checks.
 
 The native command always uses hook transport exit 0. Codex exit 2 has blocking
 semantics and must not stand for the core's incomplete result. The payload keeps
@@ -1019,7 +1017,7 @@ assertions. The actual CLI retained incomplete full acceptance in that case;
 no new acceptance state or automatic test-quality verdict is introduced.
 The subsequent [blind-review trial](archive/MAINTENANCE-HISTORY.md#real-case-blind-reviewer-trial)
 retains two supported findings and an incomplete comparison. It does not change
-review transport, usage admission, or semantic support qualification.
+review transport, execution deadlines, or semantic support qualification.
 
 ### Current checks and attribution
 
@@ -1278,27 +1276,31 @@ agent. `wbc.core.operate("review", ...)` uses the same D1 binding and verdict
 functions. An optional `cancel` threading event cancels only WBC-owned work.
 CLI SIGINT and SIGTERM cancel the review path. No automatic reviewer retry exists.
 
-Review needs an explicit `.wbc.json` `review` object. It has these fields:
+An explicit review works with no project file or reviewer settings. The
+installed Codex CLI selects the model and reasoning effort by default.
+A schema 1 or 2 policy can override individual fields in `review`.
+For example, this changes the process timeout only.
 
 ```json
 {
-  "model": "gpt-6.1-sol",
-  "reasoning": "medium",
-  "max_calls": 1,
-  "token_budget": 50000,
-  "reservation_tokens": 50000,
-  "timeout_seconds": 120,
-  "deadline_seconds": 180,
-  "request_bytes": 524288
+  "review": {
+    "timeout_seconds": 180
+  }
 }
 ```
 
-The example above configures a separate Codex process. A coding agent reviewing
-in its own session needs no such object. `reasoning` defaults to `medium`; other
-fields are required. Tokens are observed input plus output. Cached input stays
-inside input and is also reported separately. These settings are admission and
-observed-usage controls, not a provider spending guarantee. Command output remains
-bounded by D1's 4 MiB limit. The review material limit is at most 2 MiB.
+- `model` selects the reviewer model. Supply a nonempty name when overriding it.
+- `reasoning` selects `low`, `medium` or `high` when present.
+- `timeout_seconds` bounds the reviewer process. It defaults to 300 seconds.
+- `deadline_seconds` bounds the whole review including prerequisites. It defaults
+  to 600 seconds. Both time settings must be positive and at most 3,600 seconds.
+- `request_bytes` bounds the full evidence packet. Its default and maximum are
+  2 MiB. The shared command output limit remains 4 MiB.
+
+The legacy fields `max_calls`, `token_budget` and `reservation_tokens` have no
+effect. Existing projects can leave them in place. WBC does not validate their
+values or use them for scheduling or acceptance. A stale, absent or unreadable
+legacy ledger never prevents review or status.
 
 ### Prerequisites, context, and transport
 
@@ -1322,13 +1324,11 @@ This is a review-material limit, not an expansion of D1 language support. D1's
 unsupported language layouts remain unchanged.
 
 The built-in transport uses one fresh `codex exec` context with read-only sandboxing,
-an empty temporary working directory, an isolated reviewer profile, and the user's
-own Codex authentication reference. The reference is removed after the call.
-Credentials are not copied into artifacts or prompts. User/project rules, memory,
-plugins, MCP apps, and model tools are disabled. Only the two diagnostic request
-hooks in the isolated profile are enabled. They require normal native `/hooks`
-review and trust. WBC never writes or copies active trusted hashes. No coding-agent
-lifecycle hook is installed.
+an empty temporary working directory and a separate disposable home for each
+invocation. The reviewer uses the user's existing authentication reference.
+Cleanup removes the reference and temporary directories. Credentials stay out
+of artifacts and prompts. WBC disables hooks, user and project rules, memory,
+plugins, MCP apps and model tools. No diagnostic hook approval is needed.
 The controller supplies all evidence. Any observed tool use invalidates semantic
 output. No resume, fork, delegation, or conversation inheritance is used.
 The event parser permits only the exact inspected multi-agent deprecation advisory
@@ -1402,8 +1402,8 @@ Invalid, missing, or duplicate rows become unknown. Valid sibling violations rem
 visible. An invalid top-level report identity supplies no semantic verdicts.
 `report_valid` records protocol validity, not judgment accuracy. A whole-policy
 pass needs every duty satisfied or validly excluded, full deterministic evidence,
-complete usage, and no unresolved review limit. All operations use the existing
-exit-code precedence table. No exit code grants repair or paid-call permission.
+and a valid current reviewer execution. All operations use the existing
+exit-code precedence table. No exit code grants permission to start another call.
 
 WBC monitors source changes during review, cancels its process group when needed,
 and validates all bindings before delivery. Late, cancelled, timed-out, or stale
@@ -1426,20 +1426,18 @@ At the cutoff, WBC sends SIGKILL to the remaining owned process group and reaps 
 leader. The forced reap wait is capped at one second. OS signal delivery and
 scheduling are not a wall-clock completion guarantee. The receipt records the
 signal target, configured/effective grace, actual grace duration, cutoff reason,
-forced group cleanup, errors, and leader reaping. A cleanup failure keeps review
-usage incomplete and blocks later paid work. No unrelated process or process-name
-search is part of cleanup.
+forced group cleanup, errors, and leader reaping. A cleanup failure leaves the
+current review incomplete. Cleanup targets only the process group WBC started.
 
 The execution stop reason is final before draining starts. A cooperative exit 0,
 completed stream, or full pass report emitted during cleanup cannot change a timeout,
-cancellation, interruption, stale result, or deadline into success. Raw late output
-and valid request receipts are retained. Usage may be reconciled independently;
-late semantic output is discarded. A current supported finding cannot be erased
+cancellation, interruption, stale result, or deadline into success. WBC retains raw late
+output and discards late semantic results. A current supported finding cannot be erased
 by a late pass. Missing or inconsistent usage remains unknown.
 
 Normal completion sends no interrupt. Remaining children are still cleaned up, and
 their drain cannot extend the command or outer verification deadline. These changes
-add no review time, model allowance, retry, or native-host integration. Offline
+add no review time, retry, or native-host integration. Offline
 process controls do not establish why a model ran past 240 seconds or guarantee
 that a native program/provider will emit a usable Post receipt.
 
@@ -1450,76 +1448,34 @@ stream retry does not erase an earlier incomplete receipt. It also found a
 separate host-advisory parser issue. These observations do not identify the cause
 of the live stalls, change admission, or establish provider billing totals.
 
-### Allowances and receipts
+### Per-call observations
 
-External state stores `review-usage.json` with a digest and a process lock.
-Allowances apply cumulatively to the selected project and language in that state
-location. Source edits do not reset calls or observed tokens. A reservation is
-written before the reviewer starts. A busy or unsettled reservation blocks another
-call. A process crash leaves an unsettled reservation; WBC does not guess its cost.
-A new explicit invocation always requests a fresh reviewer, within the allowance.
+Only the CLI or its provider can enforce account restrictions. WBC never
+reserves calls or tokens. It never opens, checks or updates `review-usage.json`.
+Each explicit invocation asks for a fresh review. The ordinary review path has
+no diagnostic profile, counter collector or trust prerequisite.
 
-The reviewer profile is under the external project state at `reviewer-home`.
-WBC creates only its own hook definition and minimal settings. It reports missing
-normal native trust before reserving or dispatching a paid call. Unexpected profile
-settings or auth files block dispatch. The CLI does not open a TUI or approve hooks
-automatically. The current qualification used the native UI directly; installation
-and host timing remain outside D2.
+The reviewer binds the execution to the review ID, model selection and project
+binding. A composed request uses its exact request hash. Verify the execution
+binding and stdout digest before interpreting the reply. Preserve the dispatch
+arguments, runtime options, prompt and response schema. Reject a wrong binding,
+failed or incomplete turn, invalid report, tool use or compromised evidence.
 
-`PreModelRequest` and `PostModelRequest` invoke the bundled diagnostic collector.
-It returns `{}` and supplies no model context or decision. The collector writes to
-the call's external `request-receipts` directory, outside the temporary workspace
-and reviewer profile. Each envelope binds review ID, call binding, expected model,
-native session/turn, event ID, sequence, timestamp, outcome, and native counters.
-For baseline reviews the call binding is the project binding hash. For composed
-reviews it is the exact request hash, which includes that project binding.
-The reservation, execution receipt, and diagnostic events use the same call
-binding. The controller checks it against the dispatched request and verifies
-the event stdout bytes before using them for the report and usage accounting.
-One call can assess many duties. WBC counts its tokens once. Each verdict
-needs its own valid assessment and evidence.
-The collector retains only the allowed fields. Transcript paths, prompts, credentials, and
-arbitrary error text are not copied from the hook input.
+`usage` and `call_usage` describe the same invocation. Current `status` reports
+that invocation alone. The CLI completion event can supply observed input,
+cached input and output. Input already includes cached input. Unknown or invalid
+counters produce `partial` with a null `complete_total`. The absence of counters
+does not invalidate a well-formed completion event or semantic assessment.
+Execution and evidence failures retain their own reasons and exit codes.
 
-Before returning, the collector flushes and fsyncs the record, atomically renames
-it, and fsyncs the parent directory. Sequence allocation uses a process lock.
-Unfinished `.pending` files remain evidence gaps. Bounds are 64 KiB per payload,
-256 records, and 1 MiB total receipt input. Cleanup removes the temporary workspace
-and auth reference, not request receipts. WBC retains the native-approved profile
-for future explicit calls; a changed definition needs fresh native review.
-
-Reconciliation requires ordered Pre/Post pairs for every observed request. It
-validates identity, digest, sequence, model, native session/turn, outcome, and every
-counter. Duplicate, missing, malformed, unpaired, or mismatched records remain
-unknown. Failed native request attempts remain accounted for. If the stream has
-completion usage, its counters must match the request sums. Cached input remains
-inside input and is also reported separately. Complete Post receipts can preserve
-observed usage after an outer timeout or cancellation without accepting semantic
-output. An unfinished request or unavailable usage keeps the complete total null.
-
-The result retains native and request counters separately, plus the known counters,
-Pre/Post counts, and complete/partial status. Unknown usage blocks later paid calls,
-including when a current finding returns 1. Call/token exhaustion and a failed local
-reservation state the actual limit. A reservation overrun also blocks later calls.
-Reservation and settlement files are flushed before returning. No automatic budget
-reset or old-ledger reconciliation command is added.
-
-Before launching the reviewer, WBC retains and flushes `dispatch.json` with actual
-argv, options, binding, rule count, and prompt/schema/collector/profile hashes.
-Collector source bytes are copied into the run evidence. The isolated profile's
-current hashes are checked before dispatch and delivery. Historical usage binds
-immutable run copies and receipts, not mutable profile or package files.
-
-The earlier [stream-only limitation and offline audit](archive/DEVELOPMENT-HISTORY.md#offline-comparison-after-the-d2-timeout)
-remain historical evidence. Durable capture cannot recover the old absent receipt
-or turn its unknown cost into zero. Historical follow-up allowances and context
-ceilings applied only to those trials. They do not authorize new calls or define
-current runtime limits. Current admission uses the explicit project review policy.
-Observed token bounds are not a provider spending guarantee.
+The optional [transport experiment](../tests/README.md#reviewer-transport-probe)
+can still examine isolated request hooks. Its research controls never run
+during a normal review. The [earlier receipt audit](archive/DEVELOPMENT-HISTORY.md#offline-comparison-after-the-d2-timeout)
+describes the historical transport.
 
 Each attempt retains the request, prompt, schema, JSONL events, stderr, execution
 receipt, validated rows, report when available, usage, and result outside the
-candidate tree. Snapshot, output, and usage receipt hashes are checked on reuse.
+candidate tree. WBC checks snapshot and execution artifact hashes on reuse.
 Report validity, semantic verdict, usage completeness, model receipt, and full
 acceptance remain separate. No native lifecycle or general quality claim follows
 from these controls. Qualification results belong to the
@@ -1540,15 +1496,14 @@ repair on the changed revision. This instruction applies to both language packs.
 Delivery of the instruction does not create a reviewer receipt.
 
 The routine completion event runs checks. The shipped integration starts semantic
-review only on an explicit request after admission. The PRD's conditions for any
+review only on an explicit request after prerequisite checks. The PRD's conditions for any
 future automatic policy do not imply current automatic-review support. Only a new
 actionable finding requests repair continuation. Unknowns and limits remain visible
-without paying for an acknowledgment-only loop.
+without an acknowledgment-only loop.
 
 Bound reviewer context includes the current source/change, complete assigned duties,
 project contracts, and actual checker provenance. Use existing receipt/material
-mechanisms before adding retrieval machinery. Diagnostic usage hooks may record
-attempt outcomes; they cannot inject author context or change reviewer decisions.
+mechanisms before adding retrieval machinery. The standard reviewer runs without hooks.
 Missing provider usage stays unknown. Cancel only WBC-owned work and discard late
 results, including after source changes and user interruption.
 
@@ -1600,11 +1555,11 @@ records the later Go and Rust structure checks.
 | Rust tools | rustup-selected Cargo/rustc/rustdoc, rustfmt, Clippy; observed 1.99.1 aarch64-apple-darwin | Install required components and dependencies first; offline defaults need cached dependencies |
 | Rust structure | Installed `rust-cargo-library` on Cargo/rustc 1.99.1, darwin/arm64 | One selected library, direct module declarations and standard libtest discovery. Unsupported expansion leaves a gap. |
 | Rust roots | Cargo workspace root; members and path dependencies inside root; explicit members/features/target | No inherited member root, external Cargo paths, Cargo config or arbitrary wrappers; no alternate-matrix inference |
-| Reviewer | One fresh read-only `codex exec`; explicit model/reasoning/allowances; normal authentication and exact diagnostic-hook trust | Model availability is account-specific; unavailable tools, missing trust, limits, or unknown usage stay incomplete |
+| Reviewer | One fresh read-only `codex exec` with normal authentication and optional overrides | Account-specific model availability. Failed execution or missing semantic evidence remains incomplete. |
 | Codex lifecycle | 0.167.2 D4 qualification; 0.169.0 actual native deterministic controls; separate Go/Rust roots and normal folder/hook trust | Real-model receipt and interpretation were not retested on 0.169.0. Other versions, remote/subagent lifecycle, and uninterrupted compaction remain unqualified |
 | Structure guidance and checks in coding sessions | Codex CLI 0.170.0, gpt-6.2-astra at low reasoning effort, through the explicit installed CLI bridge. Both arms passed first-resource creation, extension and drift repair on Go 1.27.3 and Cargo/rustc 1.99.1 on macOS arm64. | Five of six original pairs completed and tied. A separate Go first-resource guidance-only run tied the retained checks run. Native product-hook delivery and full policy acceptance require separate evidence. [Stage 6 results](DEVELOPMENT-PLAN.md#stage-6-installed-agent-trial) |
 | Other agents | Explicit CLI operations | No qualified automatic lifecycle adapter |
-| Acceptance | Selected checks and source-backed semantic assessments with complete usage | No mixed-language aggregate/interface acceptance, protected merge gate, general semantic accuracy, quality gain, cost saving, or spending guarantee |
+| Acceptance | Selected checks and source-backed semantic assessments | No mixed-language aggregate/interface acceptance, protected merge gate, general semantic accuracy, quality gain, cost saving, or spending guarantee |
 
 Go requires its declared module/toolchain and any build dependencies. Rust requires
 its declared edition/MSRV, selected target, features, components, and dependencies.
@@ -1635,7 +1590,7 @@ redirect `wbg` or `wbr`, migrate their reports, or remove their files.
    exclusion. Old WBG/WBR reports remain historical inputs.
 4. Choose a dedicated external state path. Use CLI-only `install` and `doctor`
    first. Existing valid `.wbc.json` stays unchanged. Add actual facts, contracts,
-   inputs, and bounded explicit review policy as needed. Keep review scope as the
+   inputs and any optional reviewer preferences. Keep review scope as the
    full current root. Setup preserves existing policy and usage.
 5. Run `prepare`, early and full `check`, explicit `review`, and `status` with the
    same root, language, and state. Inspect exact argv, tools, scope, findings,

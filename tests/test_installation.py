@@ -74,7 +74,7 @@ class InstallationTests(unittest.TestCase):
             ready = self.call("doctor")
             self.assertEqual(ready["exit_code"], 0)
             self.assertEqual(ready["full_policy_acceptance"]["exit_code"], 2)
-            self.assertEqual(ready["usage"]["paid_calls"], 0)
+            self.assertEqual(ready["usage"]["status"], "not_applicable")
             self.assertEqual(ready["project_facts"]["status"], "not_verified")
             evidence = journal.parent / "review-usage.json"
             evidence.write_bytes(b"historical unknown ledger")
@@ -149,7 +149,7 @@ class InstallationTests(unittest.TestCase):
                 self.assertEqual(policy["facts"], {})
                 self.assertEqual(policy["exceptions"], {})
                 self.assertNotIn("review", policy)
-                self.assertEqual(result["usage"]["paid_calls"], 0)
+                self.assertEqual(result["usage"]["status"], "not_applicable")
 
     def test_pending_legacy_install_recovers_original_template(self):
         legacy = {"schema_version": 1, "language": "go"}

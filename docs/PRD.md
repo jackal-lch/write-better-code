@@ -53,7 +53,8 @@ Installation must be scoped, reversible, and preserve unrelated user configurati
 It selects supported language rules; it does not launch or generate a project.
 On first setup, the user can inspect and edit the default settings for the
 selected language in the generated project policy. The coding agent reviews
-changes in its session. This workflow requires no reviewer model or allowance.
+changes in its session. Neither in-session nor explicit review requires project
+reviewer settings or a WBC usage allowance.
 
 Users must be able to update the WBC package from its official hosted source with
 one command. Use the existing package installer and preserve the environment,
@@ -109,15 +110,16 @@ above. A rehearsal does not authorize a real project's integration change.
 | Actual relevant input change | Coalesce identical bindings; return cheap deterministic diagnostics | No reviewer call |
 | Each coding iteration that changes code or tests | The coding agent reviews the changed behavior against the prepared obligations and records evidence before continuing. Repeat after a repair. | Current coding session |
 | Source-changing turn about to settle | Run the configured broader deterministic checks | No reviewer call |
-| Explicit agent or human review request | Check current prerequisites, then use one fresh read-only reviewer | Bounded paid review |
+| Explicit agent or human review request | Check current prerequisites, then use one fresh read-only reviewer | One independent CLI invocation |
 | New supported finding | Return evidence to the same agent for repair or rebuttal | At most two repair continuations per originating turn |
 | Unknown, unavailable evidence, or limit | Report the precise gap and current incomplete status | No forced acknowledgment-only continuation |
 
 The coding agent uses its current session for each iteration review. A separate
-reviewer requires an explicit request, project settings, current evidence, and
-a bounded allowance. Installing hooks or configuring a model does not request a review.
+reviewer requires an explicit request and current evidence. Use the authenticated
+CLI defaults when the project supplies no reviewer overrides. Do not require a
+project model, local call or token budget, reservation, or usage hook setup.
 
-An unchanged discussion does not trigger automatic checks or paid review. An
+An unchanged discussion does not trigger automatic checks or review. An
 explicit request may review unchanged source. Observe actual files, including
 shell writes, untracked files, deletions, and relevant policy/configuration inputs.
 Do not block individual writes because a multi-file change is temporarily broken.
@@ -129,7 +131,7 @@ equivalent extension events provide timing and model-visible delivery. Prompts
 express semantic duties. A skill or instruction file can make the callable path
 known; its presence alone does not prove receipt or compliance. The shipped WBC
 skill is a thin CLI usage guide for the existing agent. It does not duplicate
-baseline rules, change acceptance, enable hooks, or authorize paid work. Skill
+baseline rules, change acceptance, enable hooks, or request a separate review. Skill
 discovery and CLI installation remain separate observations. Project setup places
 this guidance only under the selected root's `.agents/skills/wbc`; it must not
 install a global skill. Removal uses the same ownership protections as project
@@ -201,16 +203,17 @@ interrupted, or exhausted evidence cannot be presented as a pass. Full acceptanc
 still requires every applicable obligation and any explicit scoped exceptions.
 Mixed outcomes follow the single [exit-code precedence table](ARCHITECTURE.md#exit-code-precedence).
 Confirmed current failures remain actionable when other assessments are unknown.
-Incomplete coverage and unknown usage stay explicit; an exit code never authorizes
-extra paid work on its own.
+Report incomplete coverage and unavailable counters separately. An exit code
+alone cannot request a new review.
 
-Set deadlines, call allowances, and usage reservations before paid work. Stop later
-paid calls when usage is unknown or allowance is exhausted. Preserve available
-receipts and report a nullable complete total. Cached input remains inside input
-totals. These are observed-usage controls, not provider spending guarantees.
+WBC applies no local usage limit to subscription CLIs. Never count calls or tokens
+for admission. Never block a review, its verdict, or a later call on usage data.
+Keep available per-call counters for information. Leave unknown totals null.
+Leave any old ledger untouched. The CLI or provider can still report an actual
+authentication or service error.
 
-Explain the actual limiting condition, such as a run reservation or review deadline.
-Do not turn it into a source defect or spend another model turn merely to repeat it.
+Retain execution deadlines, evidence validation and process cleanup. Report the
+actual failure without inventing a source defect.
 Cancel only WBC-owned checks/reviewers and suppress late results. Local hooks are
 not a protected merge or release gate.
 
@@ -225,18 +228,17 @@ The [test-quality experiments](archive/MAINTENANCE-HISTORY.md#test-quality-asses
 found useful repairs from existing guidance on selected synthetic cases. They did
 not establish an incremental benefit from extra reviewer instructions. The Rust
 comparison remains incomplete. They do not authorize a new skill suite, mandatory
-mutation testing, or a broader verification service. Existing scope and usage
-controls remain unchanged. The later
+mutation testing, or a broader verification service. The later
 [real-case review trial](archive/MAINTENANCE-HISTORY.md#real-case-blind-reviewer-trial) produced
 two supported findings but stopped at a new incomplete receipt. Its research-only
-legacy-usage exception does not change product admission or qualify new behavior.
+exception applied only to that trial.
 
 The subsequent [authorized review-to-repair trial](archive/MAINTENANCE-HISTORY.md#authorized-live-review-to-repair-trial)
 used complete source and existing rules on one Go case. Model-written repairs
 rejected the historical defect while accepting correct code. A cleanup gap was
 missed on the first review and found on an identical repeat. This supports narrow
 feasibility, not a general accuracy rate, added-skill benefit, or automatic repeat
-review. Its research-only usage exception does not change product admission.
+review. The research exception applied only to that trial.
 
 An experiment is not a product release qualification. Use the development plan
 for delivered and verified capability. Do not infer installer, compaction, or

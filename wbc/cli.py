@@ -30,7 +30,7 @@ def human(result):
         if field in result:
             lines.append(field + ": " + json.dumps(result[field], sort_keys=True))
     if result.get("review_issues"):
-        lines.append("Review limits: " + json.dumps(result["review_issues"]))
+        lines.append("Review issues: " + json.dumps(result["review_issues"]))
     if result.get("usage", {}).get("status") != "not_applicable":
         lines.append("Usage: " + json.dumps(result.get("usage", {}), sort_keys=True))
     for check in result.get("checks", []):

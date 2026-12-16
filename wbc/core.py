@@ -20,7 +20,8 @@ ITERATION_REVIEW = (
     "before continuing or reporting completion. Apply the prepared WBC obligations to the changed behavior. "
     "Trace the public entry point, ownership, and a failure or cleanup path. Record the verdict and code or "
     "test evidence in the session. Review the changed revision again after a repair. "
-    "Report this assessment separately from the independent WBC review verdict."
+    "Report this assessment separately from the independent WBC review verdict. "
+    "Neither review requires project reviewer settings or a usage allowance."
 )
 
 
@@ -182,7 +183,7 @@ def base_result(operation, root, language, pack, *, schema_version=SCHEMA_VERSIO
             **identity, "freshness": "current",
             "checks": [], "findings": [], "gaps": [], "semantic_status": "not_run",
             "delivery": {"status": "not_observed", "reason": "CLI output does not prove model receipt"},
-            "usage": {"status": "not_applicable", "paid_calls": 0, "complete_total": None},
+            "usage": {"status": "not_applicable", "complete_total": None},
             "limits": ["Codex 0.167.2 delivery is qualified only for the separate Go and Rust roots in the D4 matrix.",
                        "Codex 0.169.0 deterministic lifecycle is verified for separate Go and Rust roots; real-model receipt and interpretation were not retested.",
                        "Uninterrupted compaction, other Codex versions, and remote/subagent lifecycle are not qualified.",
@@ -251,7 +252,7 @@ def resolve_result(result, policy, pack, provider, phase, valid=True):
         deterministic_full.append("unknown")
         result["gaps"].append({"reason": "Full deterministic checks are missing", "checks": sorted(missing_checks)})
     full_statuses = deterministic_full + semantic_statuses
-    if result.get("review_issues") or result.get("usage", {}).get("status") == "partial":
+    if result.get("review_issues"):
         full_statuses.append("unknown")
     result["full_policy_acceptance"] = verdict(full_statuses, valid)
     independent = result["operation"] == "review" or (
@@ -433,7 +434,7 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                           checks=record["checks"], evidence_scope=record["evidence_scope"],
                           evidence_path=record["evidence_path"], snapshot=record["snapshot"])
             from .review import attach_current
-            attach_current(result, location, binding, configured="review" in policy)
+            attach_current(result, location, binding)
             add_findings(result, pack)
             return resolve_result(result, policy, pack, provider, record["evidence_scope"])
         require(operation == "check" and phase in ("early", "full"), "Unsupported operation or check phase")

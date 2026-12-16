@@ -9,8 +9,8 @@ import time
 import unittest
 from unittest.mock import patch
 
-from wbc.common import Gap, run, save
-from wbc import review_receipts, reviewer, review_usage
+from wbc.common import run, save
+from wbc import review_receipts, reviewer
 
 WORKER = r'''
 import json,os,pathlib,runpy,signal,subprocess,sys,time
@@ -133,12 +133,7 @@ class ProcessCleanupTests(unittest.TestCase):
         self.assertIsNone(report)
         self.assertEqual(usage["post_requests"], 1)
         self.assertIsNone(usage["complete_total"])
-        state = self.base / "ledger"
-        options = {"max_calls": 2, "token_budget": 1000, "reservation_tokens": 500}
-        review_usage.reserve(state, options, "first", "binding")
-        review_usage.settle(state, "first", usage, receipt["artifacts"])
-        with self.assertRaisesRegex(Gap, "usage is unknown"):
-            review_usage.reserve(state, options, "second", "binding")
+        self.assertEqual(usage["status"], "partial")
 
     def test_receipt_child_can_finish_after_cooperative_leader_exits(self):
         receipt = self.execute("child-logger", grace=0.5)

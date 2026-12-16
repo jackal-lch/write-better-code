@@ -83,7 +83,7 @@ def main():
     fake_bin.mkdir()
     fake_codex = fake_bin / "codex"
     fake_codex.write_text("#!" + str(python) + "\n" + r'''
-import json, os, pathlib, shlex, subprocess, sys
+import json, os, pathlib, sys
 request = json.loads(sys.stdin.read().split("REQUEST:\n", 1)[1])
 source = next(f for f in request["source_files"] if f["path"].endswith((".go", ".rs")))
 citation = {"path": source["path"], "line": 1, "end_line": 1}
@@ -91,16 +91,14 @@ report = {"schema_version": 2, "review_id": request["review_id"], "binding_hash"
           "rules": [{"id": r["id"], "status": "excluded" if r["exception"] else "pass", "reason": "Protocol fixture only",
           "assessment": {k: "Protocol fixture only" for k in ("scope", "verification", "counterexample_search", "limits")},
           "evidence": [] if r["exception"] else [citation], "missing_evidence": [], "trigger": "", "consequence": ""} for r in request["obligations"]]}
-hooks=json.loads((pathlib.Path(os.environ["CODEX_HOME"])/"hooks.json").read_text())["hooks"]
-payload={"session_id":"package-fixture","turn_id":"turn","model":os.environ["WBC_REVIEW_MODEL"]}
-for name in ("PreModelRequest", "PostModelRequest"):
-    value={**payload,"hook_event_name":name}
-    if name=="PostModelRequest":
-        value.update(status="completed",token_usage={"input_tokens":100,"cached_input_tokens":20,"output_tokens":50,"total_tokens":150})
-    subprocess.run(shlex.split(hooks[name][0]["hooks"][0]["command"]),input=json.dumps(value),text=True,check=True,stdout=subprocess.DEVNULL)
+assert not (pathlib.Path(os.environ["CODEX_HOME"])/"hooks.json").exists()
+assert "WBC_REVIEW_RECEIPTS" not in os.environ
+assert sys.argv[sys.argv.index("hooks") - 1] == "--disable"
+if "review" not in request["configuration"]:
+    assert "-m" not in sys.argv
 for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type": "turn.started"},
               {"type": "item.completed", "item": {"type": "agent_message", "text": json.dumps(report)}},
-              {"type": "turn.completed", "usage": {"input_tokens": 100, "cached_input_tokens": 20, "output_tokens": 50}}]:
+              {"type": "turn.completed"}]:
     print(json.dumps(event))
 ''')
     fake_codex.chmod(0o755)
@@ -142,16 +140,18 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
         assert checked["full_policy_acceptance"]["exit_code"] == 2
         assert json.loads(command(cli + ["status", *arguments], language + "-status"))["requested_scope"] == "deterministic_full"
         # This installed transport control uses synthetic Codex events, not a model.
-        (project / ".wbc.json").write_text(json.dumps({"schema_version": 1, "review": {
-            "model": "protocol-fixture", "max_calls": 1, "token_budget": 1000, "reservation_tokens": 1000,
-            "timeout_seconds": 10, "deadline_seconds": 120, "request_bytes": 512 * 1024}}))
         previous_path = env["PATH"]
         env["PATH"] = str(fake_bin) + os.pathsep + previous_path
         try:
-            protocol_cli = [str(python), "-I", "-c", "from wbc import reviewer; reviewer.require_trust=lambda *a: None; from wbc.cli import main; raise SystemExit(main())"]
-            reviewed = json.loads(command(protocol_cli + ["review", *arguments], language + "-protocol-review"))
+            first = json.loads(command(cli + ["review", *arguments], language + "-protocol-review"))
+            reviewed = json.loads(command(cli + ["review", *arguments], language + "-protocol-repeat"))
+            assert first["review_id"] != reviewed["review_id"]
             assert reviewed["report_valid"] and len(reviewed["semantic_assessments"]) == count
-            command(cli + ["status", *arguments], language + "-review-status")
+            assert reviewed["usage"]["status"] == "partial" and reviewed["usage"]["complete_total"] is None
+            assert (project / ".wbc.json").read_bytes() == installed_config
+            assert not list((base / "state").rglob("review-usage.*"))
+            status = json.loads(command(cli + ["status", *arguments], language + "-review-status"))
+            assert status["requested_scope"] == "full_policy" and status["review_id"] == reviewed["review_id"]
         finally:
             env["PATH"] = previous_path
         # Confirm data bytes, rather than only the count, survived the wheel.
@@ -161,7 +161,8 @@ for event in [{"type": "thread.started", "thread_id": "package-fixture"}, {"type
         file.write_text(file.read_text().replace("return 42", "return 41") if language == "go" else file.read_text().replace("    42", "    41"))
         failed = json.loads(command(cli + ["check", *arguments], language + "-failure", 1))
         assert failed["findings"]
-        # Review configuration is a user edit. Removal must preserve it.
+        # An optional override is a user edit. Removal must preserve it.
+        (project / ".wbc.json").write_text(json.dumps({"schema_version": 1, "review": {"model": "fixture"}}))
         command(cli + ["uninstall", *arguments], language + "-preserve-edit", 2)
         assert (project / ".wbc.json").exists()
         (project / ".wbc.json").write_bytes(installed_config)

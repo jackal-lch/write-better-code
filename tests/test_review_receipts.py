@@ -6,7 +6,7 @@ import threading
 import unittest
 
 from wbc.common import Gap, file_hash
-from wbc import review_receipts as receipts, reviewer, review_usage
+from wbc import review_receipts as receipts, reviewer
 
 
 class ReceiptTests(unittest.TestCase):
@@ -16,7 +16,6 @@ class ReceiptTests(unittest.TestCase):
         self.folder = self.base / "receipts"
         self.native = self.base / "events.jsonl"
         self.request = {"review_id": "review-id", "binding_hash": "binding", "obligations": [], "source_files": [], "evidence_files": []}
-        self.options = {"model": "protocol-fixture", "max_calls": 2, "token_budget": 1000, "reservation_tokens": 500}
         self.payload = {"session_id": "session", "turn_id": "turn", "model": "protocol-fixture"}
         self.usage = {"input_tokens": 100, "cached_input_tokens": 20, "output_tokens": 50, "total_tokens": 150}
 
@@ -109,7 +108,7 @@ class ReceiptTests(unittest.TestCase):
                 self.assertIsNone(report)
                 self.assertIn(expected, issues)
 
-    def test_missing_duplicate_and_inconsistent_receipts_block_later_calls(self):
+    def test_missing_duplicate_and_inconsistent_receipts_only_flag_telemetry(self):
         for mode in ("missing_pre", "missing_post", "duplicate_pre", "duplicate_post", "hash", "binding", "session", "counter", "pending"):
             with self.subTest(mode=mode):
                 self.folder = self.base / mode
@@ -133,18 +132,15 @@ class ReceiptTests(unittest.TestCase):
                 _, usage, issues = reviewer.parse_events(execution)
                 self.assertEqual(usage["status"], "partial")
                 self.assertIsNone(usage["complete_total"])
-                self.assertTrue(issues)
-                state = self.base / f"ledger-{mode}"
-                review_usage.reserve(state, self.options, "first", "binding")
-                review_usage.settle(state, "first", usage, execution["artifacts"])
-                with self.assertRaises(Gap):
-                    review_usage.reserve(state, self.options, "second", "binding")
+                self.assertTrue(usage["diagnostics"])
+                self.assertFalse(issues)
 
     def test_stream_disagreement_and_missing_native_usage_are_unknown(self):
         self.pair()
         _, usage, issues = reviewer.parse_events(self.execution(usage={**self.usage, "output_tokens": 51, "total_tokens": 151}))
         self.assertIsNone(usage["complete_total"])
-        self.assertIn("counters disagree", str(issues))
+        self.assertIn("counters disagree", str(usage["diagnostics"]))
+        self.assertFalse(issues)
         execution = self.execution()
         data = self.native.read_text().splitlines()
         data[-1] = json.dumps({"type": "turn.completed"})

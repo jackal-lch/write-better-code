@@ -19,7 +19,7 @@ method or report the missing command.
 
 Use the project's declared external state, or the CLI default
 `~/.local/state/wbc`. Keep that location unchanged across setup and verification;
-state must stay outside the project. Never change state to escape usage limits.
+state must stay outside the project.
 
 ## Review every coding iteration
 
@@ -34,7 +34,8 @@ defects and repeat the review on the changed revision. A test-only change also
 needs review. Identify which defect the assertion would catch.
 
 Run the independent `review` command when requested, including under a project's
-standing request for it each iteration. Use its configured allowance. Report the
+standing request for it each iteration. Use the installed CLI defaults. Do not ask
+for project reviewer settings, usage allowances, or balances. Report the
 coding agent's assessment and the CLI's `full_policy_acceptance` separately.
 
 ## Choose the operation
@@ -52,15 +53,15 @@ from the actual root, language (`go` or `rust`), and external state:
 | `status` | Read the full deterministic check result. A retained independent review for the current binding selects full policy status. |
 | `check --phase early` | Get cheap diagnostics after relevant changes when matching current checks are absent. |
 | `check --phase full` | Verify a source-changing task before it settles; reuse matching complete full checks from hooks or the CLI. |
-| `review` | Perform an explicit user/agent review request within authorized scope and configured allowances. An edit or Stop event alone does not authorize paid review. |
+| `review` | Perform an explicit review in the requested scope. An edit or Stop event alone does not request independent review. |
 | `doctor` | Diagnose installation and tool readiness; readiness is not conformance. |
 | `install` / `uninstall` | Set up, refresh unchanged owned integration, or remove it when requested. Preserve user configuration, ownership evidence, and external state. |
 
 For `check`, replace `OPERATION` with `check` and add the phase arguments as
 separate arguments. Do not run checks for unchanged discussion or duplicate them
-merely to acknowledge hook output. The CLI refreshes review prerequisites and
-enforces admission. Report its exact gap if review cannot run; do not increase
-allowances, erase usage, or retry unknown usage to force admission.
+merely to acknowledge hook output. The CLI refreshes review prerequisites. Report actual tool,
+authentication, or evidence failures. Missing usage data has no effect on the
+verdict or the next review.
 
 ## Act on current evidence
 

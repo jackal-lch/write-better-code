@@ -25,7 +25,6 @@ def main():
     smoke = args.smoke.resolve()
     summary = json.loads((smoke / 'summary.json').read_text())
     assert digest(Path(summary['wheel']).read_bytes()) == summary['sha256']
-    python = smoke / 'venv/bin/python'
     cli = smoke / 'venv/bin/wbc'
     env = {k: v for k, v in os.environ.items() if k not in ('PYTHONPATH', 'PYTHONHOME')}
     results = {}
@@ -62,7 +61,6 @@ def main():
             if protocol:
                 # Synthetic transport only. No real native trust or model claim.
                 call_env['PATH'] = str(smoke / 'protocol-bin') + os.pathsep + env['PATH']
-                prefix = [str(python), '-I', '-c', 'from wbc import reviewer; reviewer.require_trust=lambda *a: None; from wbc.cli import main; raise SystemExit(main())']
             argv = prefix + [operation, *arguments, *extra]
             completed = subprocess.run(argv, cwd=root, env=call_env, capture_output=True, text=True)
             label = f'{len(history):02d}-{operation}'
@@ -93,11 +91,11 @@ def main():
         run('check', extra=('--phase', 'early'))
         full = run('check', extra=('--phase', 'full'))
         assert all(c['status'] == 'pass' for c in full['checks'])
-        run('review', 2)  # Missing review policy is an honest incomplete result.
         assert run('status')['full_policy_acceptance']['exit_code'] == 2
-        policy['review'] = {'model': 'protocol-fixture', 'max_calls': 1, 'token_budget': 1000,
-                            'reservation_tokens': 1000, 'timeout_seconds': 10,
-                            'deadline_seconds': 120, 'request_bytes': 524288}
+        first = run('review', protocol=True)
+        assert first['report_valid'] and config.read_bytes() == original_config
+        assert run('status', protocol=True)['review_id'] == first['review_id']
+        policy['review'] = {'model': 'protocol-fixture'}
         config.write_text(json.dumps(policy, indent=2) + '\n')
         reviewed = run('review', protocol=True)
         assert reviewed['report_valid'] and len(reviewed['semantic_assessments']) == count

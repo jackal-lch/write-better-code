@@ -34,6 +34,9 @@ class ProjectSkillTests(unittest.TestCase):
             self.assertFalse((other / ".agents").exists())
             expected = files("wbc").joinpath("skills/wbc/SKILL.md")
             self.assertTrue(self.skill.read_bytes().startswith(expected.read_bytes()))
+            guidance = " ".join(self.skill.read_text().split())
+            self.assertIn("Do not ask for project reviewer settings, usage allowances, or balances", guidance)
+            self.assertNotIn("configured allowance", guidance)
             binding = json.loads(self.skill.read_text().split("```json\n", 1)[1].split("\n```", 1)[0])
             self.assertEqual(binding, {"project": str(self.root), "language": "go", "state": str(self.state.resolve())})
             inode = self.skill.stat().st_ino

@@ -13,7 +13,7 @@ You can also request an independent review for full policy acceptance.
 - Guides file placement and verifies tests and wiring for an optional
   [Go or Rust structure profile](#select-a-repository-structure-profile).
 - Binds evidence to source, policy, tools, environment, and selected build scope.
-- Offers one fresh read-only reviewer when explicitly requested and admitted.
+- Offers one fresh read-only reviewer on explicit request without per-project reviewer setup.
 - Installs reversible project configuration and optional Codex 0.167.2/0.169.0 hooks.
 
 Version 0.1.0 passed the declared local release and adoption rehearsals. No package
@@ -131,7 +131,7 @@ Refresh only replaces files whose ownership, bytes, and permissions still match.
 User edits and unowned files stay untouched and produce a conflict. Current files
 are not republished. Project policy, external evidence, usage, and host trust stay
 unchanged. If hook definitions or runtime paths change, review the exact hooks
-again through Codex `/hooks`. WBC does not grant that trust or run paid review.
+again through Codex `/hooks`. WBC does not grant that trust or run independent review.
 Finish active WBC work before refreshing. An interrupted refresh can briefly leave
 a skill or hook file absent; repeat `install` with the same bindings to recover.
 Skill and hook refreshes are separate. If one succeeds and the other conflicts,
@@ -139,8 +139,7 @@ resolve the reported conflict and repeat `install`. Do not delete ownership
 witnesses or state. See the [recovery contract](docs/ARCHITECTURE.md#owned-integration-refresh).
 
 Changed runtime bytes make prior evidence stale. Run fresh checks and request
-semantic review explicitly when needed. Do not delete state to reset an allowance
-or remove a stale verdict. A WBC upgrade does not qualify another Codex version;
+semantic review explicitly when needed. Preserve historical evidence. A WBC upgrade does not qualify another Codex version;
 see the [support matrix](docs/ARCHITECTURE.md#release-support-matrix).
 
 ## Check a project
@@ -220,22 +219,25 @@ review separately for full policy acceptance.
 
 ## Request semantic review
 
-New installations leave independent review unconfigured. To request a separate
-Codex reviewer, add a `review` object under schema 1 or 2. Use the
-[review configuration](docs/ARCHITECTURE.md#d2-explicit-review-contract) to select
-the model, reasoning, deadlines, call allowance, and token reservation. Review
-covers the full current language root and requires normal authentication and
-reviewer-hook trust.
+Use the coding agent's current session for normal iteration reviews. You can
+also request an independent review directly. Run this command with a signed-in
+Codex CLI. No reviewer setup or usage hooks are required.
 
 ```sh
 wbc review --project /absolute/project --language go --state /absolute/wbc-state --json
 ```
 
-WBC refreshes full checks when needed, then dispatches one read-only reviewer if
-admission succeeds. Missing configuration makes review incomplete without a paid
-call. Unknown usage blocks later paid calls. Limits are observed-use controls,
-not spending guarantees. Your agent repairs or rebuts supported findings and
-obtains fresh verification. Source changes invalidate old semantic acceptance.
+WBC refreshes full checks as needed and starts a fresh read-only Codex process.
+It uses the CLI's default model unless you set an
+[optional override](docs/ARCHITECTURE.md#d2-explicit-review-contract).
+There is no WBC call or token quota. Missing counters do not affect a verdict
+or the next review. Existing projects need no migration. Old usage ledgers stay
+untouched. A failed check, invalid report or unavailable CLI still appears in
+the result.
+
+Codex CLI, Claude Code and Antigravity CLI can use the ordinary WBC commands
+and in-session workflow. The independent reviewer runs through Codex CLI.
+The agent owns repair and obtains fresh evidence after a change.
 
 ## Project agent skill
 
@@ -267,7 +269,7 @@ installations can add the skill by repeating `install` with the original state.
 The installer leaves skill directories and unrelated files in place.
 
 The skill delegates rules and verdicts to the CLI. It does not enable hooks,
-grant trust, or authorize paid review.
+grant trust, or authorize independent review.
 
 ## Optional Codex integration
 
@@ -281,7 +283,7 @@ real-model receipt and interpretation were not retested on this version.
 Review normal folder trust and exact hooks through `/hooks`. WBC does not approve trust or replace
 unowned hooks. The adapter delivers guidance, checks actual changes, and offers
 at most two actionable repair continuations per originating turn. It never
-triggers paid semantic review automatically.
+triggers independent review automatically.
 
 Other versions, uninterrupted compaction, remote/subagent lifecycle, and
 mixed-language aggregate acceptance remain unqualified. Use explicit CLI commands

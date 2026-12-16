@@ -9,6 +9,7 @@ import signal
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -45,9 +46,16 @@ def read(path):
 
 def save(path, value):
     path = Path(path)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
-    temporary.replace(path)
+    # Concurrent checks and reviews can publish the same latest pointer.
+    payload = json.dumps(value, indent=2, sort_keys=True) + "\n"
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".wbc-", suffix=".tmp")
+    temporary = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(payload)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def keys(value, allowed):

@@ -740,21 +740,14 @@ class NativeTests(unittest.TestCase):
         script.write_text("#!" + sys.executable + "\n" +
             "import json,os,pathlib,shlex,subprocess,sys,time\n" +
             "sys.stdin.read()\n" +
-            "payload={'session_id':'signal-fixture','turn_id':'turn','model':os.environ['WBC_REVIEW_MODEL'],'hook_event_name':'PreModelRequest'}\n" +
-            "hook=json.loads((pathlib.Path(os.environ['CODEX_HOME'])/'hooks.json').read_text())['hooks']['PreModelRequest'][0]['hooks'][0]['command']\n" +
-            "subprocess.run(shlex.split(hook),input=json.dumps(payload),text=True,check=True)\n" +
             "child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'])\n" +
             f"open({str(ready)!r},'w').write(json.dumps([os.getpid(),child.pid]))\n" +
             "print(json.dumps({'type':'thread.started','thread_id':'signal-fixture'}),flush=True)\n" +
             "print(json.dumps({'type':'turn.started'}),flush=True)\n" +
             "time.sleep(30)\n")
         script.chmod(0o755)
-        save(self.go / ".wbc.json", {"schema_version": 1, "review": {
-             "model": "protocol-fixture", "max_calls": 1, "token_budget": 1000, "reservation_tokens": 1000,
-             "timeout_seconds": 20, "deadline_seconds": 40, "request_bytes": 512 * 1024}})
         env = {**os.environ, "PATH": str(bin_dir) + os.pathsep + os.environ["PATH"]}
-        process = subprocess.Popen([sys.executable, "-c",
-                    "from wbc import reviewer; reviewer.require_trust=lambda *a: None; from wbc.cli import main; raise SystemExit(main())", "review", "--project", str(self.go),
+        process = subprocess.Popen([sys.executable, "-m", "wbc", "review", "--project", str(self.go),
                     "--language", "go", "--state", str(self.state), "--json"],
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
         try:
@@ -773,8 +766,8 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(result["usage"]["status"], "partial")
         self.assertEqual(result["review_receipt"]["status"], "interrupted")
         self.assertIsNone(result["usage"]["complete_total"])
-        self.assertEqual(result["call_usage"]["pre_requests"], 1)
-        self.assertEqual(result["call_usage"]["post_requests"], 0)
+        self.assertEqual(result["call_usage"], result["usage"])
+        self.assertFalse(list(self.state.rglob("review-usage.*")))
         for pid in json.loads(ready.read_text()):
             state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
             self.assertTrue(not state or state.startswith("Z"), (pid, state))
@@ -803,7 +796,7 @@ class NativeTests(unittest.TestCase):
             with patch.dict(os.environ, {"PATH": ""}):
                 missing = self.call(language, "doctor")
             self.assertEqual(missing["exit_code"], 2, missing)
-            self.assertEqual(missing["usage"]["paid_calls"], 0)
+            self.assertEqual(missing["usage"]["status"], "not_applicable")
             self.assertEqual(self.call(language, "uninstall")["exit_code"], 0)
             self.assertEqual(before, inventory(root, language))
         with (self.go / "go.mod").open("a") as stream:

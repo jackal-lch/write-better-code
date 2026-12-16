@@ -1,5 +1,5 @@
 """One fresh Codex transport. No language rules or acceptance decisions live here."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -18,19 +18,26 @@ HOST_ADVISORY = (
     "a subagent version, unless `[features].multi_agent_v2` is enabled."
 )
 
+# Read old policies without enforcing or passing on their retired quotas.
+_RETIRED = ("max_calls", "token_budget", "reservation_tokens")
+_DEFAULTS = {"model": None, "reasoning": None, "timeout_seconds": 300,
+             "deadline_seconds": 600, "request_bytes": 2 * 1024 * 1024}
+
+
 def configuration(value):
     from .common import keys
-    keys(value, ["model", "reasoning", "max_calls", "token_budget", "reservation_tokens",
-                 "timeout_seconds", "deadline_seconds", "request_bytes"])
-    require(isinstance(value.get("model"), str) and value["model"].strip(), "review.model is required")
-    require(value.get("reasoning", "medium") in ("low", "medium", "high"), "Unsupported review.reasoning")
-    for name in ("max_calls", "token_budget", "reservation_tokens", "request_bytes"):
-        require(type(value.get(name)) is int and value[name] > 0, f"review.{name} must be a positive integer")
-    require(value["request_bytes"] <= 2 * 1024 * 1024, "review.request_bytes exceeds 2 MiB")
+    keys(value, [*_DEFAULTS, *_RETIRED])
+    options = {k: value.get(k, default) for k, default in _DEFAULTS.items()}
+    if "model" in value:
+        require(isinstance(value["model"], str) and value["model"].strip(), "Invalid review.model")
+    if "reasoning" in value:
+        require(value["reasoning"] in ("low", "medium", "high"), "Unsupported review.reasoning")
+    require(type(options["request_bytes"]) is int and 0 < options["request_bytes"] <= 2 * 1024 * 1024,
+            "review.request_bytes must be a positive integer up to 2 MiB")
     for name in ("timeout_seconds", "deadline_seconds"):
-        require(type(value.get(name)) in (int, float) and 0 < value[name] <= 3600,
+        require(type(options[name]) in (int, float) and 0 < options[name] <= 3600,
                 f"review.{name} must be positive and at most 3600")
-    return value
+    return options
 
 
 def identity():
@@ -106,7 +113,7 @@ comparison basis; do not invent historical compatibility or a prior release.
 
 
 def prepare_diagnostics(home, *, check_trust=True):
-    """Create only an isolated reviewer profile. Native UI owns hook trust."""
+    """Prepare the optional transport study profile. Ordinary review uses no hooks."""
     home = Path(home).resolve()
     home.mkdir(parents=True, exist_ok=True, mode=0o700)
     collector = Path(__file__).with_name("review_receipts.py").resolve()
@@ -149,34 +156,39 @@ def call_binding(request, model):
 
 @contextmanager
 def runtime(diagnostics, request, receipts):
-    """Keep auth as a temporary same-host reference. Receipts live outside this home."""
-    home = Path(diagnostics["home"])
-    source = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
-    auth, reference = source / "auth.json", home / "auth.json"
-    require(not reference.exists() and not reference.is_symlink(), "Unexpected auth file in isolated reviewer profile")
-    linked = False
-    if auth.is_file():
-        reference.symlink_to(auth.resolve())
-        linked = True
-    try:
-        with tempfile.TemporaryDirectory(prefix="wbc-review-workspace-") as directory:
+    """Each CLI review gets a private, disposable home and a clean workspace."""
+    profile = (nullcontext(diagnostics["home"]) if diagnostics else
+               tempfile.TemporaryDirectory(prefix="wbc-review-home-"))
+    with profile as directory, tempfile.TemporaryDirectory(prefix="wbc-review-workspace-") as workspace:
+        home = Path(directory)
+        source = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
+        auth, reference = source / "auth.json", home / "auth.json"
+        require(not reference.exists() and not reference.is_symlink(), "Unexpected auth file in isolated reviewer profile")
+        if auth.is_file():
+            reference.symlink_to(auth.resolve())
+        try:
             env = {k: v for k, v in os.environ.items()
                    if k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "SYSTEMROOT", "OPENAI_API_KEY", "CODEX_API_KEY")}
-            env.update(CODEX_HOME=str(home), WBC_REVIEW_RECEIPTS=str(receipts), WBC_REVIEW_ID=request["review_id"],
-                       WBC_REVIEW_BINDING=call_binding(request, request["review_model"])["binding_hash"],
-                       WBC_REVIEW_MODEL=request["review_model"])
-            yield Path(directory), env
-    finally:
-        if linked:
+            env["CODEX_HOME"] = str(home)
+            if diagnostics:
+                env.update(WBC_REVIEW_RECEIPTS=str(receipts), WBC_REVIEW_ID=request["review_id"],
+                           WBC_REVIEW_BINDING=call_binding(request, request["review_model"])["binding_hash"],
+                           WBC_REVIEW_MODEL=request["review_model"])
+            yield Path(workspace), env
+        finally:
             reference.unlink(missing_ok=True)
 
 
-def command(tool, options, schema, workspace):
-    argv = [tool["path"], "exec", "--ignore-rules", "--ephemeral", "--enable", "hooks",
+def command(tool, options, schema, workspace, *, diagnostics=False):
+    argv = [tool["path"], "exec", "--ignore-rules", "--ephemeral", "--enable" if diagnostics else "--disable", "hooks",
             "--skip-git-repo-check", "--sandbox", "read-only", "--json", "--output-schema", str(schema),
-            "-m", options["model"], "-C", str(workspace)]
+            "-C", str(workspace)]
+    if options.get("model"):
+        argv += ["-m", options["model"]]
+    if options.get("reasoning"):
+        argv += ["-c", "model_reasoning_effort=" + json.dumps(options["reasoning"])]
     for setting in ('web_search="disabled"', 'project_doc_max_bytes=0', 'skills.include_instructions=false',
-                    'tools.update_plan.enabled=false', 'model_reasoning_effort=' + json.dumps(options.get("reasoning", "medium"))):
+                    'tools.update_plan.enabled=false'):
         argv += ["-c", setting]
     for feature in ("shell_tool", "view_image", "apps", "plugins", "multi_agent", "multi_agent_v2",
                     "browser_use", "computer_use", "image_generation", "in_app_browser", "code_mode", "goals",
@@ -195,22 +207,26 @@ def execute(request, options, tool, folder, timeout, cancel=None, guard=None, de
                                                 qualified_citations=has_material_ids(request))))
     prompt_path = folder / "prompt.txt"
     prompt_path.write_text(prompt(request))
-    receipts = (folder / "request-receipts").resolve()
-    receipts.mkdir(mode=0o700)
-    request = {**request, "review_model": options["model"]}
-    profile = folder / "diagnostic-profile.json"
-    profile.write_text(json.dumps(diagnostics, sort_keys=True) + "\n")
-    collector_copy = folder / "receipt-collector.py"
-    collector_copy.write_bytes(Path(__file__).with_name("review_receipts.py").read_bytes())
+    inputs = [schema, prompt_path]
+    receipts = None
+    if diagnostics:  # Only opt-in diagnostic experiments supply a trusted profile.
+        receipts = (folder / "request-receipts").resolve()
+        receipts.mkdir(mode=0o700)
+        request = {**request, "review_model": options["model"]}
+        profile = folder / "diagnostic-profile.json"
+        profile.write_text(json.dumps(diagnostics, sort_keys=True) + "\n")
+        collector_copy = folder / "receipt-collector.py"
+        collector_copy.write_bytes(Path(__file__).with_name("review_receipts.py").read_bytes())
+        inputs += [profile, collector_copy]
     with runtime(diagnostics, request, receipts) as (workspace, env):
-        argv = command(tool, options, schema, workspace)
+        argv = command(tool, options, schema, workspace, diagnostics=bool(diagnostics))
         frozen = folder / "dispatch.json"
         frozen.write_text(json.dumps({"schema_version": 1, "review_id": request["review_id"],
             "response_schema_version": wire_version, **({"request_hash": request["request_hash"]} if composed else {}),
             "binding_hash": request["binding_hash"], "options": options, "argv": argv,
             "timeout_seconds": timeout, "obligations": len(request["obligations"]),
-            "artifacts": {str(p): file_hash(p) for p in (schema, prompt_path, profile, collector_copy)}}, sort_keys=True) + "\n")
-        for path in (schema, prompt_path, profile, collector_copy, frozen):
+            "artifacts": {str(p): file_hash(p) for p in inputs}}, sort_keys=True) + "\n")
+        for path in [*inputs, frozen]:
             with path.open("rb") as stream:
                 os.fsync(stream.fileno())
         descriptor = os.open(folder, os.O_RDONLY)
@@ -220,11 +236,11 @@ def execute(request, options, tool, folder, timeout, cancel=None, guard=None, de
             os.close(descriptor)
         receipt = run(argv, workspace, env, folder / "execution",
                       timeout, stdin_path=prompt_path, cancel=cancel, guard=guard, capture_interrupt=True, deadline=deadline)
-    receipt["request_receipts"] = str(receipts)
+    if diagnostics:
+        receipt["request_receipts"] = str(receipts)
     receipt["response_schema_version"] = wire_version
     receipt["diagnostic_binding"] = call_binding(request, options["model"])
-    receipt["artifacts"].update({str(p): file_hash(p) for p in (profile, collector_copy, frozen)})
-    receipt["artifacts"].update({str(p): file_hash(p) for p in (schema, prompt_path)})
+    receipt["artifacts"].update({str(p): file_hash(p) for p in [*inputs, frozen]})
     return receipt
 
 
@@ -273,7 +289,7 @@ def parse_events(receipt, *, expected_binding=None):
         if kind == "turn.completed":
             completed += 1
             if completed > 1:
-                issues.append("Multiple completion receipts cannot establish single-call usage")
+                issues.append("Reviewer returned multiple completed turns")
                 usage_valid = False
                 continue
             usage = event.get("usage")
@@ -281,7 +297,6 @@ def parse_events(receipt, *, expected_binding=None):
                     or usage["cached_input_tokens"] > usage["input_tokens"] or
                     "total_tokens" in usage and (type(usage["total_tokens"]) is not int or usage["total_tokens"] != usage["input_tokens"] + usage["output_tokens"])):
                 usage_valid = False
-                issues.append("Reviewer usage is missing or invalid")
             else:
                 for key in tuple(known)[:3]:
                     known[key] += usage[key]
@@ -313,20 +328,19 @@ def parse_events(receipt, *, expected_binding=None):
         issues.append("Reviewer semantic result lacks a single complete turn")
     native = {"status": "complete" if complete else "partial", "known_tokens": known, "stream_complete": stream_complete,
               "complete_total": known["total_tokens"] if complete else None}
-    if "diagnostic_binding" in receipt:
+    if "request_receipts" in receipt and "diagnostic_binding" in receipt:
         from .review_receipts import reconcile
         identity = receipt["diagnostic_binding"]
         usage, gaps, artifacts, mismatch = reconcile(receipt, native, identity["review_id"], identity["binding_hash"], identity["model"], raw=raw)
         if expected_binding is not None and mismatch:
             report = None
+            issues.append("Diagnostic receipt does not match the dispatched request")
         receipt["artifacts"].update(artifacts)
-        issues += gaps
+        if gaps:
+            usage["diagnostics"] = gaps
     else:
-        usage = {**native, "status": "partial", "complete_total": None}
-        issues.append("Durable request receipt binding is missing")
+        usage = native
     if receipt.get("cleanup", {}).get("complete") is False:
         usage.update(status="partial", complete_total=None)
         issues.append("Owned reviewer process cleanup is incomplete")
-    if usage["status"] != "complete":
-        issues.append("Whole-call usage is unknown; later paid calls are blocked")
     return report, usage, list(dict.fromkeys(issues))

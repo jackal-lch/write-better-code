@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Run explicit review with CLI defaults. Remove WBC call and token limits,
+  reservations and the usage ledger from review and status. Existing ledgers
+  stay untouched. Per-call counters are informational. Independent review no
+  longer requires project settings or diagnostic hook approval.
+
 - Write the full editable schema 2 policy on first installation for Go and Rust.
   Include the language defaults. Default status reports full deterministic checks.
   The coding agent can complete its review in the session without a second model.

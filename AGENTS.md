@@ -17,7 +17,7 @@
   and repair. WBC must not become a launcher or workflow manager.
 - Stay within the PRD scope. Tie each change or experiment to a declared requirement
   and a concrete gap. Prefer existing tools and mechanisms over new subsystems.
-- Use [WBC System Design](wbc-stack/skills/wbc-system-design/SKILL.md) when
+- Use WBC System Design (`wbc-stack/skills/wbc-system-design/SKILL.md`) when
   drafting, revising, or reviewing product and architecture documents. Check
   each design choice through the document gate, including delegated choices.
   Give a recommendation and reason whenever asking the user to decide.

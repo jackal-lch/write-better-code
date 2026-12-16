@@ -61,6 +61,21 @@ status. In a Go project with its existing two-field policy, the old CLI passed
 all four checks and returned 2 from status for missing independent review.
 The corrected CLI passed the same checks and returned 0 from status.
 
+## Explicit subscription review
+
+Explicit review now uses the existing Codex CLI without a project review object,
+call or token reservations, a ledger check or diagnostic hook setup. Existing
+model and runtime overrides remain optional. Usage is per call and informational.
+A matching retained attempt still selects full-policy status.
+
+The [review controls](../tests/test_review.py) cover absent settings, partial
+overrides, repeated reviews, damaged legacy state, incomplete counters and
+wrong request identities. A disposable Go project with no policy ran twice
+through Codex CLI 0.177.4 in the same external state. Both calls returned valid
+reports. The second cleared the weak-test finding and left API history and scan
+evidence unresolved. These observations cover reviewer execution only.
+They do not qualify native lifecycle integration or other reviewer transports.
+
 ## Methodology adoption decision
 
 Keep the existing WBC skill, complete rule baselines, reviewer prompt, and CLI
@@ -683,7 +698,7 @@ assertion failure. The focused test passed on both the baseline and the fix.
 
 ## Optional WBC Stack
 
-The [Stack installer](../wbc-stack/install.py) now installs every skill from
+The [Stack installer](https://github.com/jackal-lch/write-better-code/blob/main/wbc-stack/install.py) now installs every skill from
 the selected checkout. It supports personal and project installs. Regression
 tests covered a partial project, a conflicting copy, and a new skill added
 after the first personal install. Two project installs in Capsule succeeded.
@@ -745,7 +760,7 @@ completion claims. No repeated quality gain met the general-skill adoption
 criterion. Guide runs were shorter but often narrower; net cost remains unproven.
 No verification or maintenance skill was added. WBC product scope is unchanged.
 
-The optional [WBC System Design skill](../wbc-stack/skills/wbc-system-design/SKILL.md)
+The optional [WBC System Design skill](https://github.com/jackal-lch/write-better-code/blob/main/wbc-stack/skills/wbc-system-design/SKILL.md)
 now supplies a YAML decision catalog organized into 15 architecture areas
 and a local document gate. Revision 6 records the user promise, current
 behavior and criteria before option assessment. It checks relevant alternatives
@@ -753,7 +768,7 @@ against those criteria and supports retaining a sufficient baseline. Both delega
 and user-approved decisions require prepared comparisons and scoped authority.
 Revision 7 adds an observation for each rating, a comparison for options tied
 on the deciding criterion, and an authority explanation for each accepted
-claim. The [Capsule replay and transfer trial](../wbc-stack/evaluations/system-design-skill.md#revision-7-capsule-review-and-transfer-trial)
+claim. The [Capsule replay and transfer trial](https://github.com/jackal-lch/write-better-code/blob/main/wbc-stack/evaluations/system-design-skill.md#revision-7-capsule-review-and-transfer-trial)
 record the scope of the checks and the remaining reviewer judgments.
 This repository
 adopts its PRD and architecture decision-review rule in the agent instructions. Other repositories

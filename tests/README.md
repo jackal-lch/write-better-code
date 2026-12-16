@@ -13,7 +13,7 @@ trial output. Fixtures and evidence are generated outside the product tree.
 | `test_go_diagnostics.py` | Go vet JSON attribution, exit semantics, mixed findings, and incomplete analysis |
 | `test_rust_diagnostics.py` | Exact Rust diagnostic attribution, unmapped failures, malformed output, and command fallback |
 | `test_native.py` | Real Go/Rust checks, failures, build scopes, and unavailable tools; opt in with `WBC_NATIVE_TESTS=1` |
-| `test_review.py`, `test_review_receipts.py` | Explicit review, schema/citation validation, admission, usage, and stale results |
+| `test_review.py`, `test_review_receipts.py` | Review without settings, repeated calls, advisory counters, schema and citation validation, and stale results |
 | `test_process_cleanup.py` | Cancellation and cleanup of owned processes |
 | `test_refresh.py` | Owned skill/hook refresh, interrupted recovery, publication collisions, and unchanged policy/state |
 | `test_installation.py`, `test_project_skill.py` | Installation, removal, user edits, publication witnesses, and cross-state ownership |

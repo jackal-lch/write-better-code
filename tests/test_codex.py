@@ -154,6 +154,7 @@ class CodexProtocolTests(CodexFixture):
             value = self.value(output)
             self.assertEqual(len(value["guidance"]["obligations"]), 30)
             self.assertIn("After every coding iteration", value["feedback_instructions"])
+            self.assertIn("Never ask for a token budget or a reviewer setup", value["feedback_instructions"])
             self.assertEqual(value["delivery"]["model_receipt"], "not_observed")
             self.assertIn("not qualified", value["lifecycle_limit"])
         self.assertEqual(self.calls, [])

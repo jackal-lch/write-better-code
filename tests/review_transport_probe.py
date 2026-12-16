@@ -114,7 +114,7 @@ def probe(root, home, tool, mode):
     env = {k: v for k, v in os.environ.items() if k in ('PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'SYSTEMROOT')}
     env.update(CODEX_HOME=str(home), WBC_REVIEW_RECEIPTS=str(receipts), WBC_REVIEW_ID=mode,
                WBC_REVIEW_BINDING=binding, WBC_REVIEW_MODEL='gpt-6.1-sol')
-    argv = reviewer.command(tool, {'model': 'gpt-6.1-sol', 'reasoning': 'medium'}, schema, workspace)[:-1]
+    argv = reviewer.command(tool, {'model': 'gpt-6.1-sol', 'reasoning': 'medium'}, schema, workspace, diagnostics=True)[:-1]
     argv += ['-c', 'model_provider="offline_receipt_probe"']
     fields = {'name': 'Local synthetic receipt probe', 'base_url': endpoint, 'wire_api': 'responses',
               'requires_openai_auth': False, 'supports_websockets': False,

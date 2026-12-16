@@ -30,7 +30,7 @@ CHECK_SECONDS = 480
 FEEDBACK = (ITERATION_REVIEW + " The coding agent owns repair and evidence-backed rebuttal. Use current rule, "
             "location, trigger, consequence, and evidence. Verify changed source afresh. "
             "Unknowns are gaps, not repair instructions. For independent review, "
-            "call wbc review only with admitted project scope, deadlines, and allowance. "
+            "call wbc review only on explicit request. Never ask for a token budget or a reviewer setup. "
             "A hook's zero transport exit is not a WBC pass. Read full results when linked. "
             "No more than two actionable repair continuations belong to one originating turn.")
 

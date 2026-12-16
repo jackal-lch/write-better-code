@@ -257,6 +257,8 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(prepared["exit_code"], 0)
         self.assertEqual(len(prepared["obligations"]), 30)
         self.assertIn("After every coding iteration", prepared["feedback_instructions"])
+        self.assertIn("Neither review requires project reviewer settings or a usage allowance",
+                      prepared["feedback_instructions"])
         self.assertIn(prepared["feedback_instructions"], human(prepared))
         self.assertEqual(checked["exit_code"], 0)
         self.assertEqual(checked["full_policy_acceptance"]["exit_code"], 2)

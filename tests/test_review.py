@@ -1,4 +1,5 @@
 """D2 protocol controls. Fake transport output is not model calibration."""
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, redirect_stdout
 from copy import deepcopy
 import hashlib
@@ -20,7 +21,7 @@ from wbc import codex
 from wbc.cli import main
 from wbc.common import digest, file_hash, run, save
 from wbc.core import operate, read_pack
-from wbc import review_protocol, reviewer, review_usage, review_receipts
+from wbc import review_protocol, reviewer, review_receipts
 
 OPTIONS = {"model": "protocol-fixture", "reasoning": "medium", "max_calls": 5,
            "token_budget": 10000, "reservation_tokens": 1000, "timeout_seconds": 5,
@@ -323,7 +324,6 @@ class ReviewTests(unittest.TestCase):
              patch("wbc.providers.go.scope", return_value=({"scope": "protocol"}, [])), \
              patch("wbc.providers.go.execute", side_effect=lambda *a: {"status": check_status, "reason": "Protocol checker"}), \
              patch("wbc.reviewer.identity", return_value={"available": True, "path": "/fake/codex", "sha256": "fixture"}), \
-             patch("wbc.reviewer.prepare_diagnostics", return_value={"home": str(self.base / "profile"), "identity": {}}), \
              patch("wbc.reviewer.execute", side_effect=execute or self.execute):
             yield
 
@@ -754,7 +754,7 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(canonical["rules"][0]["evidence"][0]["sha256"], source["sha256"])
         self.assertFalse(review_protocol.validate(canonical, request)[1])
 
-    def test_violation_and_unknown_usage_still_fail_and_block(self):
+    def test_violation_still_fails_without_blocking_a_repeat_when_usage_is_unknown(self):
         def transform(report):
             report["rules"][0]["status"] = "violation"
             return report
@@ -764,12 +764,12 @@ class ReviewTests(unittest.TestCase):
             result = self.call()
             again = self.call()
         self.assertEqual(result["exit_code"], 1, result["gaps"])
-        self.assertFalse(result["assessment_complete"])
+        self.assertTrue(result["assessment_complete"])
         self.assertIsNone(result["usage"]["complete_total"])
         self.assertTrue(result["findings"])
         self.assertEqual(again["exit_code"], 1)
-        self.assertEqual(self.calls, 1)
-        self.assertIn("usage is unknown", str(again["gaps"]))
+        self.assertEqual(self.calls, 2)
+        self.assertEqual(again["review_issues"], [])
 
     def test_missing_duplicate_bad_citations_keep_valid_sibling_failure(self):
         for mode in ("missing", "duplicate", "path", "line", "hash", "quote", "id"):
@@ -810,17 +810,67 @@ class ReviewTests(unittest.TestCase):
             self.assertEqual(result["exit_code"], 2, result["gaps"])
             self.assertFalse(result["findings"])
 
-    def test_failure_prerequisites_and_missing_config_do_not_pay(self):
+    def test_failed_prerequisites_prevent_dispatch(self):
         with self.protocol(check_status="violation"):
             result = self.call()
         self.assertEqual(result["exit_code"], 1)
         self.assertEqual(self.calls, 0)
+
+    def test_subscription_no_project_settings_and_optional_overrides(self):
+        for i, overrides in enumerate((None, {}, {"model": "explicit"}, {"timeout_seconds": 42})):
+            with self.subTest(overrides=overrides), self.protocol():
+                self.state = self.base / str(i)
+                path = self.root / ".wbc.json"
+                if overrides is None:
+                    path.unlink()
+                else:
+                    save(path, {"schema_version": 1, "review": overrides})
+                before = path.read_bytes() if path.exists() else None
+                reviewed = self.cli("review")
+                self.assertEqual(reviewed["exit_code"], 0, reviewed["gaps"])
+                status = self.cli("status")
+                self.assertEqual(status["exit_code"], 0, status["gaps"])
+                self.assertEqual(status["requested_scope"], "full_policy")
+                self.assertEqual(status["review_id"], reviewed["review_id"])
+                self.assertEqual(status["usage"], reviewed["usage"])
+                self.assertEqual(before, path.read_bytes() if path.exists() else None)
+                self.assertNotIn("admission", reviewed)
+                self.assertFalse(list(self.state.rglob("review-usage.*")))
+        self.assertEqual(self.calls, 4)
+
+    def test_subscription_ignores_existing_ledger_and_retired_options(self):
+        from wbc.core import state_location
+        location = state_location(self.root.resolve(), "go", self.state)
+        location.mkdir(parents=True, exist_ok=True)
+        ledger = location / "review-usage.json"
+        for cap, data in ((1, b"damaged"), (0, b'{"in_flight":true}'), (None, b'{}')):
+            with self.subTest(cap=cap), self.protocol():
+                self.config["review"].update(max_calls=cap, reservation_tokens=cap, token_budget=cap)
+                self.write_config()
+                ledger.write_bytes(data)
+                first = self.cli("review")
+                again = self.cli("review")
+                for result in (first, again, self.cli("status")):
+                    self.assertEqual(result["exit_code"], 0, result["gaps"])
+                    self.assertEqual(result["usage"]["complete_total"], 150)
+                    self.assertNotIn("admission", result)
+                self.assertNotEqual(first["review_id"], again["review_id"])
+                self.assertEqual(ledger.read_bytes(), data)
+                self.assertFalse((location / "review-usage.lock").exists())
+        self.assertEqual(self.calls, 6)
+
+    def test_subscription_composed_reports_without_review_settings_or_counters(self):
         self.config.pop("review")
-        self.write_config()
-        with self.protocol():
-            result = self.call()
-        self.assertEqual(result["exit_code"], 2)
-        self.assertEqual(self.calls, 0)
+        self.include_usage = False
+        with self.composed():
+            for operation in ("review", "status", "review", "status"):
+                result = self.cli(operation)
+                self.assertEqual(result["exit_code"], 0, result["gaps"])
+                self.assertEqual(result["requested_scope"], "full_policy")
+                self.assertEqual(result["usage"]["status"], "partial")
+                self.assertIsNone(result["usage"]["complete_total"])
+                self.assertTrue(result["assessment_complete"])
+        self.assertEqual(self.calls, 2)
 
     def test_configured_reviewer_is_optional_until_a_current_review_attempt(self):
         with self.protocol():
@@ -842,11 +892,8 @@ class ReviewTests(unittest.TestCase):
             self.write_config()
             self.assertEqual(self.call("check")["exit_code"], 0)
             status = self.call("status")
-            self.assertEqual((status["exit_code"], status["usage"]["paid_calls"]), (0, 1))
-            ledger, = self.state.glob("*/review-usage.json")
-            ledger.write_text("damaged")
-            status = self.call("status")
-            self.assertEqual((status["exit_code"], status["usage"]["status"]), (0, "partial"))
+            self.assertEqual((status["exit_code"], status["usage"]["status"]), (0, "not_applicable"))
+            self.assertFalse(list(self.state.rglob("review-usage.*")))
 
     def test_stale_source_during_review_discards_late_report(self):
         def execute(*args, **kwargs):
@@ -893,31 +940,23 @@ class ReviewTests(unittest.TestCase):
         self.use_wire = True
         self.test_late_full_pass_during_real_grace_cannot_accept_or_erase_current_failure()
 
-    def test_allowances_deadline_and_cancellation_no_dispatch(self):
-        for mode in ("reservation", "calls", "cancel", "deadline"):
+    def test_deadline_and_cancellation_prevent_dispatch(self):
+        for mode in ("cancel", "deadline"):
             with self.subTest(mode=mode):
-                self.config["review"] = deepcopy(OPTIONS)
                 self.state = self.base / mode
-                if mode == "reservation":
-                    self.config["review"]["reservation_tokens"] = 20000
-                elif mode == "calls":
-                    self.config["review"]["max_calls"] = 1
-                elif mode == "deadline":
-                    self.config["review"]["deadline_seconds"] = 0.00001
-                self.write_config()
                 cancel = threading.Event()
                 if mode == "cancel":
                     cancel.set()
+                else:
+                    self.config["review"]["deadline_seconds"] = 0.00001
+                    self.write_config()
                 with self.protocol():
                     result = self.call(cancel=cancel)
-                    if mode == "calls":
-                        self.assertEqual(result["exit_code"], 0)
-                        result = self.call()
                 self.assertEqual(result["exit_code"], 2, result["gaps"])
-                self.assertIn({"reservation": "reservation", "calls": "allowance", "cancel": "cancelled", "deadline": "deadline"}[mode], str(result["gaps"]))
-        self.assertEqual(self.calls, 1)
+                self.assertIn(mode, str(result["gaps"]))
+        self.assertEqual(self.calls, 0)
 
-    def test_material_limits_binary_and_credentials_do_not_pay(self):
+    def test_material_limits_binary_and_credentials_prevent_dispatch(self):
         for name, data in (("large.txt", b"a" * (600 * 1024)), ("binary", b"a\x00b"), (".env", b"secret=value")):
             path = self.root / name
             path.write_bytes(data)
@@ -974,35 +1013,17 @@ class ReviewTests(unittest.TestCase):
             self.call("check")
             self.assertEqual(self.call("status")["exit_code"], 1)
 
-    def test_unknown_usage_without_failure_never_passes(self):
+    def test_unknown_usage_does_not_override_a_valid_report(self):
         self.include_usage = False
         with self.protocol():
-            result = self.call()
-        self.assertEqual(result["exit_code"], 2)
-        self.assertEqual(result["semantic_status"], "pass")
-        self.assertFalse(result["assessment_complete"])
-        self.assertIsNone(result["usage"]["complete_total"])
-
-    def test_unsettled_reservation_and_usage_overrun_block_later_calls(self):
-        with self.protocol():
-            self.call("check")
-            from wbc.core import context, state_location
-            location = state_location(self.root.resolve(), "go", self.state)
-            review_usage.reserve(location, OPTIONS, "unsettled", "binding")
-            result = self.call()
-            self.assertEqual(result["exit_code"], 2)
-            self.assertIn("unsettled", str(result["gaps"]))
-        self.assertEqual(self.calls, 0)
-        self.state = self.base / "overrun"
-        self.config["review"]["reservation_tokens"] = 100
-        self.write_config()
-        with self.protocol():
-            first = self.call()
-            second = self.call()
-        self.assertEqual(first["exit_code"], 2)
-        self.assertEqual(second["exit_code"], 2)
-        self.assertIn("reservation", str(second["gaps"]))
-        self.assertEqual(self.calls, 1)
+            for operation in ("review", "status", "review"):
+                result = self.cli(operation)
+                self.assertEqual(result["exit_code"], 0, result["gaps"])
+                self.assertEqual(result["semantic_status"], "pass")
+                self.assertTrue(result["assessment_complete"])
+                self.assertIsNone(result["usage"]["complete_total"])
+                self.assertEqual(result["usage"]["status"], "partial")
+        self.assertEqual(self.calls, 2)
 
     def test_rust_pack_and_project_exception_are_complete(self):
         self.root = self.base / "rust"
@@ -1020,7 +1041,7 @@ class ReviewTests(unittest.TestCase):
         assert_baseline_duties(self, self.requests[0], "rust", self.config["exceptions"])
         self.assertEqual(next(r for r in result["semantic_assessments"] if r["id"] == "ASYNC-01")["status"], "excluded")
 
-    def test_spawn_failure_releases_only_an_unstarted_reservation(self):
+    def test_spawn_failure_reports_no_usage_and_allows_another_attempt(self):
         def execute(request, options, tool, folder, timeout, **kwargs):
             return run(["/wbc/no-such-executable"], self.base, dict(os.environ), folder / "execution")
         with self.protocol(execute):
@@ -1028,7 +1049,7 @@ class ReviewTests(unittest.TestCase):
             second = self.call()
         self.assertEqual(result["exit_code"], 2)
         self.assertEqual(second["exit_code"], 2)
-        self.assertEqual(result["usage"]["paid_calls"], 0)
+        self.assertEqual(result["usage"]["status"], "not_applicable")
         self.assertIsNone(result["usage"]["complete_total"])
         self.assertIn("could not be started", str(second["gaps"]))
 
@@ -1043,16 +1064,61 @@ class ReviewTests(unittest.TestCase):
         state = subprocess.run(["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True).stdout.strip()
         self.assertTrue(not state or state.startswith("Z"), state)
 
-    def test_exact_token_allowance_passes_current_call_then_blocks_next(self):
+    def test_repeat_uses_one_published_review_with_its_own_artifacts(self):
+        from wbc.common import read
+        with self.composed():
+            first = self.cli("review")
+            second = self.cli("review")
+            saved = read(Path(first["evidence_path"]) / "result.json")
+            # A concurrent publish replaces the pointer immediately after the read.
+            def switch(path):
+                result = read(path)
+                if path.name == "latest-review.json":
+                    save(path, saved)
+                return result
+            with patch("wbc.review.read", side_effect=switch):
+                current = self.cli("status")
+            self.assertEqual(current["exit_code"], 0, current["gaps"])
+            self.assertEqual(current["review_id"], second["review_id"])
+            self.assertEqual(self.cli("status")["review_id"], first["review_id"])
+
+    def test_subscription_overlapping_reviews_publish_independent_results(self):
+        (self.root / ".wbc.json").unlink()
+        ready = threading.Barrier(2)
+        replace = Path.replace
+
+        def together(source, destination):
+            if Path(destination).name == "latest-review.json":
+                ready.wait(timeout=10)
+            return replace(source, destination)
+
+        with self.protocol(), patch.object(Path, "replace", together):
+            self.assertEqual(self.call("check")["exit_code"], 0)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                futures = [pool.submit(self.call) for _ in range(2)]
+                results = [future.result() for future in futures]
+            status = self.call("status")
+        self.assertEqual(self.calls, 2)
+        ids = {result["review_id"] for result in results}
+        self.assertEqual(len(ids), 2)
+        for result in results:
+            self.assertEqual(result["exit_code"], 0, result["gaps"])
+            saved = json.loads((Path(result["evidence_path"]) / "result.json").read_text())
+            self.assertEqual(saved["record"]["review_id"], result["review_id"])
+        self.assertEqual(status["exit_code"], 0, status["gaps"])
+        self.assertIn(status["review_id"], ids)
+        self.assertFalse(list(self.state.rglob("*.tmp")))
+
+    def test_subscription_repeat_after_an_exact_legacy_token_limit(self):
         self.config["review"].update(token_budget=150, reservation_tokens=150)
         self.write_config()
         with self.protocol():
             first = self.call()
-            second = self.call()
+            again = self.call()
         self.assertEqual(first["exit_code"], 0, first["gaps"])
-        self.assertEqual(second["exit_code"], 2)
-        self.assertEqual(self.calls, 1)
-        self.assertIn("token allowance is exhausted", str(second["gaps"]))
+        self.assertEqual(again["exit_code"], 0, again["gaps"])
+        self.assertEqual(self.calls, 2)
+        self.assertEqual(first["usage"], again["usage"])
 
     def test_partial_counters_survive_failed_turn(self):
         path = self.base / "events"

@@ -5,14 +5,13 @@ import time
 import uuid
 
 from .common import Gap, digest, file_hash, inventory, read, require, save
-from . import review_protocol as protocol, review_usage as allowances, reviewer
+from . import review_protocol as protocol, reviewer
 from .rulesets import evaluation_gaps
 from .rulesets.identity import RuleIdentity
 
 
-def current_record(path, binding):
+def current_record(envelope, binding):
     from .core import check_artifacts, result_version, verify_snapshot
-    envelope = read(path)
     record = envelope["record"]
     require(envelope["sha256"] == digest(record) and record["schema_version"] == result_version(record["binding"]),
             "Retained evidence record is invalid")
@@ -53,10 +52,10 @@ def verify_composed_record(record, envelope, binding):
         require(row == prior_reports[prior_id].get(RuleIdentity.obligation(row)),
                 "Retained violation differs from its original assessment")
     if current or record["report_valid"]:
-        call = reviewer.call_binding(request, record["configuration"]["review"]["model"])
+        call = reviewer.call_binding(request, record["configuration"].get("review", {}).get("model"))
         receipt = record["review_receipt"]
-        wire, usage, _ = reviewer.parse_events(deepcopy(receipt), expected_binding=call)
-        require(wire is not None and usage == record["call_usage"],
+        wire, _, _ = reviewer.parse_events(deepcopy(receipt), expected_binding=call)
+        require(wire is not None,
                 "Retained reviewer receipt does not match the composed request")
         canonical = protocol.expand_wire(wire, request) if "response_schema_version" in receipt else wire
         require(canonical == read(run / "report.json"), "Retained report differs from the reviewer response")
@@ -69,56 +68,46 @@ def verify_composed_record(record, envelope, binding):
                     "Retained assessment differs from the validated reviewer response")
 
 
-def attach_current(result, location, binding, *, configured=True):
+def attach_current(result, location, binding):
     """Attach only matching semantic evidence. A new source never inherits it."""
-    if not configured:
-        if (location / "review-usage.json").exists():
-            try:
-                result["usage"] = allowances.summary(location)
-            except (OSError, ValueError, KeyError, TypeError) as error:
-                result["usage"] = {"status": "partial", "complete_total": None, "reason": str(error)}
-                result["gaps"].append({"reason": f"Prior independent review usage is unavailable: {error}"})
-        return
     pointer = location / "latest-review.json"
     if not pointer.exists():
         return
     envelope = read(pointer)
     record = envelope["record"]
     require(envelope["sha256"] == digest(record), "Retained semantic record is invalid")
-    result["usage"] = allowances.summary(location)
     if record["binding"] != binding or record["freshness"] != "current":
         result["gaps"].append({"reason": "Prior semantic evidence is stale and applies only to the earlier binding"})
         return
-    record = current_record(pointer, binding)
+    record = current_record(envelope, binding)
     if record.get("request_hash"):
         verify_composed_record(record, envelope, binding)
     if record.get("reviewer_identity") and record["reviewer_identity"] != reviewer.identity():
         result["review_issues"] = ["Reviewer tool identity changed; semantic evidence is stale"]
         return
-    for key in ("semantic_assessments", "review_issues", "report_valid", "review_id", "request_hash", "reviewer_identity", "review_receipt"):
+    for key in ("semantic_assessments", "review_issues", "report_valid", "review_id", "request_hash", "reviewer_identity", "review_receipt",
+                "usage", "call_usage"):
         if key in record:
             result[key] = deepcopy(record[key])
-    if record.get("diagnostic_profile"):
-        require(all(Path(p).is_file() and file_hash(p) == sha for p, sha in record["diagnostic_profile"]["identity"].items()),
-                "Reviewer diagnostic profile changed; semantic evidence is stale")
     result["review_evidence_path"] = record["evidence_path"]
+    return record
 
 
 def review(project, language, *, state=None, cancel=None):
     from .core import (add_findings, base_result, check_artifacts, context, expected_checks, operate,
                        resolve_result, result_version, state_location, verdict, verify_snapshot)
     start = time.monotonic()
-    result, folder, binding, reserved, settled = None, None, None, False, False
+    result, folder, binding = None, None, None
     review_id = uuid.uuid4().hex
     prior_rows, prior_artifacts = [], {}
-    expected_call = None
+    composed = False
     try:
         root, provider, policy, pack, env, binding = context(project, language)
         location = state_location(root, language, state)
-        options = policy.get("review")
+        options = reviewer.configuration(policy.get("review", {}))
         # Reuse only complete matching full deterministic evidence, never semantic cache.
         try:
-            check = current_record(location / "latest.json", binding)
+            check = current_record(read(location / "latest.json"), binding)
             expected = expected_checks(provider, policy)
             require(check["evidence_scope"] == "full" and expected <= {c["id"] for c in check["checks"]}
                     and check["assessment_complete"], "Full deterministic evidence is incomplete")
@@ -129,7 +118,6 @@ def review(project, language, *, state=None, cancel=None):
         result["review_id"] = review_id
         result["review_issues"] = []
         result["report_valid"] = False
-        result["usage"] = allowances.summary(location)
         if check.get("binding") != binding or check.get("freshness") != "current":
             # Rejected prerequisite rows cannot supply findings or enter a review receipt.
             result.update(verdict([], False), full_policy_acceptance=verdict([], False),
@@ -149,26 +137,23 @@ def review(project, language, *, state=None, cancel=None):
         result["evidence_path"] = str(folder)
         if (location / "latest-review.json").exists():
             prior = base_result("review", root, language, pack)
-            attach_current(prior, location, binding)
+            prior_record = attach_current(prior, location, binding)
             prior_rows = prior.get("semantic_assessments", [])
             if prior_rows:
                 from .core import receipts_in
-                prior_record = current_record(location / "latest-review.json", binding)
                 for receipt in receipts_in(prior_record):
                     prior_artifacts.update(receipt["artifacts"])
-        require(options is not None, "Explicit review needs project review configuration and allowances")
         require(check["exit_code"] == 0 and check["assessment_complete"],
                 "Full deterministic prerequisites have not passed; reviewer was not started")
-        require(cancel is None or not cancel.is_set(), "Review cancelled before admission")
-        require(time.monotonic() - start < options["deadline_seconds"], "Review deadline expired before admission")
+        require(cancel is None or not cancel.is_set(), "Review cancelled before preparation")
+        require(time.monotonic() - start < options["deadline_seconds"], "Review deadline expired before preparation")
         tool = reviewer.identity()
         result["reviewer_identity"] = tool
         require(tool["available"], tool.get("reason", "Reviewer tool is unavailable"))
-        diagnostics = reviewer.prepare_diagnostics(location / "reviewer-home")
-        result["diagnostic_profile"] = diagnostics
         request = protocol.material(check, policy, pack, review_id, options["request_bytes"])
-        if request["schema_version"] == 2:
-            expected_call = reviewer.call_binding(request, options["model"])
+        expected_call = reviewer.call_binding(request, options["model"])
+        composed = request["schema_version"] == 2
+        if composed:
             result["request_hash"] = request["request_hash"]
         save(folder / "request.json", request)
         result["material"] = {"artifacts": {str(folder / "request.json"): file_hash(folder / "request.json")}}
@@ -178,11 +163,7 @@ def review(project, language, *, state=None, cancel=None):
         require(reviewer.identity() == tool, "Reviewer tool changed before dispatch")
         remaining = options["deadline_seconds"] - (time.monotonic() - start)
         require(remaining > 0, "Review deadline expired before dispatch")
-        require(cancel is None or not cancel.is_set(), "Review cancelled before reservation")
-        require(all(file_hash(p) == sha for p, sha in diagnostics["identity"].items()), "Diagnostic profile changed before dispatch")
-        result["admission"] = allowances.reserve(location, options, review_id,
-                                                 expected_call["binding_hash"] if expected_call else digest(binding))
-        reserved = True
+        require(cancel is None or not cancel.is_set(), "Review cancelled before dispatch")
         last_guard, stale = 0, False
         def guard():
             nonlocal last_guard, stale
@@ -195,34 +176,27 @@ def review(project, language, *, state=None, cancel=None):
             return not stale
         receipt = reviewer.execute(request, options, tool, folder / "reviewer",
                                    min(remaining, options["timeout_seconds"]), cancel=cancel, guard=guard,
-                                   deadline=start + options["deadline_seconds"], diagnostics=diagnostics)
+                                   deadline=start + options["deadline_seconds"])
         result["review_receipt"] = receipt
         if receipt.get("started") is False:
-            result["usage"] = allowances.release_unstarted(location, review_id)
-            settled = True
             raise Gap("Reviewer process could not be started: " + receipt.get("reason", "OS spawn failed"))
+        result["usage"] = {"status": "partial", "complete_total": None}
         report, usage, issues = reviewer.parse_events(receipt, expected_binding=expected_call)
-        result["call_usage"] = usage
-        result["usage"] = allowances.settle(location, review_id, usage, receipt["artifacts"])
-        settled = True
+        result["call_usage"] = result["usage"] = usage
         result["review_issues"] += issues
         if receipt["status"] != "completed" or receipt["exit_code"] != 0:
             result["review_issues"].append(f"Reviewer execution {receipt['status']} (exit {receipt['exit_code']})")
-        if usage["known_tokens"]["total_tokens"] > options["reservation_tokens"]:
-            result["review_issues"].append("Observed call usage exceeded its local token reservation; later calls are blocked")
-        if result["usage"]["known_tokens"]["total_tokens"] > options["token_budget"]:
-            result["review_issues"].append("Observed review token allowance was exceeded")
         report_artifacts = {}
-        if expected_call:
+        if composed:
             require(protocol.request_digest(request) == expected_call["binding_hash"],
                     "Composed reviewer request changed after dispatch")
         if report is not None and "response_schema_version" in receipt:
             save(folder / "wire-report.json", report)
             report_artifacts[str(folder / "wire-report.json")] = file_hash(folder / "wire-report.json")
             report = (protocol.expand_wire(report, request)
-                      if receipt["response_schema_version"] == (4 if expected_call else 2) else None)
+                      if receipt["response_schema_version"] == (4 if composed else 2) else None)
         rows, problems = protocol.validate(report, request)
-        if report is not None and expected_call:
+        if report is not None and composed:
             rows = [{**row, "review_id": review_id, "request_hash": request["request_hash"]} if "assessment" in row else row
                     for row in rows]
         result["semantic_assessments"] = rows
@@ -243,25 +217,10 @@ def review(project, language, *, state=None, cancel=None):
                     "gaps": [{"reason": "Review interrupted" if isinstance(error, KeyboardInterrupt) else str(error)}],
                     "semantic_status": "not_run", "full_policy_acceptance": verdict([], False)}
         result["review_issues"].append("Review interrupted" if isinstance(error, KeyboardInterrupt) else str(error))
-    finally:
-        if reserved and not settled:
-            partial = {"status": "partial", "known_tokens": {k: 0 for k in ("input_tokens", "cached_input_tokens", "output_tokens", "total_tokens")}, "complete_total": None}
-            artifacts = {}
-            receipt = result.get("review_receipt")
-            if receipt is not None:
-                artifacts = receipt.get("artifacts", {})
-                try:
-                    _, partial, _ = reviewer.parse_events(receipt, expected_binding=expected_call)
-                except (OSError, ValueError, KeyError, TypeError):
-                    pass
-            try:
-                result["usage"] = allowances.settle(location, review_id, partial, artifacts)
-            except (OSError, ValueError, KeyError, TypeError):
-                result["usage"] = {"status": "partial", "complete_total": None, "reason": "Review reservation is unsettled"}
     # Missing, invalid, or failed new assessments cannot erase a matching confirmed finding.
     if result is not None:
         from .core import review_duties
-        rows = {(RuleIdentity.obligation(r) if expected_call else RuleIdentity.baseline(pack, r["id"])): r
+        rows = {(RuleIdentity.obligation(r) if composed else RuleIdentity.baseline(pack, r["id"])): r
                 for r in result.get("semantic_assessments", [])}
         incomplete = (not result["report_valid"] or result["review_issues"]
                       or any(r["status"] == "unknown" for r in rows.values()))
@@ -284,9 +243,6 @@ def review(project, language, *, state=None, cancel=None):
                 valid = valid and reviewer.identity() == result["reviewer_identity"]
             if result.get("snapshot"):
                 verify_snapshot(result, binding)
-            if result.get("diagnostic_profile"):
-                require(all(file_hash(p) == sha for p, sha in result["diagnostic_profile"]["identity"].items()),
-                        "Diagnostic profile changed before delivery")
             check_artifacts(result)
         except (ValueError, OSError, KeyError, TypeError) as error:
             valid = False
