@@ -376,6 +376,45 @@ class InstallationTests(unittest.TestCase):
             self.assertEqual(record["publication"]["inode"], self.config.stat().st_ino)
             self.assertEqual(self.call("uninstall")["exit_code"], 0)
 
+    def test_ephemeral_device_id_change_across_reboot_preserves_ownership(self):
+        with self.protocol(), self.scope():
+            self.assertEqual(self.call()["exit_code"], 0)
+            location = state_location(self.root, "go", self.state)
+            for name in ("installation.json", "skill-installation.json"):
+                journal_path = location / name
+                record = json.loads(journal_path.read_text())
+                record["publication"]["device"] = record["publication"]["device"] + 1
+                save(journal_path, record)
+            # doctor must succeed read-only even when APFS/OS assigns a new st_dev after reboot
+            doctor = self.call("doctor")
+            self.assertEqual(doctor["exit_code"], 0, doctor)
+            # install refreshes the stored device ID without error
+            reinstall = self.call("install")
+            self.assertEqual(reinstall["exit_code"], 0, reinstall)
+            refreshed = json.loads((location / "installation.json").read_text())
+            self.assertEqual(refreshed["publication"]["device"], self.config.stat().st_dev)
+            self.assertEqual(refreshed["publication"]["inode"], self.config.stat().st_ino)
+            self.assertEqual(self.call("uninstall")["exit_code"], 0)
+
+    def test_recorded_inode_mismatch_still_rejects_and_preserves_files(self):
+        with self.protocol(), self.scope():
+            self.assertEqual(self.call()["exit_code"], 0)
+            journal_path = state_location(self.root, "go", self.state) / "installation.json"
+            record = json.loads(journal_path.read_text())
+            record["publication"]["inode"] = record["publication"]["inode"] + 1
+            save(journal_path, record)
+            before = self.config.read_bytes()
+            for operation in ("doctor", "install", "uninstall"):
+                result = self.call(operation)
+                self.assertEqual(result["exit_code"], 2, result)
+                self.assertIn("Recorded publication identity differs", str(result["gaps"]))
+                self.assertEqual(self.config.read_bytes(), before)
+            record["publication"] = {"inode": "bad", "device": 1}
+            save(journal_path, record)
+            bad = self.call("doctor")
+            self.assertEqual(bad["exit_code"], 2, bad)
+            self.assertIn("Invalid publication identity record", str(bad["gaps"]))
+
     def test_invalid_config_missing_tools_unsupported_scope(self):
         with self.protocol(), self.scope():
             self.config.write_text('{"schema_version":1,"unknown":"secret-value"}')

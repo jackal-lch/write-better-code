@@ -80,9 +80,19 @@ def publication_identity(path, root, record):
             "Publication identity is missing or differs from the owned file; preserved. "
             "Matching content does not establish ownership. Resolve the file manually before retrying")
     info = witness.stat()
+    root_info = root.stat()
     identity = {"device": info.st_dev, "inode": info.st_ino}
-    require(record.get("publication", identity) == identity,
-            "Recorded publication identity differs from its witness; files preserved")
+    recorded = record.get("publication")
+    if recorded is not None:
+        require(isinstance(recorded, dict)
+                and type(recorded.get("inode")) is int
+                and type(recorded.get("device")) is int
+                and set(recorded) == {"device", "inode"},
+                "Invalid publication identity record")
+        # Volume st_dev is ephemeral across reboots/remounts (e.g. macOS APFS);
+        # same-directory hard-link witness + persistent inode establishes identity.
+        require(recorded["inode"] == info.st_ino and info.st_dev == root_info.st_dev,
+                "Recorded publication identity differs from its witness; files preserved")
     return identity
 
 
