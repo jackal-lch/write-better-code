@@ -293,7 +293,7 @@ class EvidenceTests(unittest.TestCase):
         self.assertFalse(result["assessment_complete"])
         self.assertEqual(status["exit_code"], 1)
         self.assertTrue(result["findings"])
-        self.assertEqual(len([c for c in result["checks"] if c["status"] == "unknown"]), 3)
+        self.assertEqual(len([c for c in result["checks"] if c["status"] == "unknown"]), len(go.ACTIONS) - 1)
         self.assertIn("Protocol case", human(result))
 
     def test_changes_invalidate_current_evidence(self):

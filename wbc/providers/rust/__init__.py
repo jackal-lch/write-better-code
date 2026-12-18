@@ -5,23 +5,36 @@ from pathlib import Path
 import re
 import tomllib
 
-from ...common import execution_reason, executable, keys, output, probe, require, run, strings, supported
+from ...common import execution_reason, executable, file_hash, keys, output, probe, require, run, save, strings, supported
+from .audit import audit_workspace
 
-ACTIONS = ("format", "clippy", "tests")
+NAME = "rust"
+ACTIONS = ("format", "clippy", "tests", "audit")
 MAPPING = {"format": ["API-01"], "clippy": [],
-           "tests": ["DEP-01", "TEST-01", "TEST-02", "DOC-01"]}
+           "tests": ["DEP-01", "TEST-01", "TEST-02", "DOC-01"],
+           "audit": [], "targets": ["DEP-01"]}
 LINT_RULES = {"missing_docs": ["DOC-01"], "clippy::cast_possible_truncation": ["TYPE-02"]}
 ENVIRONMENT = ("PATH", "RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS", "RUSTDOCFLAGS", "RUSTUP_TOOLCHAIN",
                "CARGO_HOME", "RUSTUP_HOME", "CC", "CXX", "AR", "PKG_CONFIG_PATH", "RUSTC_BOOTSTRAP")
 
 
+def actions(phase, options=None):
+    if phase == "early":
+        return ACTIONS[:2]
+    return (*ACTIONS, "targets") if (options or {}).get("targets") else ACTIONS
+
+
 def validate(root, files, options):
-    keys(options, ["toolchain", "locked", "offline", "features", "all_features", "no_default_features", "target", "members"])
+    keys(options, ["toolchain", "locked", "offline", "features", "all_features", "no_default_features", "target", "targets", "members"])
     require("Cargo.toml" in files, "Select a Cargo workspace or package root with Cargo.toml")
     for name in ("locked", "offline", "all_features", "no_default_features"):
         require(name not in options or type(options[name]) is bool, f"Rust {name} must be boolean")
     for name in ("features", "members"):
         require(strings(options.get(name, [])), f"Rust {name} must be a list of names")
+    targets = options.get("targets", [])
+    require(strings(targets) and len(targets) == len(set(targets)) and
+            all(not target.startswith("-") for target in targets),
+            "Rust targets must be a list of unique target triples")
     for name in ("toolchain", "target"):
         require(name not in options or isinstance(options[name], str) and options[name] and not options[name].startswith("-"), f"Invalid Rust {name}")
     require(not (options.get("all_features") and options.get("features")), "Choose all_features or explicit features")
@@ -115,7 +128,103 @@ def scope(root, env, tools, options, folder, timeout):
             "limits": "Only this feature/target selection is checked. Async, MSRV, release policy, and build-script external inputs need project evidence."}, [receipt]
 
 
+def _execute_audit(root, files, options, folder):
+    report = audit_workspace(root, files)
+    folder.mkdir(parents=True, exist_ok=True)
+    report_path = folder / "audit.json"
+    save(report_path, report)
+    diagnostics = report.get("diagnostics", [])
+    gaps = report.get("gaps", [])
+    scope_gap = "; ".join(gaps) or None
+    status = "violation" if diagnostics else "unknown" if scope_gap else "pass"
+    reason = ("Static audit reported deterministic findings" if status == "violation" else
+              scope_gap if status == "unknown" else "Static audit passed for the recorded scope")
+    return {"status": status, "reason": reason, "diagnostics": diagnostics, "scope_gap": scope_gap,
+            "input_scope": {"manifest": "Cargo.toml", "selection": options,
+                            "artifacts": {str(report_path): file_hash(report_path)},
+                            "limits": "Deterministic checks cover WBC-DET-1 and WBC-DET-2 only; semantic duties remain."}}
+
+
+def _execute_targets(root, env, tools, options, folder, timeout):
+    missing = [n for n in ("cargo", "rustc") if not tools.get(n, {}).get("available")]
+    if missing:
+        return {"status": "unknown", "reason": "Unavailable Rust tools: " + ", ".join(missing)}
+    targets = list(options.get("targets", []))
+    base_options = {k: v for k, v in options.items() if k != "target"}
+    base_flags = build_flags(root, base_options)
+    member_flags = []
+    if options.get("members"):
+        for name in options["members"]:
+            member_flags += ["--package", name]
+    else:
+        member_flags += ["--workspace"]
+    diagnostics, gaps, target_receipts, artifacts = [], [], [], {}
+    for index, target in enumerate(targets):
+        target_env = {**env, "CARGO_TARGET_DIR": str(folder / f"target-{index}-dir")}
+        argv = [tools["cargo"]["path"], "check", *member_flags, *base_flags,
+                "--target", target, "--message-format=json"]
+        receipt = run(argv, root, target_env, folder / f"target-{index}", timeout)
+        target_receipts.append({"target": target, **receipt})
+        artifacts.update(receipt.get("artifacts", {}))
+        if receipt["status"] != "completed":
+            gaps.append(f"Target {target} check incomplete: {execution_reason(receipt)}")
+            continue
+        if receipt["exit_code"] == 0:
+            continue
+        text = output(receipt)
+        messages = []
+        for line in Path(receipt["stdout"]).read_text(errors="replace").splitlines():
+            try:
+                row = json.loads(line)
+                if isinstance(row, dict) and row.get("reason") == "compiler-message" and isinstance(row.get("message"), dict):
+                    messages.append(row["message"])
+            except ValueError:
+                continue
+        missing_target = (
+            "target may not be installed" in text.lower()
+            or "can't find crate for" in text.lower()
+            or any((m.get("code") or {}).get("code") == "E0463" for m in messages if isinstance(m.get("code"), dict))
+        )
+        if missing_target:
+            gaps.append(f"Target {target} toolchain/stdlib is not installed: {execution_reason(receipt)}")
+            continue
+        error_msgs = [m for m in messages if m.get("level") == "error"]
+        locs = []
+        details = []
+        for msg in error_msgs:
+            details.append(msg.get("message", ""))
+            for span in msg.get("spans", []) if isinstance(msg.get("spans"), list) else []:
+                if (isinstance(span, dict) and span.get("is_primary") is True
+                        and isinstance(span.get("file_name"), str)
+                        and type(span.get("line_start")) is int and span["line_start"] > 0
+                        and type(span.get("column_start")) is int and span["column_start"] > 0):
+                    locs.append(f"{span['file_name']}:{span['line_start']}:{span['column_start']}")
+        if error_msgs:
+            diagnostics.append({
+                "code": "WBC-DET-3",
+                "level": "error",
+                "message": f"Target {target} check failed: {'; '.join(details[:5])}",
+                "locations": sorted(set(locs)),
+                "rule_ids": ["DEP-01"],
+            })
+        else:
+            gaps.append(f"Target {target} check failed without compiler diagnostics: {execution_reason(receipt)}")
+    scope_gap = "; ".join(gaps) or None
+    status = "violation" if diagnostics else "unknown" if scope_gap else "pass"
+    reason = ("Cross-target Cargo check failed" if status == "violation" else
+              scope_gap if status == "unknown" else
+              f"Cross-target Cargo checks passed for {', '.join(targets)}")
+    return {"status": status, "reason": reason, "target_receipts": target_receipts,
+            "diagnostics": diagnostics, "scope_gap": scope_gap,
+            "input_scope": {"manifest": "Cargo.toml", "targets": targets, "artifacts": artifacts,
+                            "limits": "Cross-target Cargo checks verify compilation only, not target execution."}}
+
+
 def execute(action, root, files, env, tools, options, folder, timeout):
+    if action == "audit":
+        return _execute_audit(root, files, options, folder)
+    if action == "targets":
+        return _execute_targets(root, env, tools, options, folder, timeout)
     names = {"format": ["cargo", "cargo-fmt", "rustfmt"],
              "clippy": ["cargo", "rustc", "cargo-clippy", "clippy-driver"],
              "tests": ["cargo", "rustc", "rustdoc"]}[action]

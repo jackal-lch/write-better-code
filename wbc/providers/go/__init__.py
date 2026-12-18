@@ -3,11 +3,13 @@ import json
 from pathlib import Path
 import re
 
-from ...common import execution_reason, executable, keys, output, probe, require, run, strings, supported
+from ...common import copy_inputs, execution_reason, executable, file_hash, keys, output, probe, require, run, strings, supported
 
-ACTIONS = ("format", "vet", "tests", "race")
+NAME = "go"
+ACTIONS = ("format", "vet", "tests", "race", "audit")
 MAPPING = {"format": ["FMT-01"], "vet": [],
-           "tests": ["DEP-01", "TEST-01", "TEST-02", "DOC-01"], "race": ["CONC-01"]}
+           "tests": ["DEP-01", "TEST-01", "TEST-02", "DOC-01"], "race": ["CONC-01"],
+           "audit": [], "targets": ["BUILD-01"]}
 VET_RULES = {"lostcancel": ["CTX-01"], "copylocks": ["CONC-01"], "errorsas": ["ERR-02"]}
 SETUP_ERROR = r"no required module provides|missing go.sum|cannot find module|cannot find package|could not import|C compiler|No such file|permission denied"
 ENVIRONMENT = ("PATH", "GOOS", "GOARCH", "GOROOT", "GOPATH", "GOPROXY", "GOSUMDB",
@@ -16,11 +18,21 @@ ENVIRONMENT = ("PATH", "GOOS", "GOARCH", "GOROOT", "GOPATH", "GOPROXY", "GOSUMDB
                "GODEBUG", "GOCACHE", "GOMODCACHE", "PKG_CONFIG")
 
 
+def actions(phase, options=None):
+    if phase == "early":
+        return ACTIONS[:2]
+    return (*ACTIONS, "targets") if (options or {}).get("targets") else ACTIONS
+
+
 def validate(root, files, options):
-    keys(options, ["tags", "test_timeout"])
+    keys(options, ["tags", "test_timeout", "targets"])
     require(strings(options.get("tags", [])), "Go tags must be a list of names")
     require(isinstance(options.get("test_timeout", "90s"), str) and
             re.fullmatch(r"[1-9][0-9]*(ms|s|m)", options.get("test_timeout", "90s")), "Invalid Go test timeout")
+    targets = options.get("targets", [])
+    require(strings(targets) and len(targets) == len(set(targets)) and
+            all(re.fullmatch(r"[a-z0-9]+(?:/[a-z0-9]+)?", target) for target in targets),
+            "Go targets must be a list of unique OS or OS/ARCH names")
     require("go.mod" in files, "Select a Go module root with go.mod")
     require(not any(Path(n).name == "go.work" for n in files),
             "Go workspaces need explicit module roots outside workspace mode; D1 does not support go.work")
@@ -112,7 +124,113 @@ def build_flags(options):
     return ["-mod=readonly"] + (["-tags=" + ",".join(options["tags"])] if options.get("tags") else [])
 
 
+def _execute_audit(root, files, env, tools, options, folder, timeout):
+    if not tools.get("go", {}).get("available"):
+        return {"status": "unknown", "reason": "Unavailable Go tools: go"}
+    go = tools["go"]["path"]
+    flags = build_flags(options)
+    fields = "Dir,ImportPath,Name,Export,GoFiles,CgoFiles,TestGoFiles,XTestGoFiles,ForTest,DepOnly,Match"
+    selection = run([go, "list", *flags, "-test", "-export", "-json=" + fields, "-deps", "./..."],
+                    root, env, folder / "selection", timeout, output_limit=32 * 1024 * 1024)
+    if selection["status"] != "completed" or selection["exit_code"] != 0:
+        return {"status": "unknown",
+                "reason": "Cannot resolve active Go build for audit: " + execution_reason(selection),
+                "selection_receipt": selection}
+    checksum = selection["artifacts"].get(selection["stdout"])
+    if not checksum:
+        return {"status": "unknown", "reason": "Go audit inventory has no receipt digest",
+                "selection_receipt": selection}
+    checker = Path(__file__).with_name("audit.go")
+    host = {**env, "GOOS": "", "GOARCH": "", "CGO_ENABLED": "0", "GO111MODULE": "off"}
+    goarch = tools.get("environment", {}).get("GOARCH", "")
+    receipt = run([go, "run", str(checker), goarch, selection["stdout"], checksum],
+                  root, host, folder / "command", timeout)
+    diagnostics, gaps = [], []
+    if receipt["status"] != "completed":
+        return {"status": "unknown", "reason": execution_reason(receipt),
+                "receipt": receipt, "selection_receipt": selection}
+    if receipt["exit_code"] != 0:
+        return {"status": "unknown", "reason": "Go audit failed: " + execution_reason(receipt),
+                "receipt": receipt, "selection_receipt": selection}
+    try:
+        payload = json.loads(Path(receipt["stdout"]).read_text(errors="replace"))
+        require(isinstance(payload, dict) and isinstance(payload.get("diagnostics"), list)
+                and isinstance(payload.get("gaps"), list), "Invalid Go audit JSON payload")
+        diagnostics = payload["diagnostics"]
+        gaps = payload["gaps"]
+    except (ValueError, OSError) as error:
+        gaps.append(f"Go audit output is invalid: {error}")
+    scope_gap = "; ".join(gaps) or None
+    status = "violation" if diagnostics else "unknown" if scope_gap else "pass"
+    reason = ("Static audit reported deterministic findings" if status == "violation" else
+              scope_gap if status == "unknown" else "Static audit passed for the recorded scope")
+    return {"status": status, "reason": reason, "receipt": receipt, "selection_receipt": selection,
+            "diagnostics": diagnostics, "scope_gap": scope_gap,
+            "input_scope": {"selected_go_files": sorted(n for n in files if n.endswith(".go")),
+                            "limits": "Deterministic checks cover WBC-DET-1 and WBC-DET-2 only; semantic duties remain."}}
+
+
+def _execute_targets(root, files, env, tools, options, folder, timeout):
+    missing = [n for n in ("go", "compile", "link", "asm") if not tools.get(n, {}).get("available")]
+    if missing:
+        return {"status": "unknown", "reason": "Unavailable Go tools: " + ", ".join(missing)}
+    go = tools["go"]["path"]
+    flags = build_flags(options)
+    host_goos = tools.get("environment", {}).get("GOOS", "")
+    host_goarch = tools.get("environment", {}).get("GOARCH", "")
+    targets = list(options.get("targets", []))
+    diagnostics, gaps, target_receipts, artifacts = [], [], [], {}
+    for index, target in enumerate(targets):
+        if "/" in target:
+            goos, goarch = target.split("/", 1)
+        else:
+            goos, goarch = target, ""
+        target_env = {**env, "GOOS": goos}
+        if goarch:
+            target_env["GOARCH"] = goarch
+        if goos != host_goos or (goarch and goarch != host_goarch):
+            target_env["CGO_ENABLED"] = "0"
+        target_work = folder / f"target-{index}-work"
+        copy_inputs(root, target_work, files, "go")
+        receipt = run([go, "build", *flags, "./..."], target_work, target_env, folder / f"target-{index}", timeout)
+        target_receipts.append({"target": target, "goos": goos, "goarch": goarch or host_goarch, **receipt})
+        artifacts.update(receipt.get("artifacts", {}))
+        if receipt["status"] != "completed":
+            gaps.append(f"Target {target} build incomplete: {execution_reason(receipt)}")
+        elif receipt["exit_code"] != 0:
+            text = output(receipt)
+            matches = re.findall(r"(?m)(?:^|\s)([^\s:]+\.go:\d+(?::\d+)?):([^\n]+)", text)
+            non_setup = [(loc.removeprefix("./"), msg.strip()) for loc, msg in matches
+                         if not re.search(SETUP_ERROR, msg, re.I)]
+            if re.search(SETUP_ERROR, text, re.I) and not non_setup:
+                gaps.append(f"Target {target} build setup failed: {execution_reason(receipt)}")
+            else:
+                locs = sorted(set(loc for loc, _ in non_setup))
+                detail = ("; ".join(f"{loc}: {msg}" for loc, msg in non_setup[:5])
+                          or (text.strip().splitlines()[-1] if text.strip() else execution_reason(receipt)))
+                diagnostics.append({
+                    "code": "WBC-DET-3",
+                    "level": "error",
+                    "message": f"Target {target} build failed: {detail}",
+                    "locations": locs,
+                    "rule_ids": ["BUILD-01"],
+                })
+    scope_gap = "; ".join(gaps) or None
+    status = "violation" if diagnostics else "unknown" if scope_gap else "pass"
+    reason = ("Cross-OS target build failed" if status == "violation" else
+              scope_gap if status == "unknown" else
+              f"Cross-OS target builds passed for {', '.join(targets)}")
+    return {"status": status, "reason": reason, "target_receipts": target_receipts,
+            "diagnostics": diagnostics, "scope_gap": scope_gap,
+            "input_scope": {"targets": targets, "artifacts": artifacts,
+                            "limits": "Cross-OS target builds verify compilation only, not target-OS test execution."}}
+
+
 def execute(action, root, files, env, tools, options, folder, timeout):
+    if action == "audit":
+        return _execute_audit(root, files, env, tools, options, folder, timeout)
+    if action == "targets":
+        return _execute_targets(root, files, env, tools, options, folder, timeout)
     required = ["go", "gofmt"] if action == "format" else ["go", "compile", "link", "asm"]
     if action == "vet":
         required.append("vet")

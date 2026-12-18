@@ -5,6 +5,7 @@ from pathlib import Path
 
 from .common import digest, require
 from .rulesets.identity import RuleIdentity
+from .rulesets.redlines import semantic_redlines
 
 
 def text_file(path, name, limit=2 * 1024 * 1024):
@@ -81,7 +82,9 @@ def material(check, policy, pack, review_id, request_bytes):
             evidence.append(entry)
     request = {"schema_version": 1, "review_id": review_id, "binding_hash": digest(check["binding"]),
                "language": check["language"], "scope": ".", "pack": {"id": pack["id"], "version": pack["version"]},
-               "obligations": review_duties(pack, policy), "facts": policy.get("facts", {}),
+               "obligations": review_duties(pack, policy),
+               "redline_obligations": semantic_redlines(check["language"]),
+               "facts": policy.get("facts", {}),
                "contracts": policy.get("contracts", []), "declared_inputs": policy.get("inputs", []),
                "change": {"basis": "full_current_root", "source_manifest": check["binding"]["source"],
                           "limits": "No historical baseline is supplied. Assess the complete current root; historical compatibility needs evidence."},

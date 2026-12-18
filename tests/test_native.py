@@ -494,7 +494,8 @@ class NativeTests(unittest.TestCase):
                     self.assertIn("features/credits/api.go", route["observation"]["locations"])
 
     def test_clean_tools_are_not_semantic_acceptance(self):
-        for lang, names in (("go", ["format", "vet", "tests", "race"]), ("rust", ["format", "clippy", "tests"])):
+        for lang, names in (("go", ["format", "vet", "tests", "race", "audit"]),
+                            ("rust", ["format", "clippy", "tests", "audit"])):
             with self.subTest(language=lang):
                 before = inventory(getattr(self, lang), lang)
                 result = self.call(lang)
@@ -561,7 +562,7 @@ class NativeTests(unittest.TestCase):
                     return result
 
                 early = cli("check", "--phase", "early", "--json", expected=0)
-                builtins = ["format", "vet", "tests", "race"] if lang == "go" else ["format", "clippy", "tests"]
+                builtins = ["format", "vet", "tests", "race", "audit"] if lang == "go" else ["format", "clippy", "tests", "audit"]
                 self.assertCountEqual([c["id"] for c in early["checks"]], builtins[:2] + ["early-probe"])
                 full = cli("check", "--phase", "full", "--json", expected=1)
                 checks = {c["id"]: c for c in full["checks"]}

@@ -28,3 +28,12 @@ For behavior bugs, reproduce the failure before editing when possible, then repe
 ## Resume work across sessions
 
 When pausing work that will resume in another session or handing it off, record the goal, worktree or revision, verified results and evidence links, open items, and the next authorized action. Use the project's existing task record when available. On resume, check whether the verified inputs still match before relying on earlier results.
+
+## Run the Cross-Layer Milestone Audit gate
+
+Once per layer integration (or every 3-4 completed modules), run the four fixed probes from `wbc-stack/templates/MILESTONE-AUDIT.md` in addition to module unit tests:
+
+1. **Orphan capability diff**: compare bottom-layer exported capabilities against upper-layer production callers (`WBC-DET-1`).
+2. **Vertical wire trace**: trace the outermost public entry point down to every real wire encoder or backend via a shared `contracttest` matrix (`Run<Iface>Contract`).
+3. **Path parity diff**: verify secondary execution paths (resume, retry, queued, async child, batch continuation, reconcile) reuse the primary guarded choke point and synchronous critical-state accounting (`WBC-SEM-1`, `WBC-SEM-3`).
+4. **Test-substitute & test-only-field audit**: reject stubbed internal collaborators, test-only capability fixtures, store backdoors, and single-implementation claims (`WBC-SEM-2`), and keep the fast (`<2s`) zero-network Walking Skeleton `e2e/` test green under default `go test -race ./...` or `cargo test`.

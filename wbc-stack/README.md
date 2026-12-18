@@ -64,8 +64,28 @@ plan quality and the limits of the comparison.
 Ask [WBC Design Tests](skills/wbc-design-tests/SKILL.md), “We only test the
 happy path. Which promises could break, and can you add tests for them?”
 It reads the contract and existing suite, chooses a public observation for
-each gap, and runs the requested tests. The [evaluation](evaluations/design-tests.md)
-records what the resulting tests caught.
+each gap, enforces edge-only fakes, shared `Run<Iface>Contract` matrices,
+and parameterized boundary tuples (`N=2`, `Cap+1`, `Max+1`, mid-flight cancel)
+in standard `go test` / `cargo test`, and runs the requested tests. The
+[evaluation](evaluations/design-tests.md) records what the resulting tests caught.
+
+## Project templates and Cross-Layer Milestone Audit
+
+Use [templates](templates/README.md) to adopt standard-runner cross-layer
+verification without introducing a custom test framework:
+
+- **Walking Skeleton `e2e/` templates** ([Go](templates/go/e2e/walking_skeleton_test.go),
+  [Rust](templates/rust/tests/e2e_walking_skeleton.rs)): fast (`<2s`),
+  zero-external-network black-box tests using edge-only fakes (`httptest.Server` /
+  loopback listener) executed by default under `go test -race ./...` or `cargo test`.
+- **`contracttest` convention** ([Go](templates/go/contracttest/contract.go),
+  [Rust](templates/rust/tests/contracttest.rs)): shared contract matrix
+  (`Run<Iface>Contract` / `run_iface_contract!`) for interfaces or traits with
+  2 or more implementations.
+- **[Cross-Layer Milestone Audit](templates/MILESTONE-AUDIT.md)**: checklist
+  gate run once per layer integration or every 3-4 modules with 4 fixed probes
+  (orphan capability diff, vertical wire trace, path parity diff, and
+  test-substitute/test-only-field audit).
 
 ## Diagnose a reported failure
 
@@ -81,6 +101,17 @@ the limits of the measured behavior.
 recurring mistakes and selects a structural or executable prevention. It supports
 assessment-only work and bounded implementation when requested. It does not run
 a scheduler or authorize changes merely because it is installed.
+
+## Audit and prune agent-facing context
+
+[wbc-prune-context](skills/wbc-prune-context/SKILL.md) audits unstructured
+agent-facing instructions, editor rules, local skills, and spec docs across a
+repository. It uses [inventory.py](skills/wbc-prune-context/scripts/inventory.py)
+to classify claims, converts mechanically enforceable rules into types, lints,
+or tests first, and runs a pre-registered blinded multi-replicate ablation with
+[ablation.py](skills/wbc-prune-context/scripts/ablation.py) (transcript file-open
+audit + stripped-diff separate judge) to delete prose that does not earn its
+context window. Use it on demand; it has no runtime dependency on WBC.
 
 Example:
 

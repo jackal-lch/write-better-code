@@ -24,6 +24,14 @@ def human(result):
             lines += [f"\n{rule['pack_id']}@{rule['pack_version']} {rule['id']}: {rule['title']}",
                       *[f"{k}: {rule[k]}" for k in ("requirement", "applicability", "exceptions", "evidence", "reason")],
                       f"Project exception: {rule['exception']}"]
+        if redlines := result.get("redline_obligations"):
+            lines.append("\nSemantic red-line obligations:")
+            for item in redlines:
+                related = ", ".join(item.get("related_baseline_rules", []))
+                lines += [f"\n{item['id']}: {item['title']} (baseline: {related})",
+                          f"requirement: {item['requirement']}",
+                          f"applicability: {item['applicability']}",
+                          f"evidence: {item['evidence']}"]
         lines += ["\nConfiguration: " + json.dumps(result.get("configuration", {}), sort_keys=True),
                   result.get("feedback_instructions", "")]
     for field in ("installation", "readiness", "project_facts", "agent_skill", "host", "native_integration"):

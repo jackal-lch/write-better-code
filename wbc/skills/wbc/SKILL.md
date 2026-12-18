@@ -27,11 +27,14 @@ After every coding iteration that changes code or tests, perform a semantic revi
 in the current coding session before proceeding. This is the default for Go and
 Rust projects, including projects without hooks or reviewer configuration.
 
-Use the applicable obligations from `prepare`. Trace the changed behavior from its
-public entry point. Check who owns it, what can fail, and how cleanup works. Record
-the verdict, a concrete code or test reference, and any remaining gap. Fix confirmed
-defects and repeat the review on the changed revision. A test-only change also
-needs review. Identify which defect the assertion would catch.
+Use the applicable obligations and explicit red-line obligations (`WBC-SEM-1` single
+choke point and synchronous critical state, `WBC-SEM-2` reject invalid test substitutes,
+`WBC-SEM-3` cross-resource state visibility ordering) from `prepare`. Trace the changed
+behavior from its public entry point. Check who owns it, what can fail, and how cleanup
+works. Record the verdict, a concrete code or test reference, and any remaining gap. Fix
+confirmed defects and repeat the review on the changed revision. A test-only change also
+needs review. Identify which defect the assertion would catch and reject invalid test
+substitutes.
 
 Run the independent `review` command when requested, including under a project's
 standing request for it each iteration. Use the installed CLI defaults. Do not ask

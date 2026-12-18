@@ -179,7 +179,7 @@ class CodexProtocolTests(CodexFixture):
         self.event("PostToolUse")
         self.assertEqual(self.calls, ["format", "vet"] * 3)
         self.event("Stop")
-        self.assertEqual(self.calls[-4:], ["format", "vet", "tests", "race"])
+        self.assertEqual(self.calls[-5:], ["format", "vet", "tests", "race", "audit"])
 
     def test_binding_coalescing_and_duplicate_stop_do_not_repeat_checks(self):
         self.begin()
@@ -189,7 +189,7 @@ class CodexProtocolTests(CodexFixture):
         self.assertEqual(len(self.calls), 2)
         self.event("Stop")
         self.event("Stop")
-        self.assertEqual(len(self.calls), 6)
+        self.assertEqual(len(self.calls), 7)
 
     def test_temporary_multifile_breakage_is_feedback_not_write_blocking(self):
         self.begin()
@@ -236,7 +236,7 @@ class CodexProtocolTests(CodexFixture):
                     self.event("UserPromptSubmit", turn=next_turn, prompt=output["reason"])
             else:
                 self.assertNotIn("decision", output)
-        self.assertEqual(len(self.calls), 18)
+        self.assertEqual(len(self.calls), 21)
 
     def test_two_continuations_with_one_native_turn_id(self):
         self.begin()

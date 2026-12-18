@@ -182,6 +182,16 @@ It uses one fresh read-only context. It does not inherit the coding conversation
 as fact. Missing context remains unknown. Every required assessment remains
 accounted for; no rule is removed to reduce a prompt or obtain a pass.
 
+Full deterministic checks also include low-noise static hardening checks for
+test-only-written production capability fields (`WBC-DET-1`), unchecked lossy
+subscriptions and silent channel drops (`WBC-DET-2`), and optional configured
+target-OS builds (`WBC-DET-3`) when declared in `.wbc.json`. Both `prepare`
+and `review` carry three explicit semantic red-line obligations—single choke
+point and synchronous critical state (`WBC-SEM-1`), invalid test substitute
+rejection (`WBC-SEM-2`), and cross-resource state visibility ordering
+(`WBC-SEM-3`)—without altering the 30 Go or 21 Rust baseline obligations or
+introducing a custom testing framework.
+
 ## Evidence and limits
 
 Bind evidence to source, policy, tools, configuration, declared inputs, and scope.

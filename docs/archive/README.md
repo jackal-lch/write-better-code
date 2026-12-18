@@ -19,6 +19,13 @@ qualification trials, failures, usage, and planner acceptance. The
 implementation checks, failed experiments, research usage exceptions, and the
 closed methodology assessment. The active plan contains only current status.
 
+[Structure refactor, maintenance, and stack history](STRUCTURE-AND-STACK-HISTORY.md)
+preserves completed repository-structure stages 1–6, follow-up repairs, retrieval
+pilots, and optional `wbc-stack/` migration records.
+
+[Rule coverage assessment tables](RULE-COVERAGE-ASSESSMENT.md) preserves the
+2026-11-16 51-rule candidate mechanism inventory originally in `ARCHITECTURE.md`.
+
 ## Prior requirements and design
 
 | Record | Why retained |

@@ -12,12 +12,15 @@ from .providers.structure import directories, restore_directories
 from .rulesets import STRUCTURE_PROVIDERS, structure_selection
 from .rulesets.evidence import apply_duty_evidence
 from .rulesets.identity import RuleIdentity
+from .rulesets.redlines import semantic_redlines
 
 SCHEMA_VERSION = 1
 
 ITERATION_REVIEW = (
     "After every coding iteration that changes code or tests, the coding agent must perform a semantic review "
-    "before continuing or reporting completion. Apply the prepared WBC obligations to the changed behavior. "
+    "before continuing or reporting completion. Apply the prepared WBC obligations and explicit red-line checks "
+    "(WBC-SEM-1 single choke point and synchronous critical state, WBC-SEM-2 reject invalid test substitutes, "
+    "WBC-SEM-3 cross-resource state visibility ordering) to the changed behavior. "
     "Trace the public entry point, ownership, and a failure or cleanup path. Record the verdict and code or "
     "test evidence in the session. Review the changed revision again after a repair. "
     "Report this assessment separately from the independent WBC review verdict. "
@@ -103,7 +106,8 @@ def load_policy(root, language, missing_policy=None):
 
 
 def provider_checks(provider, policy):
-    names = set(provider.ACTIONS)
+    options = policy.get(getattr(provider, "NAME", ""), {})
+    names = set(provider.actions("full", options)) if hasattr(provider, "actions") else set(provider.ACTIONS)
     if selected := structure_selection(policy):
         profile = STRUCTURE_PROVIDERS[selected["profile"]]
         names.update((profile.CHECK, *profile.FILE_CHECKS))
@@ -410,6 +414,7 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                                                                  policy.get("timeout_seconds", 120))
                 if gap := result["structure_guidance"].get("scope_gap"):
                     result["gaps"].append({"ruleset": selection, "reason": gap})
+            result["redline_obligations"] = semantic_redlines(language)
             result["feedback_instructions"] = (
                 ITERATION_REVIEW + " Return rule, current location, trigger, consequence, and evidence. "
                 "Keep unknown reasons visible. The coding agent owns repair. Prepared guidance is not model receipt."
@@ -465,7 +470,9 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
             result["language_scope"] = {"status": "unknown", "reason": scope_gap}
             # Preserve receipts even when discovery failed.
             result["scope_artifacts"] = {"artifacts": {str(p): file_hash(p) for p in (folder / "scope").rglob("*.txt")}}
-        actions = provider.ACTIONS if phase == "full" else provider.ACTIONS[:2]
+        options = policy.get(language, {})
+        actions = (provider.actions(phase, options) if hasattr(provider, "actions")
+                   else (provider.ACTIONS if phase == "full" else provider.ACTIONS[:2]))
         for action in actions:
             work = folder / action / "work"
             copy_inputs(snapshot, work, binding["source"], language)

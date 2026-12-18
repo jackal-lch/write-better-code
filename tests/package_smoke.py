@@ -69,8 +69,9 @@ def main():
     skill_path = Path(module_path).parent / "skills/wbc/SKILL.md"
     assert skill_path.read_bytes() == (repository / "wbc/skills/wbc/SKILL.md").read_bytes()
     profile_files = ("rulesets/repository_structure/go-http-servemux.json", "providers/go/structure.py",
-                     "providers/go/servemux.go", "providers/structure.py", "providers/rust/structure.py",
-                     "providers/rust/modules.py", "rulesets/repository_structure/rust-cargo-library.json")
+                     "providers/go/servemux.go", "providers/go/audit.go", "providers/structure.py",
+                     "providers/rust/structure.py", "providers/rust/modules.py", "providers/rust/audit.py",
+                     "rulesets/repository_structure/rust-cargo-library.json", "rulesets/redlines.py")
     for name in profile_files:
         assert (Path(module_path).parent / name).read_bytes() == (repository / "wbc" / name).read_bytes()
     from go_structure_trial import trial

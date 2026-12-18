@@ -35,6 +35,6 @@ include = ["wbc", "wbc.*"]
 
 [tool.setuptools.package-data]
 "wbc" = ["skills/wbc/SKILL.md"]
-"wbc.providers.go" = ["baseline.json", "servemux.go"]
+"wbc.providers.go" = ["baseline.json", "servemux.go", "audit.go"]
 "wbc.rulesets" = ["repository_structure/*.json"]
 "wbc.providers.rust" = ["baseline.json"]

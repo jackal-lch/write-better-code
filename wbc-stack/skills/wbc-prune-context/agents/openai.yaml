@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC Prune Context"
+  short_description: "Convert enforceable repo prose into tests/lints and run blinded ablation to prune low-value instructions"
+  default_prompt: "Use $wbc-prune-context to audit this repository's unstructured agent-facing instructions and prove what earns its context window."
