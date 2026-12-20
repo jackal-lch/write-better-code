@@ -1,6 +1,7 @@
 """Bounded review material and per-rule evidence validation. Never repair source."""
 from copy import deepcopy
 import hashlib
+import os
 from pathlib import Path
 
 from .common import digest, require
@@ -65,13 +66,21 @@ def material(check, policy, pack, review_id, request_bytes):
     snapshot = Path(check["snapshot"])
     # No text truncation or rule selection can manufacture complete coverage.
     for name in sorted(check["binding"]["source"]):
-        parts = Path(name).parts
-        require(not any(p in (".env", "auth.json", ".git-credentials") or p.startswith(".env.") or p.endswith((".pem", ".key")) for p in parts),
-                f"Credential-like input cannot be sent to a reviewer: {name}")
-        delivered_bytes += (snapshot / name).stat().st_size
+        expected = check["binding"]["source"][name]
+        for checked in (name, *([expected["target"]] if "target" in expected else [])):
+            parts = Path(checked).parts
+            require(not any(p in (".env", "auth.json", ".git-credentials") or p.startswith(".env.") or p.endswith((".pem", ".key")) for p in parts),
+                    f"Credential-like input cannot be sent to a reviewer: {name}")
+        candidate = snapshot / name
+        if expected.get("kind") == "symlink":
+            require(candidate.is_symlink() and os.readlink(candidate) == expected["link"],
+                    f"Review source changed: {name}")
+        else:
+            require(not candidate.is_symlink(), f"Review source changed: {name}")
+        delivered_bytes += candidate.stat().st_size
         require(delivered_bytes <= request_bytes, "Full review material exceeds review.request_bytes; no source was omitted")
-        entry = text_file(snapshot / name, name, request_bytes)
-        require(entry["sha256"] == check["binding"]["source"][name]["sha256"], f"Review source changed: {name}")
+        entry = text_file(candidate, name, request_bytes)
+        require(entry["sha256"] == expected["sha256"], f"Review source changed: {name}")
         sources.append(entry)
     for index, receipt in enumerate(receipts_in({"checks": check["checks"], "scope": check.get("scope_receipts", [])})):
         for path in receipt["artifacts"]:

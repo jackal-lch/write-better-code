@@ -4,8 +4,8 @@ from pathlib import Path
 import re
 import uuid
 
-from .common import (Gap, UnsupportedScope, copy_inputs, execution_reason, digest, executable, file_hash, inventory, keys,
-                     output, project_environment, read, require, run, save, strings)
+from .common import (Gap, UnsupportedScope, copy_inputs, excluded_subtree, execution_reason, digest, executable,
+                     file_hash, inventory, keys, output, read, require, run, save, strings)
 from .providers import PROVIDERS
 from .rulesets import evaluation_gaps, profile_definitions, read_pack, resolve, rule_definitions, ruleset_exceptions, selected_profiles
 from .providers.structure import directories, restore_directories
@@ -42,6 +42,7 @@ def verdict(statuses, valid=True):
 
 def load_policy(root, language, missing_policy=None):
     path = root / ".wbc.json"
+    require(not path.is_symlink(), "Configuration symlinks are unsupported: .wbc.json")
     raw = read(path) if path.exists() else (missing_policy if missing_policy is not None else {"schema_version": 1})
     require(isinstance(raw, dict), "Configuration must be an object")
     version = raw.get("schema_version")
@@ -57,7 +58,6 @@ def load_policy(root, language, missing_policy=None):
     require(other not in raw, f"Unexpected {other} configuration in {language} scope")
     for name in ("contracts", "inputs", "environment_inputs"):
         require(strings(raw.get(name, [])), f"Invalid {name}")
-    environment = project_environment(root)
     for name in ("contracts", "inputs"):
         for value in raw.get(name, []):
             path = root / value
@@ -65,9 +65,10 @@ def load_policy(root, language, missing_policy=None):
             require(not Path(value).is_absolute(), reason)
             resolved = path.resolve()
             require(resolved.is_relative_to(root) and path.is_file(), reason)
-            if environment:
-                require(not (path.is_relative_to(environment) or resolved.is_relative_to(environment)),
-                        f"Declared {name} must stay outside the WBC environment: {value}")
+            if excluded := excluded_subtree(root, language, path):
+                if excluded == "environment":
+                    raise Gap(f"Declared {name} must stay outside the WBC environment: {value}")
+                raise Gap(f"Declared {name} must stay outside excluded directory {excluded}: {value}")
     timeout = raw.get("timeout_seconds", 120)
     require(type(timeout) in (int, float) and 0 < timeout <= 3600, "Invalid timeout_seconds")
     require(isinstance(raw.get("facts", {}), dict), "facts must be an object")
@@ -384,6 +385,58 @@ def add_findings(result, pack):
             result["gaps"].append({"check_id": check["id"], **origin, "rule_ids": check["rule_ids"], "reason": check["reason"]})
 
 
+def _inputs_or_snapshot_changed(result, project, language, binding):
+    try:
+        if context(project, language)[-1] != binding:
+            return True
+        verify_snapshot(result, binding)
+        return False
+    except (Gap, OSError, ValueError, KeyError, TypeError):
+        return True
+
+
+def _finalize_check(result, policy, pack, provider, phase, project, language, binding, folder, location,
+                    *, interrupted=False, failure=None):
+    if interrupted:
+        result["checks"].append({"id": "interrupted", "status": "unknown",
+                                 **rule_attribution(pack, [], result["schema_version"]),
+                                 "reason": "Check interrupted; remaining evidence is missing"})
+    result["findings"] = []
+    if failure is None:
+        add_findings(result, pack)
+    valid = failure is None
+    if failure is not None:
+        result["freshness"] = "stale" if "evidence is stale" in str(failure) else "unavailable"
+    else:
+        try:
+            current = context(project, language)[-1]
+            if current != binding:
+                valid = False
+                result["freshness"] = "stale"
+                result["gaps"].append({"reason": ("Inputs changed before interrupted results could be validated"
+                                                  if interrupted else
+                                                  "Inputs changed during checking; retained results are historical")})
+        except (Gap, OSError, ValueError, KeyError, TypeError) as error:
+            valid = False
+            result["freshness"] = "unavailable"
+            result["gaps"].append({"reason": str(error)})
+        try:
+            verify_snapshot(result, binding)
+        except (Gap, OSError, ValueError) as error:
+            valid = False
+            if result["freshness"] == "current":
+                result["freshness"] = "unavailable"
+            result["gaps"].append({"reason": str(error)})
+    if not valid:
+        result["findings"] = []
+    resolve_result(result, policy, pack, provider, phase, valid)
+    if failure is not None:
+        result["gaps"].append({"reason": str(failure)})
+    save(folder / "result.json", {"sha256": digest(result), "record": result})
+    save(location / "latest.json", {"sha256": digest(result), "record": result})
+    return result
+
+
 def operate(operation, project, language, *, phase="full", state=None, cancel=None, host=None):
     """Public callable surface. Returned exit_code is authoritative."""
     if operation in ("install", "doctor", "uninstall"):
@@ -411,7 +464,7 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
         if operation == "prepare":
             if selection:
                 result["structure_guidance"] = structure.guidance(root, selection, env, binding, policy.get(language, {}),
-                                                                 policy.get("timeout_seconds", 120))
+                                                                 policy.get("timeout_seconds", 120), location=location)
                 if gap := result["structure_guidance"].get("scope_gap"):
                     result["gaps"].append({"ruleset": selection, "reason": gap})
             result["redline_obligations"] = semantic_redlines(language)
@@ -482,7 +535,8 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
             row = provider.execute(action, work, binding["source"], check_env, binding["tools"],
                                    policy.get(language, {}), folder / action, policy.get("timeout_seconds", 120))
             after = inventory(work, language)
-            generated_lock = language == "rust" and "Cargo.lock" not in binding["source"] and "Cargo.lock" in after
+            generated_lock = (language == "rust" and "Cargo.lock" not in binding["source"]
+                              and "Cargo.lock" in after and after["Cargo.lock"].get("kind") != "symlink")
             if generated_lock:
                 row["generated_lockfile"] = {"path": str(work / "Cargo.lock"), "sha256": after.pop("Cargo.lock")["sha256"],
                                           "reason": "Cargo resolved a lockfile on the isolated copy; candidate was not changed",
@@ -508,7 +562,8 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                        structure.evaluate(work, selection, env, binding["tools"], policy.get(language, {}),
                                          folder / structure.CHECK, policy.get("timeout_seconds", 120), scope=scope))
                 after = inventory(work, language)
-                if language == "rust" and "Cargo.lock" not in binding["source"] and after.pop("Cargo.lock", None):
+                if (language == "rust" and "Cargo.lock" not in binding["source"]
+                        and after.get("Cargo.lock", {}).get("kind") != "symlink" and after.pop("Cargo.lock", None)):
                     row["generated_lockfile"] = {"artifacts": {str(work / "Cargo.lock"): file_hash(work / "Cargo.lock")}}
                 if after != binding["source"] or directories(work, selection) != binding["resource_directories"]:
                     row.update(status="unknown", reason="Structure inspection changed declared inputs")
@@ -533,33 +588,13 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                 reason = "Declared project check passed" if status == "pass" else execution_reason(receipt)
             result["checks"].append({"id": spec["id"], "status": status, **rule_attribution(pack, spec["rule_ids"], result["schema_version"]),
                                      "reason": reason, "receipt": receipt})
-        add_findings(result, pack)
-        current = context(project, language)[-1]
-        valid = current == binding
-        if not valid:
-            result.update(freshness="stale", findings=[])
-            result["gaps"].append({"reason": "Inputs changed during checking; retained results are historical"})
-        resolve_result(result, policy, pack, provider, phase, valid)
         # Retain a separate immutable run record. Publish only after all checks settle.
-        save(folder / "result.json", {"sha256": digest(result), "record": result})
-        save(location / "latest.json", {"sha256": digest(result), "record": result})
-        return result
+        return _finalize_check(result, policy, pack, provider, phase, project, language, binding, folder, location)
     except KeyboardInterrupt:
         if result is not None and operation == "check" and result.get("snapshot"):
             try:
-                valid = context(project, language)[-1] == binding
-                result["checks"].append({"id": "interrupted", "status": "unknown",
-                                          **rule_attribution(pack, [], result["schema_version"]),
-                                          "reason": "Check interrupted; remaining evidence is missing"})
-                result["findings"] = []
-                add_findings(result, pack)
-                if not valid:
-                    result.update(freshness="stale", findings=[])
-                    result["gaps"].append({"reason": "Inputs changed before interrupted results could be validated"})
-                resolve_result(result, policy, pack, provider, phase, valid)
-                save(folder / "result.json", {"sha256": digest(result), "record": result})
-                save(location / "latest.json", {"sha256": digest(result), "record": result})
-                return result
+                return _finalize_check(result, policy, pack, provider, phase, project, language, binding,
+                                       folder, location, interrupted=True)
             except (Gap, OSError, ValueError, KeyboardInterrupt):
                 pass
         return {"schema_version": SCHEMA_VERSION, "operation": operation, "project": str(project),
@@ -568,6 +603,14 @@ def operate(operation, project, language, *, phase="full", state=None, cancel=No
                 "semantic_status": "not_run", "full_policy_acceptance": verdict([], False)}
     except (Gap, OSError, ValueError, KeyError, TypeError) as error:
         # Invalid bindings outrank all historical findings.
+        if (result is not None and operation == "check" and result.get("snapshot")
+                and ((location / "latest.json").exists()
+                     or _inputs_or_snapshot_changed(result, project, language, binding))):
+            try:
+                return _finalize_check(result, policy, pack, provider, phase, project, language, binding,
+                                       folder, location, failure=error)
+            except (Gap, OSError, ValueError, KeyError, TypeError):
+                pass
         if result is None:
             result = {"schema_version": SCHEMA_VERSION, "operation": operation, "project": str(Path(project).resolve()),
                       "language": language, "checks": [], "gaps": [], "semantic_status": "not_run"}

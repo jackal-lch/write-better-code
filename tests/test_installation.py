@@ -57,6 +57,17 @@ class InstallationTests(unittest.TestCase):
                     self.assertEqual(result["exit_code"], 0, result["gaps"])
                 (self.root / "source-link").symlink_to(self.root / "main.go")
                 self.assertIn("Unsupported symlink: source-link", str(self.call("doctor")["gaps"]))
+                (self.root / "source-link").unlink()
+                (self.root / "env-link").symlink_to(".venv-wbc/tool-data")
+                self.assertIn("Unsupported symlink: env-link", str(self.call("doctor")["gaps"]))
+                (self.root / "env-link").unlink()
+                (self.root / "node_modules/.bin").mkdir(parents=True)
+                (self.root / "node_modules/typescript/bin").mkdir(parents=True)
+                launcher = self.root / "node_modules/typescript/bin/tsc"
+                launcher.write_text("#!/bin/sh\nexit 0\n")
+                launcher.chmod(0o755)
+                (self.root / "node_modules/.bin/tsc").symlink_to("../typescript/bin/tsc")
+                self.assertEqual(self.call("doctor")["exit_code"], 0)
 
     def test_fresh_repeat_remove_repeat_preserves_neighbors_and_legacy(self):
         protected = [self.root / "AGENTS.md", self.root / ".wbg.json", self.root / ".wbr.json",

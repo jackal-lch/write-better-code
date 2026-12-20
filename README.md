@@ -66,7 +66,12 @@ can keep their schema 1 policy and use the same in-session review workflow.
 Once installed, continue using that executable for project commands. WBC omits
 the active root `.venv-wbc` from snapshots. Keep source and build inputs outside it.
 For any other virtual environment name, place the environment outside the checked
-root. Git ignore rules do not control WBC's inventory.
+root. Git ignore rules do not control WBC's inventory; ignored files such as
+`node_modules` remain covered. WBC preserves single-hop relative symlinks to
+inventoried regular files (such as `node_modules/.bin` launchers) in isolated
+copies. Other symlinks—including directory, chained, absolute, external, or
+excluded targets, other Python virtual environments, `.wbc.json`, and owned
+integration files—remain unsupported.
 
 ## Update an existing installation
 

@@ -1,10 +1,9 @@
 """Prepare and check the selected Go resource scope on isolated inputs."""
 import json
 from pathlib import Path
-import tempfile
 
 from ...common import copy_inputs, execution_reason, file_hash, inventory, run, save
-from ..structure import directories, restore_directories
+from ..structure import directories, guidance_workspace, restore_directories
 from . import build_flags, scope
 
 DESCRIPTOR = Path(__file__).parents[2] / "rulesets/repository_structure/go-http-servemux.json"
@@ -93,7 +92,7 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope=Non
             "selection_receipt": selected, "resource_receipts": resource_receipts, "receipt": receipt}
 
 
-def guidance(root, selection, env, binding, options, timeout):
+def guidance(root, selection, env, binding, options, timeout, *, location=None):
     parent = Path(selection["scope"]["resources"])
     router = selection["scope"]["router"]
     resource = LAYOUT["example_resource"]
@@ -105,14 +104,14 @@ def guidance(root, selection, env, binding, options, timeout):
     dirs = binding["resource_directories"]
     if not (root / router).is_file() or not any(all((root / p).is_file() for p in paths(d)) for d in dirs):
         return result
-    with tempfile.TemporaryDirectory(prefix="wbc-go-guidance-") as directory:
-        folder = Path(directory)
+    with guidance_workspace("wbc-go-guidance-", location, root=root) as folder:
         work = folder / "work"
         copy_inputs(root, work, binding["source"], "go")
         restore_directories(work, dirs)
+        guidance_env = {**env, "TMPDIR": str(folder)}
         try:
-            scope(work, env, binding["tools"], options, folder / "scope", timeout)
-            checked = evaluate(work, selection, env, binding["tools"], options, folder, timeout)
+            scope(work, guidance_env, binding["tools"], options, folder / "scope", timeout)
+            checked = evaluate(work, selection, guidance_env, binding["tools"], options, folder, timeout)
             if checked["status"] == "pass":
                 from ...rulesets.evidence import verified_stdout
                 data = json.loads(verified_stdout(checked["receipt"]))

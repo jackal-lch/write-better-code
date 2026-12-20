@@ -590,13 +590,23 @@ hashes file bytes and modes, including untracked files, deletions, configuration
 and checked-in generated files. Both providers omit root `.git`. Rust also omits
 root `target`. Both omit a real root `.venv-wbc` directory when it is the active
 Python virtual environment running WBC. Keep declared contracts, inputs, ruleset
-scope, and build inputs outside that tool environment. Git ignore rules do not
-affect inventory. Symlinks and special files in the inventory are unsupported.
-WBC binds packaged code,
-rule data, resolved tools, policy, and relevant environment. It checks the binding
-again before publishing results and on every `status`. It validates the retained
-record digest, snapshot, and output hashes before reusing evidence. Old runs remain
-history. Invalid or stale evidence never supplies current findings.
+scope, and build inputs outside that tool environment and outside excluded `.git`
+and Rust `target` directories (enforced by filesystem identity across case and
+Unicode normalization aliases). Git ignore rules do not affect inventory; ignored
+project inputs remain covered. Single-hop relative symlinks to inventoried regular
+files (such as `node_modules/.bin` launchers) are preserved as relative links,
+along with any intermediate directories they traverse, inside each snapshot and
+work copy. The inventory resolves filesystem case and Unicode normalization
+aliases to canonical on-disk paths and binds link identity, raw relative link
+text, resolved target path, target contents SHA-256, and target mode. Absolute,
+external, dangling, cyclic, chained, directory, excluded-target, and
+special-file-target symlinks, configuration or installation-witness symlinks, and
+special files remain unsupported with path-specific refusals.
+WBC binds packaged code, rule data, resolved tools, policy, and relevant
+environment. It checks the binding and retained snapshot again before publishing
+results—including interrupted or failed runs—and on every `status`. It validates
+the retained record digest, snapshot, and output hashes before reusing evidence.
+Old runs remain history. Invalid or stale evidence never supplies current findings.
 
 Commands retain actual argv, working directory, tool identities, selected scope,
 exit status, bounded output artifacts, and time/output limits. The default command
@@ -815,8 +825,10 @@ policy above. Install and doctor use normal tool readiness. The packaged
 [descriptor](../wbc/rulesets/repository_structure/go-http-servemux.json) supplies
 the roles, filenames, direct registration form and first-resource example.
 The [provider](../wbc/providers/go/structure.py) renders those paths under the
-configured scope. When a candidate example exists, prepare inspects an isolated
-copy with the selected tags. A local example names the resolved registration
+configured scope. When a candidate example exists, prepare inspects a disposable
+external copy (preferring an existing writable state or same-filesystem external
+temporary directory without creating uninitialized state trees or touching the
+project root) with the selected tags. A local example names the resolved registration
 and discovered test. Otherwise the packaged example uses `invoices`.
 
 The resource population includes the immediate child directories of
@@ -1493,11 +1505,11 @@ records the later Go and Rust structure checks.
 | Package | Self-contained `py3-none-any` wheel; Python 3.12+; no runtime dependencies | Wheel tagging does not prove every Python version or platform |
 | Observed platform | macOS arm64, Python 3.12; POSIX installation with flock, hard links, directory fsync | Other POSIX platforms need local verification; Windows installation is unsupported |
 | Go tools | Local Go and gofmt; vet/test/race; observed Go 1.27.3 on darwin/arm64 with C compiler and CGO for race | Required toolchain must exist locally; missing race support stays incomplete |
-| Go roots | One module root; declared tags; readonly module resolution | No go.work, nested modules, vendor, local replacements, symlinks, or mixed manifest root |
+| Go roots | One module root; declared tags; readonly module resolution; single-hop relative symlinks to inventoried regular files | No go.work, nested modules, vendor, local replacements, other symlinks (see inventory limits), or mixed manifest root |
 | Go structure | Installed `go-http-servemux` profile on Go 1.27.3, darwin/arm64 | Direct ServeMux registration and test discovery. Indirect wiring keeps a gap. |
 | Rust tools | rustup-selected Cargo/rustc/rustdoc, rustfmt, Clippy; observed 1.99.1 aarch64-apple-darwin | Install required components and dependencies first; offline defaults need cached dependencies |
 | Rust structure | Installed `rust-cargo-library` on Cargo/rustc 1.99.1, darwin/arm64 | One selected library, direct module declarations and standard libtest discovery. Unsupported expansion leaves a gap. |
-| Rust roots | Cargo workspace root; members and path dependencies inside root; explicit members/features/target | No inherited member root, external Cargo paths, Cargo config or arbitrary wrappers; no alternate-matrix inference |
+| Rust roots | Cargo workspace root; members and path dependencies inside root; explicit members/features/target; single-hop relative symlinks to inventoried regular files | No inherited member root, external Cargo paths, Cargo config, arbitrary wrappers, or other symlinks (see inventory limits); no alternate-matrix inference |
 | Reviewer | One fresh read-only `codex exec` with normal authentication and optional overrides | Account-specific model availability. Failed execution or missing semantic evidence remains incomplete. |
 | Codex lifecycle | 0.167.2 D4 qualification; 0.169.0 actual native deterministic controls; separate Go/Rust roots and normal folder/hook trust | Real-model receipt and interpretation were not retested on 0.169.0. Other versions, remote/subagent lifecycle, and uninterrupted compaction remain unqualified |
 | Structure guidance and checks in coding sessions | Codex CLI 0.170.0, gpt-6.2-astra at low reasoning effort, through the explicit installed CLI bridge. Both arms passed first-resource creation, extension and drift repair on Go 1.27.3 and Cargo/rustc 1.99.1 on macOS arm64. | Five of six original pairs completed and tied. A separate Go first-resource guidance-only run tied the retained checks run. Native product-hook delivery and full policy acceptance require separate evidence. [Stage 6 results](archive/STRUCTURE-AND-STACK-HISTORY.md#stage-6-installed-agent-trial) |

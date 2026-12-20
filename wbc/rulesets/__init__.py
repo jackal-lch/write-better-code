@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import NamedTuple
 
-from ..common import Gap, keys, project_environment, require
+from ..common import Gap, excluded_subtree, keys, require
 from .identity import RuleIdentity
 from ..providers.go import structure as servemux
 from ..providers.rust import structure as cargo_library
@@ -65,7 +65,7 @@ def read_pack(language):
     return json.loads(files(f"wbc.providers.{language}").joinpath("baseline.json").read_text())
 
 
-def resolve_path(root, name, value):
+def resolve_path(root, name, value, *, language="go"):
     require(isinstance(value, str) and value.strip() and "\x00" not in value and "\\" not in value,
             f"Ruleset scope {name} needs a project-relative POSIX path")
     relative = Path(value)
@@ -77,16 +77,17 @@ def resolve_path(root, name, value):
     except (OSError, RuntimeError) as error:
         raise Gap(f"Cannot resolve ruleset scope {name}: {value}") from error
     require(resolved.is_relative_to(root), f"Ruleset scope {name} resolves outside the project: {value}")
-    if environment := project_environment(root):
-        require(not path.is_relative_to(environment) and not resolved.is_relative_to(environment),
-                f"Ruleset scope {name} must stay outside the WBC environment: {value}")
+    if excluded := excluded_subtree(root, language, path):
+        if excluded == "environment":
+            raise Gap(f"Ruleset scope {name} must stay outside the WBC environment: {value}")
+        raise Gap(f"Ruleset scope {name} must stay outside excluded directory {excluded}: {value}")
     return resolved
 
 
-def validate_scope(root, profile, fields, scope):
+def validate_scope(root, profile, fields, scope, *, language="go"):
     require(isinstance(scope, dict) and scope.keys() == fields.keys(),
             f"Ruleset profile {profile} requires scope fields: {', '.join(fields)}")
-    paths = {name: resolve_path(root, name, scope[name]) for name in fields}
+    paths = {name: resolve_path(root, name, scope[name], language=language) for name in fields}
     if profile == "go-http-servemux":
         require(not paths["resources"].is_relative_to(paths["router"]),
                 f"Scope conflict: resources directory '{scope['resources']}' cannot equal or be inside "
@@ -116,7 +117,7 @@ def resolve(root, language, selections):
         descriptor = versions[version][profile]
         require(language == descriptor.language, f"Ruleset profile {profile} requires {descriptor.language}, selected {language}")
         scope = item.get("scope")
-        validate_scope(root, profile, descriptor.fields, scope)
+        validate_scope(root, profile, descriptor.fields, scope, language=language)
         profiles.append({"id": identifier, "version": version, "profile": profile, "scope": scope})
         seen.add(identifier)
     return read_pack(language), profiles

@@ -2,11 +2,10 @@
 import json
 from pathlib import Path
 import re
-import tempfile
 import tomllib
 
 from ...common import Gap, copy_inputs, execution_reason, file_hash, inventory, require, run, save
-from ..structure import directories, restore_directories
+from ..structure import directories, guidance_workspace, restore_directories
 from . import build_flags, scope as cargo_scope
 from .modules import entries, nfc_path_if_alias
 
@@ -212,7 +211,7 @@ def evaluate(root, selection, env, tools, options, folder, timeout, *, scope):
             "duty_report": {"path": str(report), "artifacts": artifacts}}
 
 
-def guidance(root, selection, env, binding, options, timeout):
+def guidance(root, selection, env, binding, options, timeout, *, location=None):
     parent = Path(selection["scope"]["resources"])
     # The pattern remains available when tools are missing on a new package.
     member_dir = next((p for p in (parent, *parent.parents) if (root / p / "Cargo.toml").is_file()), Path("."))
@@ -223,25 +222,25 @@ def guidance(root, selection, env, binding, options, timeout):
         return {"entry": str(entry), "companion": str(companion), "helpers": LAYOUT["helpers"],
                 "example": {"source": "packaged", "entry": str(sample), "companion": str(test)}}
     result = guide(member_dir)
-    with tempfile.TemporaryDirectory(prefix="wbc-cargo-guidance-") as tmp:
-        folder = Path(tmp).resolve()
+    with guidance_workspace("wbc-cargo-guidance-", location, root=root) as folder:
         work = folder / "work"
         copy_inputs(root, work, binding["source"], "rust")
         restore_directories(work, binding["resource_directories"])
+        guidance_env = {**env, "TMPDIR": str(folder)}
         try:
             require(binding["tools"].get("cargo", {}).get("available"), "Cargo is unavailable for member discovery")
-            scope, _ = cargo_scope(work, env, binding["tools"], options, folder / "scope", timeout)
+            scope, _ = cargo_scope(work, guidance_env, binding["tools"], options, folder / "scope", timeout)
             _, member_dir, _ = member(scope, parent)
             result = guide(member_dir)
             if not binding["resource_directories"]:
                 return result
-            checked = evaluate(work, selection, env, binding["tools"], options, folder, timeout, scope=scope)
+            checked = evaluate(work, selection, guidance_env, binding["tools"], options, folder, timeout, scope=scope)
             require(checked["status"] == "pass", checked["reason"])
             from ...rulesets.evidence import verified_output
             examples = json.loads(verified_output(checked["duty_report"], "path"))["examples"]
             if examples:
                 after = inventory(work, "rust")
-                if "Cargo.lock" not in binding["source"]:
+                if "Cargo.lock" not in binding["source"] and after.get("Cargo.lock", {}).get("kind") != "symlink":
                     after.pop("Cargo.lock", None)
                 if (after == binding["source"] == inventory(root, "rust") and
                         directories(work, selection) == binding["resource_directories"] == directories(root, selection)):

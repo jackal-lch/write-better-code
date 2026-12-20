@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Support single-hop relative symlinks to inventoried regular files (such as
+  `node_modules/.bin` launchers) in Go and Rust inventories, snapshots, and work
+  copies. Preserve traversed intermediate directories and canonicalize filesystem
+  case and Unicode normalization aliases. Enforce excluded `.venv-wbc`, `.git`,
+  and Rust `target` boundaries across declared contracts, inputs, and ruleset
+  scopes. Re-verify retained snapshots before publishing check results, run
+  `prepare` structure guidance in disposable external workspaces without creating
+  uninitialized state trees, and keep path-specific symlink refusals and
+  ownership protections.
+
 - Run explicit review with CLI defaults. Remove WBC call and token limits,
   reservations and the usage ledger from review and status. Existing ledgers
   stay untouched. Per-call counters are informational. Independent review no
