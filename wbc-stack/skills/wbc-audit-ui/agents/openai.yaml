@@ -1,0 +1,4 @@
+interface:
+  display_name: "WBC Audit UI"
+  short_description: "Audit web pages across responsive viewports for overflow, clipping, text spill, tiny touch targets, and runtime errors"
+  default_prompt: "Use $wbc-audit-ui to audit this frontend across responsive viewports and report concrete layout or runtime defects."

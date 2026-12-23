@@ -66,8 +66,21 @@ happy path. Which promises could break, and can you add tests for them?”
 It reads the contract and existing suite, chooses a public observation for
 each gap, enforces edge-only fakes, shared `Run<Iface>Contract` matrices,
 and parameterized boundary tuples (`N=2`, `Cap+1`, `Max+1`, mid-flight cancel)
-in standard `go test` / `cargo test`, and runs the requested tests. The
-[evaluation](evaluations/design-tests.md) records what the resulting tests caught.
+in standard `go test` / `cargo test` / `node --test`, and runs the requested tests.
+For JS/TS logic modules, it bundles an optional single-edit mutation tester
+([mutate.mjs](skills/wbc-design-tests/scripts/mutate.mjs)) to replay faults in an
+isolated temp copy. The [evaluation](evaluations/design-tests.md) records what
+the resulting tests caught.
+
+## Audit web UI across responsive viewports
+
+Ask [WBC Audit UI](skills/wbc-audit-ui/SKILL.md), “Check this frontend across
+mobile and desktop viewports for overflow, clipping, text spill, tiny touch
+targets, or runtime console/HTTP errors.” It runs the bundled
+[dom-audit.mjs](skills/wbc-audit-ui/scripts/dom-audit.mjs) across up to 15
+standard viewports via Playwright (falling back automatically to system
+Chrome/Chromium when bundled Chromium is absent) and reports concrete CSS
+selectors and severity totals.
 
 ## Project templates and Cross-Layer Milestone Audit
 
@@ -82,6 +95,10 @@ verification without introducing a custom test framework:
   [Rust](templates/rust/tests/contracttest.rs)): shared contract matrix
   (`Run<Iface>Contract` / `run_iface_contract!`) for interfaces or traits with
   2 or more implementations.
+- **JS/TS Explicit-State Property Checker** ([property-checker.mjs](templates/js/property-checker.mjs)):
+  zero-dependency ESM library (`checkModel`) executed inside `node --test` for
+  stateful transition rules, guards, invariants, boundary probes (`values:`),
+  field pinning (`pinned:`), and Tarjan-SCC liveness.
 - **[Cross-Layer Milestone Audit](templates/MILESTONE-AUDIT.md)**: checklist
   gate run once per layer integration or every 3-4 modules with 4 fixed probes
   (orphan capability diff, vertical wire trace, path parity diff, and
@@ -151,8 +168,9 @@ It is not an inventory or audit of every personal repository.
 | Drive a real product to verify a behavior | Existing project tests, CLI/API drivers, browser tools | The required journey cannot be found or reliably driven | Defer a verification skill until a selected project demonstrates this gap. |
 | Maintain a verification map | Source changes and existing executable checks | An actual map or driver has drifted | Defer; there is no selected verification skill to maintain. |
 | Review design consistency | Available EGM review/drift workflows | Requirements and implementation diverge | Reuse when requested; do not create another design-review skill. |
-| Improve interface design | Existing Impeccable/Unslop skills | A concrete interface problem | Keep separate from software-correctness workflows. |
-| Evaluate weak tests | WBC TEST-01/TEST-02 and native counterexamples | A supported miss in a real task | Do not add a generic test-quality skill based on the completed WBC experiments. |
+| Audit responsive web layout and browser runtime errors | Existing unit/E2E tests miss CSS overflow, text spill, tiny touch targets, and viewport clipping | Deterministic multi-viewport DOM geometry and console/HTTP check | Use `wbc-audit-ui` (`scripts/dom-audit.mjs`); keep aesthetics and functional test authoring separate. |
+| Improve interface design | Existing Impeccable/Unslop skills | A concrete interface problem | Keep separate from software-correctness and DOM-geometry workflows. |
+| Evaluate weak tests | WBC TEST-01/TEST-02, native counterexamples, and optional `wbc-design-tests/scripts/mutate.mjs` | A supported miss or surviving mutant in a real task | Keep inside `wbc-design-tests` (and `templates/js/property-checker.mjs` for JS/TS state machines); do not add a competing generic test-quality skill. |
 
 ## Ownership
 
@@ -241,3 +259,8 @@ the latest upstream version.
 Key adaptations are evidence-based recurrence, a supported no-change result,
 separate symptom and cause, project-owned exceptions, and no mandatory AGENTS.md
 rule table. WBC's research did not establish that this new skill improves results.
+
+The standalone JS/TS verification tools (`skills/wbc-audit-ui/scripts/dom-audit.mjs`,
+`skills/wbc-design-tests/scripts/mutate.mjs`, and `templates/js/property-checker.mjs`)
+are adapted under the MIT License from `DeadInternetStudios/100x-engineer-skill`
+(`v0.1.10`, commit `9e4dcf8`); see the `NOTICE.md` alongside each component.
